@@ -702,7 +702,7 @@ function odswiezPanelPracownikowGrafiku() {
             ${idx > 0 ? `<button type="button" onclick="window.przesunPracownikaWGrafiku(${idx}, -1)" style="background:none; color:var(--text-color); padding:0 2px; margin:0; width:auto; font-size:0.9em;" title="Przesuń w lewo">◀</button>` : ''}
             <span>${ucieczkaHtml(emp.imie)} (${emp.umowa === 'Zlecenie' ? 'UZ' : emp.etat})</span>
             ${idx < emps.length - 1 ? `<button type="button" onclick="window.przesunPracownikaWGrafiku(${idx}, 1)" style="background:none; color:var(--text-color); padding:0 2px; margin:0; width:auto; font-size:0.9em;" title="Przesuń w prawo">▶</button>` : ''}
-            <button type="button" onclick="window.usunPracownikaZGrafiku('${emp.id}')" style="background:none; color:var(--danger); padding:0 2px; margin:0; width:auto; font-weight:800;" title="Usuń z tego grafiku">✕</button>
+            <button type="button" onclick="window.usunPracownikaZGrafiku('${emp.id}')" style="background:none; color:var(--danger); padding:0 2px; margin:0; width:auto; font-weight:800;" title="Usuń z tego grafiku"><svg class="bi" aria-hidden="true"><use href="#bi-close"/></svg></button>
         </span>
     `).join('') || `<span class="text-muted">Brak dodanych pracowników</span>`;
 

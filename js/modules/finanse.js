@@ -288,7 +288,7 @@ window.zaladujFinansePrognoza = async function() {
             </div>`;
         }
         html += `</div></div></details>
-        <button onclick="window.finPobierzZeSprzedazy()" class="btn-info" style="margin:10px 0;">🔄 Pobierz plan i wykonanie ze Sprzedaży</button>`;
+        <button onclick="window.finPobierzZeSprzedazy()" class="btn-info" style="margin:10px 0;"><svg class="bi" aria-hidden="true"><use href="#bi-refresh"/></svg>Pobierz plan i wykonanie ze Sprzedaży</button>`;
 
         const sumy = { plan: 0, wykonanie: 0, rokPoprzedni: 0, premiaMiesiac: 0, premiaDoDnia: 0 };
         for (const kat of FIN_KATEGORIE) {
@@ -602,7 +602,7 @@ window.zaladujFinanseBudzet = async function() {
         let html = `<div class="finanse-panel">
             <div class="finanse-panel-title">💰 Budżet ${rok} — ${okres.etykieta}</div>
             <p class="text-muted" style="margin:0;">Przychód i koszty wpisuje administrator. „Zostaje" to przychód minus suma kosztów.</p>
-            <button onclick="window.finKopiujWynagrodzenia()" class="btn-info" style="margin-top:10px;">🔄 Pobierz wynagrodzenia z Rozliczenia</button>
+            <button onclick="window.finKopiujWynagrodzenia()" class="btn-info" style="margin-top:10px;"><svg class="bi" aria-hidden="true"><use href="#bi-refresh"/></svg>Pobierz wynagrodzenia z Rozliczenia</button>
         </div>`;
 
         html += `<div class="table-responsive"><table class="month-table">

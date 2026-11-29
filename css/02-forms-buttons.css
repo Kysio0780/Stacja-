@@ -93,3 +93,13 @@
             outline: 2px solid var(--primary);
             outline-offset: 1px;
         }
+        /* Stacja UI — ikony przycisków (sprite assets/icons/button-icons-sprite.svg) */
+        .bi {
+            width: 18px; height: 18px;
+            fill: none; stroke: currentColor;
+            stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+            display: block; flex-shrink: 0;
+        }
+        .btn-sm .bi { width: 15px; height: 15px; }
+        .icon-only { width: 38px; height: 38px; padding: 0; border-radius: 50%; }
+        .icon-only .bi { width: 18px; height: 18px; }

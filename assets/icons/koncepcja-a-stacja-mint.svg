@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#14b8a6"/>
+      <stop offset="1" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Dystrybutor paliwa -->
+    <rect x="120" y="150" width="96" height="212" rx="16" stroke-width="16"/>
+    <rect x="142" y="176" width="52" height="54" rx="8" stroke-width="12"/>
+    <!-- Daszek stacji -->
+    <rect x="232" y="150" width="180" height="40" rx="10" stroke-width="16"/>
+    <!-- Budynek i drzwi -->
+    <rect x="240" y="206" width="164" height="156" rx="6" stroke-width="16"/>
+    <rect x="288" y="238" width="68" height="124" rx="6" stroke-width="12"/>
+    <!-- Linia podstawy -->
+    <line x1="100" y1="386" x2="424" y2="386" stroke-width="16"/>
+  </g>
+</svg>

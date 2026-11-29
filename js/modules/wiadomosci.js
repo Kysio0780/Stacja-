@@ -327,7 +327,7 @@ window.otworzCzat = async function(klucz, tytul) {
             const czyOut = czyWiadomoscOdeMnie(w, mojId, mojeImie);
             const zdjecieSrc = bezpiecznyObrazSrc(w.zdjecie);
             const zdjecie = zdjecieSrc ? `<img src="${ucieczkaHtml(zdjecieSrc)}" style="max-width:100%; max-height:160px; border-radius:8px; display:block; margin-bottom:4px; cursor:pointer;" onclick="window.otworzZoomZdjecia('${ucieczkaJs(zdjecieSrc)}')">` : '';
-            const usun = czyAdmin ? `<button onclick="window.usunWiadomoscAdminBezposrednio('${ucieczkaJs(w.id)}')" class="btn-danger btn-sm" style="margin-left:6px; padding:0 5px;">🗑️</button>` : '';
+            const usun = czyAdmin ? `<button onclick="window.usunWiadomoscAdminBezposrednio('${ucieczkaJs(w.id)}')" class="btn-danger btn-sm" style="margin-left:6px; padding:0 5px;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg></button>` : '';
             return `<div class="czat-wiadomosc ${czyOut ? 'out' : 'in'}">
                 <div class="czat-bubble">${zdjecie}${ucieczkaHtml(w.tresc || '')}</div>
                 <div class="czat-czas">${ucieczkaHtml(formatujDateCzasDoWyswietlenia(w.data))}${usun}</div>

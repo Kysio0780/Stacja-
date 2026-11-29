@@ -60,8 +60,8 @@ function wyswietlWarunkiWPaneluAdmina() {
         html += `<div style="background:var(--card-bg); padding:10px; margin-bottom:6px; border-radius:var(--radius-sm); border:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <div><strong>${idx + 1}. ${ucieczkaHtml(w.opis)}</strong> <span style="font-size:0.82em; color:var(--primary);">(${ucieczkaHtml(docLabel)})</span></div>
             <div class="flex-row" style="gap:6px; flex-shrink:0;">
-                <button onclick="window.otworzSzczegolyWarunkuAdmin('${ucieczkaJs(w.id)}')" class="btn-info btn-sm">📋 Statusy</button>
-                <button onclick="window.usunWarunekPremiaAdmin('${ucieczkaJs(w.id)}')" class="btn-danger btn-sm">🗑️</button>
+                <button onclick="window.otworzSzczegolyWarunkuAdmin('${ucieczkaJs(w.id)}')" class="btn-info btn-sm"><svg class="bi" aria-hidden="true"><use href="#bi-scroll"/></svg>Statusy</button>
+                <button onclick="window.usunWarunekPremiaAdmin('${ucieczkaJs(w.id)}')" class="btn-danger btn-sm"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg></button>
             </div>
         </div>`;
     });

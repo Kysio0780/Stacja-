@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Podglad ikon kafli</title>
+<link rel="stylesheet" href="/css/00-variables-themes.css?v=20261129b">
+<link rel="stylesheet" href="/css/01-base.css">
+<link rel="stylesheet" href="/css/04-menu-tiles.css?v=20261129b">
+<style>
+  body { padding: 20px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
+  .lbl { font-size: 12px; font-weight: 700; color: var(--text-muted); margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<div class="lbl">mint-light</div>
+<div class="row">
+  <div class="tile tile-success"><span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-sprzedaz"/></svg></span><span>Sprzedaż</span></div>
+  <div class="tile tile-success"><span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-raporty"/></svg></span><span>Raporty</span></div>
+  <div class="tile tile-brown"><span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-sprzatanie"/></svg></span><span>Sprzątanie</span></div>
+  <div class="tile tile-brown"><span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-tpsy"/></svg></span><span>TPSy</span></div>
+  <div class="tile tile-brown"><span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-liczenie"/></svg></span><span>Liczenie</span></div>
+  <div class="tile tile-brown"><span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-planogramy"/></svg></span><span>Planogramy</span></div>
+  <div class="tile tile-yellow"><span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-premia"/></svg></span><span>Premia</span></div>
+  <div class="tile tile-blue"><span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-grafik"/></svg></span><span>Grafik</span></div>
+  <div class="tile tile-blue"><span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-wiadomosci"/></svg></span><span>Wiadomości</span></div>
+  <div class="tile tile-blue"><span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-misje"/></svg></span><span>Misje</span></div>
+  <div class="tile tile-yellow"><span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-marketing"/></svg></span><span>Marketing</span></div>
+  <div class="tile tile-gray"><span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-pracownicy"/></svg></span><span>Pracownicy</span></div>
+  <div class="tile tile-gray"><span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-statystyki"/></svg></span><span>Statystyki</span></div>
+  <div class="tile tile-gray"><span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-finanse"/></svg></span><span>Finanse</span></div>
+</div>
+<script>
+  // wstrzyknij sprite z index.html
+  fetch('index.html').then(r => r.text()).then(t => {
+    const start = t.indexOf('<!-- Stacja UI — sprite ikon kafli menu -->');
+    const end = t.indexOf('</svg>', start) + 6;
+    document.body.insertAdjacentHTML('afterbegin', t.slice(start, end));
+  });
+</script>
+</body>
+</html>

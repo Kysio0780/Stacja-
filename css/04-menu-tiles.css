@@ -65,12 +65,22 @@
 
         /* Stacja UI — ikony zamiast emoji na kafelkach */
         .tile-icon-chip {
-            width: 42px; height: 42px; border-radius: 12px;
+            width: 44px; height: 44px; border-radius: 12px;
             display: grid; place-items: center;
             background: var(--card-bg);
             box-shadow: inset 0 0 0 1px var(--border-color);
+            flex-shrink: 0;
         }
-        .tile-icon-chip .icon { width: 22px; height: 22px; }
+        /* Ikony kafli: kreska z currentColor, bez wypelnienia */
+        .ti, .tile-icon-chip .icon {
+            width: 24px; height: 24px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.7;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            display: block;
+        }
         .tile-success .tile-icon-chip { background: rgba(22,163,74,.10); color: #15803d; box-shadow: inset 0 0 0 1px rgba(22,163,74,.18); }
         .tile-brown   .tile-icon-chip { background: rgba(146,64,14,.10); color: #92400e; box-shadow: inset 0 0 0 1px rgba(146,64,14,.18); }
         .tile-yellow  .tile-icon-chip { background: rgba(234,179,8,.16); color: #a16207; box-shadow: inset 0 0 0 1px rgba(234,179,8,.25); }
@@ -89,3 +99,31 @@
         @media (prefers-reduced-motion: reduce) {
             .notification-badge:not(.hidden) { animation: none; }
         }
+        /* Stacja UI — kontrast ikon kafli w motywach ciemnych */
+        [data-theme="midnight-blue"] .tile-icon-chip,
+        [data-theme="forest-dark"] .tile-icon-chip,
+        [data-theme="steel-dark"] .tile-icon-chip,
+        [data-theme="plum-dark"] .tile-icon-chip {
+            background: var(--group-bg);
+            box-shadow: inset 0 0 0 1px var(--border-color);
+        }
+        [data-theme="midnight-blue"] .tile-success .tile-icon-chip,
+        [data-theme="forest-dark"] .tile-success .tile-icon-chip { color: #4ade80; }
+        [data-theme="midnight-blue"] .tile-brown .tile-icon-chip,
+        [data-theme="forest-dark"] .tile-brown .tile-icon-chip { color: #fbbf24; }
+        [data-theme="midnight-blue"] .tile-yellow .tile-icon-chip,
+        [data-theme="forest-dark"] .tile-yellow .tile-icon-chip { color: #fde047; }
+        [data-theme="midnight-blue"] .tile-blue .tile-icon-chip,
+        [data-theme="forest-dark"] .tile-blue .tile-icon-chip { color: #60a5fa; }
+        [data-theme="midnight-blue"] .tile-gray .tile-icon-chip,
+        [data-theme="forest-dark"] .tile-gray .tile-icon-chip,
+        [data-theme="steel-dark"] .tile-gray .tile-icon-chip,
+        [data-theme="plum-dark"] .tile-gray .tile-icon-chip { color: #cbd5e1; }
+        [data-theme="steel-dark"] .tile-success .tile-icon-chip { color: #4ade80; }
+        [data-theme="steel-dark"] .tile-brown .tile-icon-chip { color: #fbbf24; }
+        [data-theme="steel-dark"] .tile-yellow .tile-icon-chip { color: #fde047; }
+        [data-theme="steel-dark"] .tile-blue .tile-icon-chip { color: #7dd3fc; }
+        [data-theme="plum-dark"] .tile-success .tile-icon-chip { color: #4ade80; }
+        [data-theme="plum-dark"] .tile-brown .tile-icon-chip { color: #fbbf24; }
+        [data-theme="plum-dark"] .tile-yellow .tile-icon-chip { color: #fde047; }
+        [data-theme="plum-dark"] .tile-blue .tile-icon-chip { color: #c4b5fd; }

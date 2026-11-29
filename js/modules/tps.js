@@ -94,7 +94,7 @@ window.renderujListeTps = function() {
 
         const rowClass = item.przeceniony ? "tps-row-discounted" : "";
         const przecenaInput = `<input type="checkbox" ${item.przeceniony ? 'checked' : ''} ${!czyAdmin ? 'disabled' : ''} onchange="window.zmienPrzeceneTps('${ucieczkaJs(item.id)}', this.checked)" aria-label="Przecena: ${ucieczkaHtml(item.nazwa || '')}">`;
-        const adminCols = czyAdmin ? `<td><button onclick="window.usunTps('${ucieczkaJs(item.id)}')" class="btn-danger btn-sm" aria-label="Usuń ${ucieczkaHtml(item.nazwa || '')}" title="Usuń">🗑️</button></td>` : '';
+        const adminCols = czyAdmin ? `<td><button onclick="window.usunTps('${ucieczkaJs(item.id)}')" class="btn-danger btn-sm" aria-label="Usuń ${ucieczkaHtml(item.nazwa || '')}" title="Usuń"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg></button></td>` : '';
 
         html += `<tr class="${rowClass}" data-tps-id="${ucieczkaHtml(item.id)}">
             <td style="text-align:left;">${ikonaStatusu}<strong>${ucieczkaHtml(item.nazwa)}</strong></td>

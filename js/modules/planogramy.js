@@ -48,7 +48,7 @@ window.zaladujPlanogramyMenu = async function() {
                 <td style="text-align:left;" onclick="window.otworzModalPlanogramu('${ucieczkaJs(polka)}')"><strong>${ucieczkaHtml(polka)}</strong></td>
                 <td onclick="window.otworzModalPlanogramu('${ucieczkaJs(polka)}')">${ucieczkaHtml(formatujDateDoWyswietlenia(dataUmieszczenia))}</td>
                 <td onclick="window.otworzModalPlanogramu('${ucieczkaJs(polka)}')">${statusBadge}</td>
-                ${czyAdmin ? `<td><button onclick="window.usunPolkeZListyPlanogramu('${ucieczkaJs(polka)}')" class="btn-danger btn-sm">🗑️</button></td>` : ''}
+                ${czyAdmin ? `<td><button onclick="window.usunPolkeZListyPlanogramu('${ucieczkaJs(polka)}')" class="btn-danger btn-sm"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg></button></td>` : ''}
             </tr>`;
         });
         container.innerHTML = html + `</table></div>`;
@@ -103,7 +103,7 @@ window.otworzModalPlanogramu = async function(nazwaPolki) {
         if (zdjeciaList.length > 0) {
             let galeriaHtml = `<p class="text-muted">Zaktualizowano: <strong>${ucieczkaHtml(formatujDateCzasDoWyswietlenia(data.dataUmieszczenia) || 'bd')}</strong> (${ucieczkaHtml(data.autor || 'Admin')})</p><div class="planogram-gallery">`;
             zdjeciaList.forEach((src, idx) => {
-                const delBtn = czyAdmin ? `<button onclick="window.usunPojedynczeZdjeciePlanogramu(${idx})" class="btn-danger btn-sm" style="margin-top:6px; width:100%;">🗑️ Usuń</button>` : '';
+                const delBtn = czyAdmin ? `<button onclick="window.usunPojedynczeZdjeciePlanogramu(${idx})" class="btn-danger btn-sm" style="margin-top:6px; width:100%;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Usuń</button>` : '';
                 galeriaHtml += `<div class="planogram-thumb-box"><img src="${ucieczkaHtml(src)}" onclick="window.otworzZoomZdjecia('${ucieczkaJs(src)}')">${delBtn}</div>`;
             });
             document.getElementById('modal-planogram-tresc').innerHTML = galeriaHtml + `</div>`;
