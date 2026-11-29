@@ -60,3 +60,50 @@
             border-radius: var(--radius-sm);
         }
         .collapsible-content.open { display: block; }
+
+        /* ==================== DOSTĘPNOŚĆ I OBSŁUGA DOTYKIEM ==================== */
+
+        /* Minimalny obszar dotyku 44 px dla głównych kontrolek (WCAG 2.5.5). */
+        button, .ui-btn, input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+            min-height: 44px;
+        }
+        .btn-sm { min-height: 40px; min-width: 40px; }
+        input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; }
+
+        /* Widoczny fokus klawiatury — czytelny także przy nawigacji Tab. */
+        :focus-visible {
+            outline: 3px solid var(--primary) !important;
+            outline-offset: 2px !important;
+        }
+
+        /* Jednolity pusty stan list i tabel. */
+        .empty-state {
+            text-align: center;
+            padding: 24px 12px;
+            margin: 8px 0;
+            color: var(--text-muted);
+            background: var(--group-bg);
+            border: 1px dashed var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 0.95em;
+        }
+
+        /* Treść tylko dla czytników ekranu. */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                transition-duration: 0.01ms !important;
+                animation-duration: 0.01ms !important;
+            }
+        }

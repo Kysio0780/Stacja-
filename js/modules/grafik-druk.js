@@ -68,7 +68,7 @@ window.ustawTrybModaluDruku = function() {
         const isUZ = emp.umowa === 'Zlecenie';
         const zaznaczony = tylkoGodziny || !isUZ;
         return `<label style="display:flex; align-items:center; gap:8px; margin:6px 0; cursor:pointer; font-weight:normal;">
-            <input type="checkbox" name="druk-emp-chk" value="${emp.id}" ${zaznaczony ? 'checked' : ''}>
+            <input type="checkbox" name="druk-emp-chk" value="${ucieczkaHtml(emp.id)}" ${zaznaczony ? 'checked' : ''}>
             <span><strong>${ucieczkaHtml(emp.imie)}</strong> (${isUZ ? 'Umowa Zlecenie' : 'UoP ' + emp.etat})</span>
         </label>`;
     }).join('');

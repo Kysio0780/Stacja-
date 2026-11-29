@@ -85,6 +85,14 @@ function ucieczkaHtml(tekst) {
         .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
 }
 
+// Obrazy z bazy trafiają do atrybutu src — dopuszczamy wyłącznie data:image z base64,
+// więc złośliwa wartość (np. "javascript:..." albo cudzysłów) nigdy nie trafi do HTML.
+function bezpiecznyObrazSrc(wartosc) {
+    const s = String(wartosc || "").trim();
+    if (!/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/.test(s)) return "";
+    return s;
+}
+
 // Bezpieczne wstawianie wartości do kodu JavaScript w atrybutach onclick/onchange.
 function ucieczkaJs(tekst) {
     if (tekst === null || tekst === undefined) return "";

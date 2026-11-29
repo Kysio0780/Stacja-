@@ -5,10 +5,12 @@
 
 let noweLogowanie = false;
 let biometriaOdblokowana = false;
+let probyBiometrii = 0;
 
 function pokazBlokadeBiometryczna() {
     const blokada = document.getElementById('blokada-biometryczna');
     const blad = document.getElementById('biometria-blad');
+    probyBiometrii = 0;
     if (blad) { blad.innerText = ''; blad.classList.add('hidden'); }
     if (blokada) blokada.classList.remove('hidden');
 }
@@ -19,14 +21,24 @@ function ukryjBlokadeBiometryczna() {
 
 window.odblokujBiometria = async function () {
     const blad = document.getElementById('biometria-blad');
-    const ok = window.NativeApp && typeof window.NativeApp.zweryfikujBiometrie === 'function'
-        ? await window.NativeApp.zweryfikujBiometrie('Odblokuj aplikację')
-        : false;
+    const dostepna = window.NativeApp && typeof window.NativeApp.zweryfikujBiometrie === 'function';
+    if (!dostepna) {
+        // Brak pluginu w tej wersji APK nie może zablokować aplikacji — przepuszczamy sesję.
+        biometriaOdblokowana = true;
+        ukryjBlokadeBiometryczna();
+        return;
+    }
+    const ok = await window.NativeApp.zweryfikujBiometrie('Odblokuj aplikację');
     if (ok) {
         biometriaOdblokowana = true;
         ukryjBlokadeBiometryczna();
-    } else if (blad) {
-        blad.innerText = 'Weryfikacja nie powiodła się. Spróbuj ponownie.';
+        return;
+    }
+    probyBiometrii += 1;
+    if (blad) {
+        blad.innerText = probyBiometrii >= 2
+            ? 'Nie udało się odblokować. Użyj przycisku „Wyloguj” i zaloguj się hasłem.'
+            : 'Weryfikacja nie powiodła się. Spróbuj ponownie.';
         blad.classList.remove('hidden');
     }
 };

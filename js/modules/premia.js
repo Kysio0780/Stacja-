@@ -173,8 +173,8 @@ window.zapiszDodatkowaPremiaAdmin = async function() {
             pracownik: pracownikImie,
             kwota,
             opis,
-            autorId: currentUserData.uid || currentUserData.id,
-            autor: currentUserData.imie,
+            autorId: (currentUserData && (currentUserData.uid || currentUserData.id)) || "",
+            autor: (currentUserData && currentUserData.imie) || "",
             updatedAt: new Date().toISOString()
         }, { merge: true });
         alert("Dodatkowa premia została zapisana!");
@@ -443,7 +443,7 @@ window.zaladujModulPremia = async function() {
 
         container.innerHTML = html;
     } catch (e) {
-        container.innerHTML = `<span class='error'>Błąd podczas ładowania premii: ${e.message}</span>`;
+        container.innerHTML = `<span class='error'>Błąd podczas ładowania premii: ${ucieczkaHtml(e.message)}</span>`;
     }
 };
 

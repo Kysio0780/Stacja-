@@ -68,3 +68,38 @@ window.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     obsluzCofanie();
 });
+
+/* Dostępność: fokus trafia do otwartego okna i wraca po jego zamknięciu. */
+(function () {
+    const SEL = '.modal-overlay, .modal-image-overlay';
+    let ostatniElement = null;
+
+    function aktywnyModal() {
+        return Array.from(document.querySelectorAll(SEL)).find(el => !el.classList.contains('hidden')) || null;
+    }
+
+    const obserwator = new MutationObserver(() => {
+        const modal = aktywnyModal();
+        if (modal) {
+            if (modal.contains(document.activeElement)) return;
+            const poprzedni = document.activeElement;
+            // Styl okna jest aktualny dopiero w kolejnej klatce — wtedy focus() działa.
+            requestAnimationFrame(() => {
+                if (modal.classList.contains('hidden') || modal.contains(document.activeElement)) return;
+                ostatniElement = poprzedni;
+                const cel = modal.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+                (cel || modal).focus();
+            });
+        } else if (ostatniElement) {
+            if (document.contains(ostatniElement) && typeof ostatniElement.focus === 'function') ostatniElement.focus();
+            ostatniElement = null;
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll(SEL).forEach(el => {
+            if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+        });
+        obserwator.observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+    });
+})();

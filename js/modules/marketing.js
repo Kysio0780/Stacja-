@@ -17,12 +17,13 @@ function formatujDateBezpiecznie(wartosc) {
 function pokazPodgladZdjeciaMarketing(base64) {
     const kontener = document.getElementById('marketing-zdjecie-preview');
     if (!kontener) return;
-    if (!base64) {
+    const src = bezpiecznyObrazSrc(base64);
+    if (!src) {
         kontener.innerHTML = '';
         return;
     }
-    kontener.innerHTML = `<img src="${base64}" style="max-width:100%; max-height:150px; border-radius:var(--radius-sm); cursor:pointer;"
-        onclick="window.otworzZoomZdjecia('${ucieczkaJs(base64)}')" title="Kliknij, aby powiększyć">`;
+    kontener.innerHTML = `<img src="${ucieczkaHtml(src)}" style="max-width:100%; max-height:150px; border-radius:var(--radius-sm); cursor:pointer;"
+        onclick="window.otworzZoomZdjecia('${ucieczkaJs(src)}')" title="Kliknij, aby powiększyć">`;
 }
 
 window.zaladujMarketing = async function() {
@@ -48,9 +49,10 @@ window.zaladujMarketing = async function() {
         kontener.innerHTML = `<div class="table-responsive"><table class="standard-table">
             <tr><th>Nazwa</th><th>Obowiązuje od</th><th>Obowiązuje do</th><th style="width:80px;">Zdjęcie</th></tr>
             ${wpisy.map(w => {
-                const miniatura = w.zdjecie
-                    ? `<img src="${w.zdjecie}" class="marketing-mini" style="max-width:64px; max-height:44px; border-radius:4px; cursor:pointer;"
-                            onclick="event.stopPropagation(); window.otworzZoomZdjecia('${ucieczkaJs(w.zdjecie)}')" title="Kliknij, aby powiększyć">`
+                const miniaturaSrc = bezpiecznyObrazSrc(w.zdjecie);
+                const miniatura = miniaturaSrc
+                    ? `<img src="${ucieczkaHtml(miniaturaSrc)}" class="marketing-mini" style="max-width:64px; max-height:44px; border-radius:4px; cursor:pointer;"
+                            onclick="event.stopPropagation(); window.otworzZoomZdjecia('${ucieczkaJs(miniaturaSrc)}')" title="Kliknij, aby powiększyć">`
                     : '<span class="text-muted">—</span>';
                 return `<tr class="cleaning-row" onclick="window.otworzPodgladMarketing('${ucieczkaHtml(ucieczkaJs(w.id))}')">
                     <td style="text-align:left;"><strong>${ucieczkaHtml(w.nazwa || '—')}</strong></td>
@@ -134,6 +136,8 @@ window.zapiszMarketing = async function() {
     const dataDo = document.getElementById('marketing-do').value;
     const opis = String(document.getElementById('marketing-opis').value || '').trim();
     if (!nazwa) return alert('Wpisz nazwę akcji.');
+    if (nazwa.length > 120) return alert('Nazwa akcji może mieć maksymalnie 120 znaków.');
+    if (opis.length > 1000) return alert('Opis może mieć maksymalnie 1000 znaków.');
     if (!dataOd || !dataDo) return alert('Podaj daty obowiązywania.');
     if (dataOd > dataDo) return alert('Data „od" nie może być późniejsza niż data „do".');
 
@@ -177,9 +181,10 @@ window.otworzPodgladMarketing = async function(id) {
         document.getElementById('marketing-podglad-okres').innerHTML =
             `Obowiązuje od <strong>${formatujDateBezpiecznie(w.dataOd)}</strong> do <strong>${formatujDateBezpiecznie(w.dataDo)}</strong>`;
         document.getElementById('marketing-podglad-opis').innerText = w.opis || '';
-        document.getElementById('marketing-podglad-zdjecie').innerHTML = w.zdjecie
-            ? `<img src="${w.zdjecie}" style="max-width:100%; max-height:320px; border-radius:var(--radius-sm); cursor:pointer;"
-                 onclick="window.otworzZoomZdjecia('${ucieczkaJs(w.zdjecie)}')" title="Kliknij, aby powiększyć">`
+        const podgladSrc = bezpiecznyObrazSrc(w.zdjecie);
+        document.getElementById('marketing-podglad-zdjecie').innerHTML = podgladSrc
+            ? `<img src="${ucieczkaHtml(podgladSrc)}" style="max-width:100%; max-height:320px; border-radius:var(--radius-sm); cursor:pointer;"
+                 onclick="window.otworzZoomZdjecia('${ucieczkaJs(podgladSrc)}')" title="Kliknij, aby powiększyć">`
             : '';
         const admin = czyAdminMarketingu();
         document.getElementById('marketing-podglad-edytuj')?.classList.toggle('hidden', !admin);

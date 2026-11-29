@@ -81,6 +81,8 @@ window.wyslijWiadomosc = async function(opcje = {}) {
     if (odbiorcy.length === 0) return alert("Wybierz przynajmniej jednego odbiorcę!");
     if (!temat) return alert("Wpisz temat wiadomości!");
     if (!tresc) return alert("Treść wiadomości nie może być pusta!");
+    if (temat.length > 150) return alert("Temat może mieć maksymalnie 150 znaków.");
+    if (tresc.length > 4000) return alert("Treść może mieć maksymalnie 4000 znaków.");
 
     const nadawcaId = currentUserData ? (currentUserData.uid || currentUserData.id) : "";
     const nadawca = currentUserData ? currentUserData.imie : "Anonim";
@@ -309,7 +311,8 @@ window.otworzCzat = async function(klucz, tytul) {
         const okno = document.getElementById('czat-wiadomosci');
         okno.innerHTML = wiadomosci.length ? wiadomosci.map(w => {
             const czyOut = czyWiadomoscOdeMnie(w, mojId, mojeImie);
-            const zdjecie = w.zdjecie ? `<img src="${w.zdjecie}" style="max-width:100%; max-height:160px; border-radius:8px; display:block; margin-bottom:4px; cursor:pointer;" onclick="window.otworzZoomZdjecia('${ucieczkaJs(w.zdjecie)}')">` : '';
+            const zdjecieSrc = bezpiecznyObrazSrc(w.zdjecie);
+            const zdjecie = zdjecieSrc ? `<img src="${ucieczkaHtml(zdjecieSrc)}" style="max-width:100%; max-height:160px; border-radius:8px; display:block; margin-bottom:4px; cursor:pointer;" onclick="window.otworzZoomZdjecia('${ucieczkaJs(zdjecieSrc)}')">` : '';
             const usun = czyAdmin ? `<button onclick="window.usunWiadomoscAdminBezposrednio('${ucieczkaJs(w.id)}')" class="btn-danger btn-sm" style="margin-left:6px; padding:0 5px;">🗑️</button>` : '';
             return `<div class="czat-wiadomosc ${czyOut ? 'out' : 'in'}">
                 <div class="czat-bubble">${zdjecie}${ucieczkaHtml(w.tresc || '')}</div>
@@ -441,8 +444,9 @@ window.otworzPodgladWiadomosci = async function(id) {
             ${w.wazne ? '<p style="margin:6px 0 0 0;" class="val-red">⭐ Wiadomość oznaczona jako WAŻNA.</p>' : ''}`;
 
         document.getElementById('podglad-msg-tresc').innerText = w.tresc || '';
-        document.getElementById('podglad-msg-zdjecie-container').innerHTML = w.zdjecie
-            ? `<img src="${w.zdjecie}" onclick="window.otworzZoomZdjecia('${ucieczkaJs(w.zdjecie)}')" style="max-width:100%; max-height:220px; border-radius:var(--radius-sm); cursor:pointer;" title="Kliknij, aby powiększyć">` : '';
+        const podgladZdjeciaSrc = bezpiecznyObrazSrc(w.zdjecie);
+        document.getElementById('podglad-msg-zdjecie-container').innerHTML = podgladZdjeciaSrc
+            ? `<img src="${ucieczkaHtml(podgladZdjeciaSrc)}" onclick="window.otworzZoomZdjecia('${ucieczkaJs(podgladZdjeciaSrc)}')" style="max-width:100%; max-height:220px; border-radius:var(--radius-sm); cursor:pointer;" title="Kliknij, aby powiększyć">` : '';
 
         let statusyHtml = `<ul style="margin:4px 0 0 0; padding-left:20px;">`;
         if (w.odbiorcyStatus) {

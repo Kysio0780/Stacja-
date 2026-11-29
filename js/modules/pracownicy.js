@@ -96,6 +96,10 @@ window.zaladujlistePracownikow = async function() {
     container.innerHTML = "Pobieranie listy...";
     try {
         const snap = await getDocs(collection(db, "uzytkownicy"));
+        if (snap.empty) {
+            container.innerHTML = '<p class="empty-state">Brak pracowników w bazie. Dodaj pierwszego pracownika, aby zacząć.</p>';
+            return;
+        }
         let html = `<div class="table-responsive"><table class="standard-table"><tr><th style="text-align:left;">Pracownik</th><th>Umowa / Etat</th><th>Login Akademia orłów</th><th>Numer Vitay</th><th>🩺 Badania</th><th>🦠 Sanepid</th><th>🛡️ BHP</th></tr>`;
         snap.forEach(docSnap => {
             const p = docSnap.data(), id = docSnap.id;
@@ -122,7 +126,6 @@ window.zaladujlistePracownikow = async function() {
         sprawdzPowiadomieniaPracownicyGlobal();
     } catch (e) { container.innerHTML = "Błąd ładowania."; }
 };
-
 window.otworzEdycjePracownikaPoId = async function(id) {
     try {
         const snap = await getDoc(doc(db, "uzytkownicy", id));

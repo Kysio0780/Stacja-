@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="css/04-menu-tiles.css">
     <link rel="stylesheet" href="css/05-tables.css">
     <link rel="stylesheet" href="css/06-grafik.css">
-    <link rel="stylesheet" href="css/07-components.css">
+    <link rel="stylesheet" href="css/07-components.css?v=20261129b">
     <link rel="stylesheet" href="css/08-modals-zoom-gallery.css">
     <link rel="stylesheet" href="css/09-modules-misc.css?v=20261126p">
     <link rel="stylesheet" href="css/10-responsive.css">
@@ -193,7 +193,7 @@
             
             <div id="tpsy-dodaj-form" class="field-group hidden" style="border-style: dashed; border-color: var(--success); background: var(--card-bg);">
                 <label for="tps-nowy-nazwa">Nazwa towaru:</label>
-                <input type="text" id="tps-nowy-nazwa" autocomplete="off" placeholder="np. Jogurt naturalny 400g">
+                <input type="text" id="tps-nowy-nazwa" maxlength="120" autocomplete="off" placeholder="np. Jogurt naturalny 400g">
                 
                 <label for="tps-nowy-data">Data TPS:</label>
                 <input type="date" id="tps-nowy-data">
@@ -340,7 +340,7 @@
                     <label>Kwota (zł) (dodatnia lub ujemna, np. 150 lub -50):</label>
                     <input type="number" step="0.01" id="admin-dp-kwota" placeholder="0.00">
                     <label>Opis (za co / powód):</label>
-                    <input type="text" id="admin-dp-opis" placeholder="np. Za wzorową organizację inwentaryzacji">
+                    <input type="text" id="admin-dp-opis" maxlength="200" placeholder="np. Za wzorową organizację inwentaryzacji">
                     <button onclick="window.zapiszDodatkowaPremiaAdmin()" class="btn-info">➕ Dodaj / Aktualizuj premię ręczną</button>
                 </div>
             </div>
@@ -353,7 +353,7 @@
         </div>
 
         <!-- MODAL WARUNKÓW PREMII -->
-        <div id="modal-premia-warunki" class="modal-overlay hidden">
+        <div id="modal-premia-warunki" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 500px;">
                 <h4 id="modal-pw-tytul">📋 Status warunków premii</h4>
                 <div id="modal-pw-tresc">Ładowanie...</div>
@@ -392,13 +392,13 @@
         </div>
 
         <!-- MODAL DODAWANIA/EDYCJI PROMOCJI -->
-        <div id="modal-marketing" class="modal-overlay hidden">
+        <div id="modal-marketing" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width:560px;">
                 <h4 id="modal-marketing-tytul">➕ Nowa promocja</h4>
                 <input type="hidden" id="marketing-id">
 
                 <label for="marketing-nazwa">Nazwa:</label>
-                <input type="text" id="marketing-nazwa" placeholder="np. Promocja letnia" style="margin-bottom:10px;">
+                <input type="text" id="marketing-nazwa" maxlength="120" placeholder="np. Promocja letnia" style="margin-bottom:10px;">
 
                 <div class="grid-2">
                     <div>
@@ -412,7 +412,7 @@
                 </div>
 
                 <label for="marketing-opis" style="margin-top:10px;">Krótki opis:</label>
-                <textarea id="marketing-opis" rows="4" placeholder="Opis akcji promocyjnej lub wydarzenia..."></textarea>
+                <textarea id="marketing-opis" maxlength="1000" rows="4" placeholder="Opis akcji promocyjnej lub wydarzenia..."></textarea>
 
                 <label>Zdjęcie (opcjonalnie):</label>
                 <input type="file" id="marketing-zdjecie-input" accept="image/*">
@@ -429,7 +429,7 @@
         </div>
 
         <!-- MODAL PODGLĄDU PROMOCJI -->
-        <div id="modal-marketing-podglad" class="modal-overlay hidden">
+        <div id="modal-marketing-podglad" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width:600px;">
                 <h4 id="marketing-podglad-tytul">📣 Promocja</h4>
                 <p id="marketing-podglad-okres" class="text-muted" style="margin:0 0 10px 0;"></p>
@@ -444,7 +444,7 @@
         </div>
 
         <!-- MODAL NOWEJ WIADOMOŚCI -->
-        <div id="modal-nowa-wiadomosc" class="modal-overlay hidden">
+        <div id="modal-nowa-wiadomosc" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content">
                 <h4 id="modal-msg-tytul">✉️ Nowa Wiadomość</h4>
                 
@@ -456,10 +456,10 @@
                 </div>
 
                 <label for="msg-temat-input">Temat wiadomości:</label>
-                <input type="text" id="msg-temat-input" placeholder="Wpisz temat wiadomości" style="margin-bottom:10px;">
+                <input type="text" id="msg-temat-input" maxlength="150" placeholder="Wpisz temat wiadomości" style="margin-bottom:10px;">
 
                 <label>Treść wiadomości:</label>
-                <textarea id="msg-tresc-input" rows="4" placeholder="Wpisz treść wiadomości..."></textarea>
+                <textarea id="msg-tresc-input" maxlength="4000" rows="4" placeholder="Wpisz treść wiadomości..."></textarea>
 
                 <label>Załącz zdjęcie (opcjonalnie):</label>
                 <input type="file" id="msg-zdjecie-input" accept="image/*">
@@ -484,7 +484,7 @@
         </div>
 
         <!-- OKNO CZATU -->
-        <div id="modal-czat" class="modal-overlay hidden">
+        <div id="modal-czat" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content czat-panel">
                 <h4 id="czat-tytul">Czat</h4>
                 <div id="czat-wiadomosci" class="czat-wiadomosci"></div>
@@ -507,7 +507,7 @@
         </div>
 
         <!-- MODAL PODGLĄDU WIADOMOŚCI -->
-        <div id="modal-podglad-wiadomosci" class="modal-overlay hidden">
+        <div id="modal-podglad-wiadomosci" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 650px;">
                 <h4>📩 Szczegóły Wiadomości</h4>
                 <input type="hidden" id="podglad-msg-id">
@@ -628,7 +628,7 @@
                     <button type="button" onclick="window.zaznaczWszystkichPracownikowMisji()" class="btn-neutral btn-sm" style="margin: 0 0 12px 0;">☑️ Zaznacz / odznacz wszystkich</button>
 
                     <label>Zadanie:</label>
-                    <textarea id="misja-tresc" rows="2" placeholder="Wpisz treść zadania..."></textarea>
+                    <textarea id="misja-tresc" maxlength="1000" rows="2" placeholder="Wpisz treść zadania..."></textarea>
 
                     <label>Do kiedy:</label>
                     <input type="date" id="misja-termin">
@@ -642,7 +642,7 @@
         </div>
 
         <!-- MODAL MISJI -->
-        <div id="modal-uniwersalna-misja" class="modal-overlay hidden">
+        <div id="modal-uniwersalna-misja" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 500px;">
                 <h4 id="modal-misja-tytul">🎯 Szczegegóły Zadania</h4>
                 <input type="hidden" id="m-edit-misja-id">
@@ -773,7 +773,7 @@
         </div>
 
         <!-- MODAL EDYCJI KOMÓRKI GRAFIKU (ADMIN) -->
-        <div id="modal-grafik-komorka" class="modal-overlay hidden">
+        <div id="modal-grafik-komorka" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 440px;">
                 <h4 id="modal-gk-tytul">✏️ Edycja dnia w grafiku</h4>
                 <input type="hidden" id="gk-emp-id">
@@ -833,7 +833,7 @@
         </div>
 
         <!-- MODAL POTWIERDZENIA OBECNOŚCI (PRACOWNIK) -->
-        <div id="modal-obecnosc-grafik" class="modal-overlay hidden">
+        <div id="modal-obecnosc-grafik" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 420px;">
                 <h4>✅ Potwierdzenie obecności</h4>
                 <p class="text-muted" style="font-size:0.86em; margin-top:0;">Potwierdź tylko swoją obecność. Nie można wprowadzać danych dla przyszłych dni.</p>
@@ -863,7 +863,7 @@
         </div>
 
         <!-- MODAL DRUKU / PDF LISTY OBECNOŚCI -->
-        <div id="modal-grafik-druk" class="modal-overlay hidden">
+        <div id="modal-grafik-druk" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 480px;">
                 <h4 id="modal-grafik-druk-tytul">📥 Generuj PDF Listy Obecności</h4>
                 <p id="modal-grafik-druk-opis" class="text-muted">Wybierz pracowników, którzy mają znaleźć się w pliku PDF (z kolumnami Godziny, OD, DO, Podpis). Domyślnie pominięto Umowy Zlecenie.</p>
@@ -911,7 +911,7 @@
             <div id="admin-planogram-kategoria-panel" class="field-group hidden" style="background: var(--card-bg); border-style: dashed; border-color: var(--primary);">
                 <h4 style="color: var(--primary);">⚙️ Panel Admina: Zarządzaj listą półek/stref</h4>
                 <div class="flex-row flex-row-mobile-col">
-                    <input type="text" id="nowa-polka-nazwa" placeholder="Nazwa nowej półki / strefy" style="margin:0;">
+                    <input type="text" id="nowa-polka-nazwa" maxlength="60" placeholder="Nazwa nowej półki / strefy" style="margin:0;">
                     <button onclick="window.dodajNowaPolkeDoListy()" class="btn-success btn-auto" style="margin:0; white-space: nowrap;">➕ Dodaj półkę</button>
                 </div>
             </div>
@@ -921,7 +921,7 @@
         </div>
 
         <!-- MODAL PLANOGRAMU -->
-        <div id="modal-planogram-szczegoly" class="modal-overlay hidden">
+        <div id="modal-planogram-szczegoly" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 650px;">
                 <h4 id="modal-planogram-tytul">Planogram</h4>
                 <div id="modal-planogram-tresc">Ładowanie...</div>
@@ -943,7 +943,7 @@
         </div>
 
         <!-- MODAL APARATU (zdjęcie planogramu) -->
-        <div id="modal-aparat" class="modal-overlay hidden">
+        <div id="modal-aparat" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 520px;">
                 <h4>📷 Aparat — nowe zdjęcie planogramu</h4>
                 <div id="aparat-blad" class="error hidden" style="margin-bottom: 10px;"></div>
@@ -986,7 +986,7 @@
         </div>
 
         <!-- MODAL PÓŁKI -->
-        <div id="modal-polka" class="modal-overlay hidden">
+        <div id="modal-polka" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content">
                 <h4 id="modal-polka-tytuł">Szczegóły Półki</h4>
                 <input type="hidden" id="modal-polka-index">
@@ -1023,7 +1023,7 @@
         </div>
 
         <!-- MODAL ZOOM ZDJĘCIA -->
-        <div id="modal-zoom-zdjecia" class="modal-image-overlay hidden">
+        <div id="modal-zoom-zdjecia" class="modal-image-overlay hidden" role="dialog" aria-modal="true" aria-label="Podgląd zdjęcia">
             <button class="close-zoom-btn" onclick="window.zamknijZoomZdjecia()">✕</button>
             <div class="zoomable-image-container" id="zoom-container">
                 <img id="zoom-image-element" src="" alt="Powiększone zdjęcie">
@@ -1031,7 +1031,7 @@
         </div>
 
         <!-- MODAL ZMIANY HASŁA -->
-        <div id="modal-zmien-haslo" class="modal-overlay hidden" style="z-index: 1500;">
+        <div id="modal-zmien-haslo" class="modal-overlay hidden" role="dialog" aria-modal="true" style="z-index: 1500;">
             <div class="modal-content" style="max-width: 440px;">
                 <h4>🔑 Zmiana Hasła</h4>
                 
@@ -1058,7 +1058,7 @@
             <div class="card" style="max-width:380px; width:100%; text-align:center;">
                 <h3 style="justify-content:center;">🔒 Zablokowane</h3>
                 <p class="text-muted">Potwierdź odciskiem palca lub twarzą, aby otworzyć aplikację.</p>
-                <div id="biometria-blad" class="error hidden" style="margin:8px 0;"></div>
+                <div id="biometria-blad" class="error hidden" role="alert" aria-live="polite" style="margin:8px 0;"></div>
                 <div class="flex-row" style="justify-content:center; margin-top:14px;">
                     <button onclick="window.wyloguj()" class="btn-neutral" style="margin:0;">Wyloguj</button>
                     <button onclick="window.odblokujBiometria()" class="btn-success" style="margin:0 0 0 auto;">🔓 Odblokuj</button>
@@ -1067,7 +1067,7 @@
         </div>
 
         <!-- MODAL INFO -->
-        <div id="modal-info-app" class="modal-overlay hidden" style="z-index: 1500;">
+        <div id="modal-info-app" class="modal-overlay hidden" role="dialog" aria-modal="true" style="z-index: 1500;">
             <div class="modal-content" style="max-width: 520px;">
                 <h4>ℹ️ Instrukcja obsługi aplikacji</h4>
                 <p class="text-muted">Witamy w systemie obsługi sklepu. Podsumowanie dostępnych modułów:</p>
@@ -1206,7 +1206,7 @@
         </div>
 
         <!-- MODAL EDYCJI PRACOWNIKA -->
-        <div id="modal-szczegoly-pracownika" class="modal-overlay hidden">
+        <div id="modal-szczegoly-pracownika" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content">
                 <h4>✏️ Edycja Pracownika</h4>
                 <input type="hidden" id="edit-p-id">
@@ -1341,7 +1341,7 @@
         </div>
 
         <!-- MODAL LICZENIA -->
-        <div id="modal-liczenie" class="modal-overlay hidden">
+        <div id="modal-liczenie" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 560px;">
                 <h4 id="modal-liczenie-tytul">Nowe liczenie</h4>
                 <input type="hidden" id="liczenie-id">
@@ -1460,7 +1460,7 @@
         </div>
 
         <!-- MODAL RAPORTU OPERACYJNEGO -->
-        <div id="modal-raport" class="modal-overlay hidden">
+        <div id="modal-raport" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 660px;">
                 <h4 id="modal-raport-tytul">📝 Raport operacyjny</h4>
                 <input type="hidden" id="raport-data">
@@ -1546,29 +1546,40 @@
     <script defer src="js/vendor/capacitor-native.js"></script>
     <script defer src="js/core/native.js?v=20261125c"></script>
 
-    <script defer src="js/core/utils.js"></script>
+    <script defer src="js/core/utils.js?v=20261129a"></script>
     <script defer src="js/core/storage-stats.js"></script>
-    <script defer src="js/core/ui.js"></script>
+    <script defer src="js/core/ui.js?v=20261129c"></script>
     <script defer src="js/core/zoom.js"></script>
     <script defer src="js/core/settings.js?v=20261125c"></script>
     <script defer src="js/core/router.js"></script>
-    <script defer src="js/modules/grafik.js"></script>
-    <script defer src="js/modules/grafik-druk.js"></script>
+    <script defer src="js/modules/grafik.js?v=20261129a"></script>
+    <script defer src="js/modules/grafik-druk.js?v=20261129a"></script>
     <script defer src="js/modules/grafik-obecnosc.js"></script>
-    <script defer src="js/modules/tps.js"></script>
-    <script defer src="js/modules/premia.js"></script>
-    <script defer src="js/modules/pracownicy.js?v=20261126q"></script>
-    <script defer src="js/modules/wiadomosci.js?v=20261126j"></script>
-    <script defer src="js/modules/marketing.js?v=20261126b"></script>
+    <script defer src="js/modules/tps.js?v=20261129b"></script>
+    <script defer src="js/modules/premia.js?v=20261129a"></script>
+    <script defer src="js/modules/pracownicy.js?v=20261129a"></script>
+    <script defer src="js/modules/wiadomosci.js?v=20261129a"></script>
+    <script defer src="js/modules/marketing.js?v=20261129a"></script>
     <script defer src="js/modules/finanse.js?v=20261127c"></script>
     <script defer src="js/modules/statystyki.js?v=20261125b"></script>
     <script defer src="js/modules/misje.js"></script>
-    <script defer src="js/modules/planogramy.js"></script>
+    <script defer src="js/modules/planogramy.js?v=20261129a"></script>
     <script defer src="js/modules/aparat.js"></script>
     <script defer src="js/modules/sprzatanie.js"></script>
     <script defer src="js/modules/liczenie.js"></script>
     <script defer src="js/modules/raporty.js?v=20261125"></script>
     <script defer src="js/modules/sprzedaz.js"></script>
-    <script defer src="js/modules/auth.js?v=20261125d"></script>
+    <script defer src="js/modules/auth.js?v=20261129b"></script>
+
+    <!-- Offline: service worker cache'uje powłokę aplikacji. Pomijany przy otwarciu z pliku. -->
+    <script>
+        if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('./sw.js').catch(function (err) {
+                    console.warn('Service worker nie został zarejestrowany:', err);
+                });
+            });
+        }
+    </script>
 </body>
 </html>

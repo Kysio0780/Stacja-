@@ -25,6 +25,11 @@ window.zaladujPlanogramyMenu = async function() {
         const danePlanogramow = {};
         querySnapshot.forEach(docSnap => { danePlanogramow[docSnap.id] = docSnap.data(); });
 
+        if (!listaPolok.length) {
+            container.innerHTML = '<p class="empty-state">Brak półek i stref. Dodaj pierwszą strefę, aby zacząć.</p>';
+            return;
+        }
+
         const czyAdmin = currentUserData && currentUserData.rola === 'admin';
         let html = `<div class="table-responsive"><table class="cleaning-table"><tr><th style="text-align:left;">Nazwa półki / strefy</th><th style="width: 120px;">Data modyf.</th><th style="width: 100px;">Status</th>${czyAdmin ? '<th style="width: 50px;">Akcja</th>' : ''}</tr>`;
 
@@ -157,8 +162,8 @@ window.zapiszZdjeciaWPlanogramie = async function(zrodla, opcje = {}) {
         }
 
         const teraz = new Date().toISOString();
-        const autor = currentUserData.imie;
-        const autorId = pobierzIdPracownika(currentUserData);
+        const autor = (currentUserData && currentUserData.imie) || "";
+        const autorId = currentUserData ? pobierzIdPracownika(currentUserData) : "";
 
         // Transakcja chroni przed nadpisaniem zdjęć dodanych równolegle przez inną osobę.
         await runTransaction(db, async (transakcja) => {
@@ -217,8 +222,8 @@ window.usunPojedynczeZdjeciePlanogramu = async function(index) {
             else transakcja.set(docRef, {
                 zdjęcia: zdjecia,
                 updatedAt: teraz,
-                autorId: pobierzIdPracownika(currentUserData),
-                autor: currentUserData.imie
+                autorId: currentUserData ? pobierzIdPracownika(currentUserData) : "",
+                autor: (currentUserData && currentUserData.imie) || ""
             }, { merge: true });
         });
         if (typeof window.odswiezRozmiarZdjecJesliAdmin === 'function') window.odswiezRozmiarZdjecJesliAdmin();

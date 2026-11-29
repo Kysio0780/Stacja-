@@ -294,7 +294,7 @@ window.zaladujGrafikInteraktywny = async function() {
 
         renderujGrafikInteraktywny();
     } catch (e) {
-        wrapper.innerHTML = `<span class="error">Błąd ładowania grafiku: ${e.message}</span>`;
+        wrapper.innerHTML = `<span class="error">Błąd ładowania grafiku: ${ucieczkaHtml(e.message)}</span>`;
     }
 };
 
@@ -710,7 +710,7 @@ function odswiezPanelPracownikowGrafiku() {
     let optHtml = `<option value="">-- Wybierz pracownika z bazy --</option>`;
     bazaPracownikowGrafik.forEach(u => {
         if (!obecneIds.has(u.id)) {
-            optHtml += `<option value="${u.id}">${ucieczkaHtml(u.imie)} (${u.umowa === 'Zlecenie' ? 'UZ' : u.etat})</option>`;
+            optHtml += `<option value="${ucieczkaHtml(u.id)}">${ucieczkaHtml(u.imie)} (${u.umowa === 'Zlecenie' ? 'UZ' : u.etat})</option>`;
         }
     });
     selectEl.innerHTML = optHtml;
@@ -888,8 +888,8 @@ window.zapiszGrafikInteraktywny = async function(opublikuj) {
             transakcja.set(ref, {
                 ...daneDoZapisu,
                 updatedAt,
-                updatedBy: pobierzIdPracownika(currentUserData),
-                updatedByName: currentUserData.imie || ""
+                updatedBy: currentUserData ? pobierzIdPracownika(currentUserData) : "",
+                updatedByName: (currentUserData && currentUserData.imie) || ""
             });
         });
 
@@ -928,8 +928,8 @@ window.przeniesUrlopyNaKolejnyMiesiac = async function() {
     if (!confirm(`Czy przenieść pozostały do wykorzystania urlop z miesiąca ${biezacyM} do pozycji „Urlop do wykorzystania” w miesiącu ${nastepnyM}?`)) return;
 
     const teraz = new Date().toISOString();
-    const autorId = pobierzIdPracownika(currentUserData);
-    const autorImie = currentUserData.imie || "";
+    const autorId = currentUserData ? pobierzIdPracownika(currentUserData) : "";
+    const autorImie = (currentUserData && currentUserData.imie) || "";
 
     const przeniesienia = [];
     (aktualnyGrafikStan.employees || []).forEach(emp => {

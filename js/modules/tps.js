@@ -30,6 +30,7 @@ window.zapiszNowyTps = async function() {
     const nazwa = document.getElementById('tps-nowy-nazwa').value.trim();
     const tps = document.getElementById('tps-nowy-data').value;
     if (!nazwa || !tps) return alert("Wpisz nazwę towaru oraz wybierz datę TPS!");
+    if (nazwa.length > 120) return alert("Nazwa towaru może mieć maksymalnie 120 znaków.");
 
     try {
         await addDoc(collection(db, "tpsy"), {
@@ -51,7 +52,7 @@ window.zaladujModulTps = async function() {
         window.renderujListeTps();
         sprawdzPowiadomieniaTpsGlobal();
     } catch (e) {
-        container.innerHTML = `<span class='error'>Błąd ładowania listy TPS: ${e.message}</span>`;
+        container.innerHTML = `<span class='error'>Błąd ładowania listy TPS: ${ucieczkaHtml(e.message)}</span>`;
     }
 };
 
@@ -92,13 +93,13 @@ window.renderujListeTps = function() {
         }
 
         const rowClass = item.przeceniony ? "tps-row-discounted" : "";
-        const przecenaInput = `<input type="checkbox" ${item.przeceniony ? 'checked' : ''} ${!czyAdmin ? 'disabled' : ''} onchange="window.zmienPrzeceneTps('${item.id}', this.checked)">`;
-        const adminCols = czyAdmin ? `<td><button onclick="window.usunTps('${item.id}')" class="btn-danger btn-sm">🗑️</button></td>` : '';
+        const przecenaInput = `<input type="checkbox" ${item.przeceniony ? 'checked' : ''} ${!czyAdmin ? 'disabled' : ''} onchange="window.zmienPrzeceneTps('${ucieczkaJs(item.id)}', this.checked)" aria-label="Przecena: ${ucieczkaHtml(item.nazwa || '')}">`;
+        const adminCols = czyAdmin ? `<td><button onclick="window.usunTps('${ucieczkaJs(item.id)}')" class="btn-danger btn-sm" aria-label="Usuń ${ucieczkaHtml(item.nazwa || '')}" title="Usuń">🗑️</button></td>` : '';
 
-        html += `<tr class="${rowClass}">
+        html += `<tr class="${rowClass}" data-tps-id="${ucieczkaHtml(item.id)}">
             <td style="text-align:left;">${ikonaStatusu}<strong>${ucieczkaHtml(item.nazwa)}</strong></td>
             <td style="${dateStyle}">${ucieczkaHtml(item.tps)}</td>
-            <td><input type="text" value="${ucieczkaHtml(item.komentarz || '')}" onchange="window.zapiszKomentarzTps('${item.id}', this.value)" class="tps-comment-input"></td>
+            <td><input type="text" value="${ucieczkaHtml(item.komentarz || '')}" onchange="window.zapiszKomentarzTps('${ucieczkaJs(item.id)}', this.value)" class="tps-comment-input" aria-label="Komentarz do ${ucieczkaHtml(item.nazwa || '')}"></td>
             <td>${przecenaInput}</td>
             ${adminCols}
         </tr>`;
@@ -113,7 +114,10 @@ window.zmienPrzeceneTps = async function(id, czyPrzeceniony) {
         await setDoc(doc(db, "tpsy", id), { przeceniony: czyPrzeceniony }, { merge: true });
         const pozycja = listaTowarowTps.find(x => x.id === id);
         if (pozycja) pozycja.przeceniony = czyPrzeceniony;
-        window.renderujListeTps();
+        // Zmiana jednego wiersza nie wymaga przebudowy całej tabeli.
+        const kontener = document.getElementById('tpsy-lista-container');
+        const wiersz = kontener && Array.from(kontener.querySelectorAll('tr[data-tps-id]')).find(r => r.dataset.tpsId === id);
+        if (wiersz) wiersz.classList.toggle('tps-row-discounted', !!czyPrzeceniony);
     } catch (e) { alert("Błąd zapisu przeceny: " + e.message); }
 };
 
