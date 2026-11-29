@@ -1,0 +1,21 @@
+Propozycja reguł dla kolekcji pushTokens (Etap 2). Nie wdrożone na Firebase.
+
+match /databases/{database}/documents {
+  match /pushTokens/{tokenId} {
+    // Zalogowany użytkownik zapisuje tylko swój token.
+    allow create, update: if request.auth != null
+                          && request.resource.data.userId == request.auth.uid
+                          && request.resource.data.token is string
+                          && request.resource.data.data is string;
+
+    // Czyszczenie własnego tokenu przy wylogowaniu/odmowie.
+    allow delete: if request.auth != null
+                  && resource.data.userId == request.auth.uid;
+
+    // Listę tokenów czyta wyłącznie backend z service account (pomija reguły).
+    allow read: if false;
+  }
+}
+
+Uwaga: dokument ma ID = encodeURIComponent(token), pola { token, userId, data }.
+Reguły nie są w repozytorium — plik jest tylko propozycją do zatwierdzenia i wklejenia w konsoli Firebase.

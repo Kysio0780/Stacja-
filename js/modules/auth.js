@@ -152,6 +152,8 @@ window.zaloguj = async function() {
         blad.innerText = !login && !pass ? 'Wpisz login i hasło.' : (!login ? 'Wpisz login.' : 'Wpisz hasło.');
         return;
     }
+    // Prośba o zgodę w tym samym geście kliknięcia; bez zgody nie zapisujemy tokenu.
+    if (typeof window.poprosOPowiadomieniaPush === 'function') window.poprosOPowiadomieniaPush();
     noweLogowanie = true;
     try {
         const email = await pobierzEmailDoLogowania(login);
@@ -173,10 +175,14 @@ window.zaloguj = async function() {
     }
 };
 
-window.wyloguj = () => {
+window.wyloguj = async () => {
     biometriaOdblokowana = false;
     ukryjBlokadeBiometryczna();
     window.location.hash = "";
+    // Usuwamy token jeszcze jako zalogowany użytkownik (reguły Firestore wymagają auth).
+    if (typeof window.wyczyscTokenPush === 'function') {
+        try { await window.wyczyscTokenPush(); } catch (e) { /* ignore */ }
+    }
     signOut(auth);
 };
 
@@ -215,6 +221,7 @@ onAuthStateChanged(auth, async (user) => {
 
             window.dispatchEvent(new HashChangeEvent("hashchange"));
         } else {
+            if (typeof window.zatrzymajNasluchPowiadomienWiadomosci === 'function') window.zatrzymajNasluchPowiadomienWiadomosci();
             currentUserData = null;
             document.getElementById('error-msg').innerText = "To konto nie ma przypisanego profilu pracownika. Skontaktuj się z administratorem.";
             try { await signOut(auth); } catch (e) { console.error(e); }
@@ -226,6 +233,7 @@ onAuthStateChanged(auth, async (user) => {
             if (wskaznikRozmiaru) wskaznikRozmiaru.classList.add('hidden');
         }
     } else {
+        if (typeof window.zatrzymajNasluchPowiadomienWiadomosci === 'function') window.zatrzymajNasluchPowiadomienWiadomosci();
         currentUserData = null;
         biometriaOdblokowana = false;
         ukryjBlokadeBiometryczna();

@@ -7,3 +7,5 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "132998692538",
   appId: "1:132998692538:web:4170ec76d2eeae21d38c83"
 };
+// Klucz Web Push (publiczny) do rejestracji tokenu FCM w Etapie 2.
+window.FIREBASE_VAPID_KEY = "BDiOUZFk4JC9uNgJn6I0_o56OvonlINrrwSTsk2Tq0C9WNQAMjAWvaiJetxdL8faKb-60tWf4IzS1x6vbVkGCJM";

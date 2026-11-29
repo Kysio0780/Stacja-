@@ -20,6 +20,142 @@ async function sprawdzPowiadomieniaWiadomosci(pracownikId, mojeImie = "") {
     } catch (e) { console.error(e); }
 }
 
+// --- Lokalne powiadomienia w otwartej karcie (Etap 1; bez FCM i bez serwera) ---
+const CZAS_GRUPOWANIA_POWIADOMIEN = 1200;
+let nasluchPowiadomienOff = null;
+let nasluchPowiadomienOffImie = null;
+let nasluchPowiadomienUid = null;
+let ostatniUidPowiadomien = '';
+let pierwszySnapshotPowiadomien = true;
+let pokazaneIdPowiadomien = new Set();
+let buforPowiadomien = new Map();
+let timerPowiadomien = null;
+
+function idUzytkownikaPowiadomien() {
+    return currentUserData ? String(currentUserData.uid || currentUserData.id || '') : '';
+}
+
+function ustawBadgeWiadomosci(liczba) {
+    const badge = document.getElementById('wiadomosci-badge');
+    if (!badge) return;
+    badge.innerText = String(liczba);
+    badge.classList.toggle('hidden', !(liczba > 0));
+}
+
+async function pokazLokalnePowiadomienie(tytul, tresc, tag) {
+    if (document.visibilityState !== 'visible') return;
+    if (typeof Notification === 'undefined') return;
+    try {
+        if (Notification.permission === 'default') await Notification.requestPermission();
+        if (Notification.permission !== 'granted') return;
+        const opcje = {
+            body: String(tresc || '').slice(0, 140),
+            tag: tag || 'wiadomosci',
+            icon: 'icon-192.png',
+            badge: 'icon-192.png'
+        };
+        const reg = navigator.serviceWorker ? await navigator.serviceWorker.ready : null;
+        if (reg && typeof reg.showNotification === 'function') {
+            await reg.showNotification(tytul, opcje);
+        } else {
+            const pow = new Notification(tytul, opcje);
+            if (typeof pow.close === 'function') setTimeout(() => pow.close(), 8000);
+        }
+    } catch (e) {
+        // WebView bez API powiadomień — etap 1 działa tylko lokalnie.
+    }
+}
+
+function dodajDoBuforaPowiadomien(w, uid, mojeImie) {
+    const czat = document.getElementById('modal-czat');
+    if (czat && !czat.classList.contains('hidden') && aktualnyCzatPartner && idWatku(w) === aktualnyCzatPartner.klucz) return;
+    const klucz = idWatku(w) || 'wiadomosci';
+    const wpis = buforPowiadomien.get(klucz) || {
+        tytul: tytulRozmowy(w, uid, mojeImie) || w.nadawca || 'Nowa wiadomość',
+        liczba: 0,
+        ids: new Set(),
+        ostatnia: w
+    };
+    wpis.liczba++;
+    wpis.ids.add(w.id);
+    wpis.ostatnia = w;
+    buforPowiadomien.set(klucz, wpis);
+    if (timerPowiadomien) clearTimeout(timerPowiadomien);
+    timerPowiadomien = setTimeout(() => {
+        timerPowiadomien = null;
+        const wpisy = Array.from(buforPowiadomien.values());
+        buforPowiadomien.clear();
+        wpisy.forEach(async (p) => {
+            const podglad = String(p.ostatnia?.tresc || '').slice(0, 90);
+            const tresc = p.liczba > 1 ? `${p.liczba} nowe wiadomości — ${podglad}` : podglad;
+            await pokazLokalnePowiadomienie(p.tytul, tresc, Array.from(p.ids).join(','));
+        });
+    }, CZAS_GRUPOWANIA_POWIADOMIEN);
+}
+
+window.uruchomNasluchPowiadomienWiadomosci = function () {
+    const uid = idUzytkownikaPowiadomien();
+    if (!uid || typeof onSnapshot !== 'function') return;
+    if (nasluchPowiadomienUid === uid && nasluchPowiadomienOff) return;
+    window.zatrzymajNasluchPowiadomienWiadomosci();
+    if (ostatniUidPowiadomien !== uid) {
+        pokazaneIdPowiadomien.clear();
+        ostatniUidPowiadomien = uid;
+    }
+    nasluchPowiadomienUid = uid;
+
+    const mojeImie = currentUserData ? (currentUserData.imie || '') : '';
+    const poId = new Map();
+    const poImieniu = new Map();
+    let odebranePierwsze = 0;
+    const liczbaZapyta = mojeImie ? 2 : 1;
+
+    const obsluz = (magazyn) => (snap) => {
+        magazyn.clear();
+        snap.forEach(d => magazyn.set(d.id, { id: d.id, ...d.data() }));
+        odebranePierwsze++;
+
+        const nieprzeczytane = new Map();
+        new Map([...poId, ...poImieniu]).forEach((w, id) => {
+            const st = pobierzStatusWiadomosci(w, uid, mojeImie);
+            if (st && st.przeczytane === false) nieprzeczytane.set(id, w);
+        });
+        ustawBadgeWiadomosci(nieprzeczytane.size);
+
+        if (odebranePierwsze < liczbaZapyta) return;
+        if (pierwszySnapshotPowiadomien) {
+            pierwszySnapshotPowiadomien = false;
+            nieprzeczytane.forEach((w, id) => pokazaneIdPowiadomien.add(id));
+            return;
+        }
+        nieprzeczytane.forEach((w, id) => {
+            if (pokazaneIdPowiadomien.has(id)) return;
+            pokazaneIdPowiadomien.add(id);
+            if (czyWiadomoscOdeMnie(w, uid, mojeImie)) return;
+            dodajDoBuforaPowiadomien(w, uid, mojeImie);
+        });
+    };
+
+    const qId = query(collection(db, 'wiadomosci'), where('odbiorcyIds', 'array-contains', uid));
+    nasluchPowiadomienOff = onSnapshot(qId, obsluz(poId), () => window.zatrzymajNasluchPowiadomienWiadomosci());
+    if (mojeImie) {
+        const qImie = query(collection(db, 'wiadomosci'), where('odbiorcy', 'array-contains', mojeImie));
+        nasluchPowiadomienOffImie = onSnapshot(qImie, obsluz(poImieniu), () => {});
+    }
+};
+
+window.zatrzymajNasluchPowiadomienWiadomosci = function () {
+    [nasluchPowiadomienOff, nasluchPowiadomienOffImie].forEach(off => {
+        if (typeof off === 'function') { try { off(); } catch (e) { /* ignore */ } }
+    });
+    nasluchPowiadomienOff = null;
+    nasluchPowiadomienOffImie = null;
+    nasluchPowiadomienUid = null;
+    pierwszySnapshotPowiadomien = true;
+    if (timerPowiadomien) { clearTimeout(timerPowiadomien); timerPowiadomien = null; }
+    buforPowiadomien.clear();
+};
+
 window.przelaczTabWiadomosci = function(tab) {
     aktualnyTabWiadomosci = tab;
     ['odebrane', 'wyslane', 'wszystkie'].forEach(t => {

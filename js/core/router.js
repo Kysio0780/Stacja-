@@ -8,6 +8,12 @@ window.addEventListener("hashchange", () => {
         document.getElementById(id).classList.add('hidden');
     });
 
+    if (hash === "#wiadomosci") {
+        if (typeof window.uruchomNasluchPowiadomienWiadomosci === 'function') window.uruchomNasluchPowiadomienWiadomosci();
+    } else if (typeof window.zatrzymajNasluchPowiadomienWiadomosci === 'function') {
+        window.zatrzymajNasluchPowiadomienWiadomosci();
+    }
+
     if (hash === "#menu" || hash === "") {
         document.getElementById('menu-tiles').classList.remove('hidden');
         if (currentUserData) {

@@ -1638,24 +1638,26 @@
 
     <!-- SKRYPTY FIREBASE -->
     <!-- Konfiguracja Firebase -->
-    <script defer src="js/config.js"></script>
+    <script defer src="js/config.js?v=20261129e"></script>
 
     <!-- Jedyny moduł ES: importy Firebase z CDN (inline, więc działa też z file:// i w WebView). -->
     <script type="module">
         import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword, EmailAuthProvider, reauthenticateWithCredential, deleteUser } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-        import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, addDoc, query, where, limit, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, addDoc, query, where, limit, runTransaction, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getMessaging, getToken, deleteToken } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging.js";
         window.FB = {
             initializeApp, deleteApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
             onAuthStateChanged, updatePassword, EmailAuthProvider, reauthenticateWithCredential, deleteUser,
             getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
             doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, addDoc,
-            query, where, limit, runTransaction
+            query, where, limit, runTransaction, onSnapshot,
+            getMessaging, getToken, deleteToken
         };
     </script>
 
     <!-- Skrypty aplikacji: KOLEJNOŚĆ MA ZNACZENIE (defer zachowuje kolejność z dokumentu). auth.js zawsze na końcu. -->
-    <script defer src="js/core/firebase.js?v=20261129a"></script>
+    <script defer src="js/core/firebase.js?v=20261129e"></script>
     <script defer src="js/core/state.js"></script>
     <!-- Most do natywnych pluginów Capacitora — w zwykłej przeglądarce plik nie istnieje i jest ignorowany. -->
     <script defer src="js/vendor/capacitor-native.js"></script>
@@ -1666,14 +1668,14 @@
     <script defer src="js/core/ui.js?v=20261129p"></script>
     <script defer src="js/core/zoom.js"></script>
     <script defer src="js/core/settings.js?v=20261129a"></script>
-    <script defer src="js/core/router.js"></script>
+    <script defer src="js/core/router.js?v=20261129d"></script>
     <script defer src="js/modules/grafik.js?v=20261129d"></script>
     <script defer src="js/modules/grafik-druk.js?v=20261129a"></script>
     <script defer src="js/modules/grafik-obecnosc.js?v=20261129a"></script>
     <script defer src="js/modules/tps.js?v=20261129d"></script>
     <script defer src="js/modules/premia.js?v=20261129c"></script>
     <script defer src="js/modules/pracownicy.js?v=20261129c"></script>
-    <script defer src="js/modules/wiadomosci.js?v=20261129c"></script>
+    <script defer src="js/modules/wiadomosci.js?v=20261129d"></script>
     <script defer src="js/modules/marketing.js?v=20261129b"></script>
     <script defer src="js/modules/finanse.js?v=20261129g"></script>
     <script defer src="js/modules/statystyki.js?v=20261130"></script>
@@ -1684,7 +1686,8 @@
     <script defer src="js/modules/liczenie.js"></script>
     <script defer src="js/modules/raporty.js?v=20261125"></script>
     <script defer src="js/modules/sprzedaz.js?v=20261129b"></script>
-    <script defer src="js/modules/auth.js?v=20261129c"></script>
+    <script defer src="js/modules/push.js?v=20261129e"></script>
+    <script defer src="js/modules/auth.js?v=20261129e"></script>
 
     <!-- Offline: service worker cache'uje powłokę aplikacji. Pomijany przy otwarciu z pliku. -->
     <script>

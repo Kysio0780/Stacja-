@@ -1,0 +1,311 @@
+// Wysyłanie powiadomień FCM dla nieprzeczytanych wiadomości.
+// Uruchamiane przez .github/workflows/send-push.yml (cron co 5 min + workflow_dispatch).
+// Bez zależności npm: Firestore REST + FCM HTTP v1 przez wbudowany fetch i crypto.
+//
+// Sekret: FIREBASE_SERVICE_ACCOUNT (pełny JSON konta serwisowego).
+// Alternatywa: GOOGLE_APPLICATION_CREDENTIALS (ścieżka do pliku JSON).
+
+'use strict';
+
+const fs = require('fs');
+const crypto = require('crypto');
+
+const WYSYLKA_DLA = 'pushWysylki';
+const TOKENY = 'pushTokens';
+const WIADOMOSCI = 'wiadomosci';
+const SCOPE = 'https://www.googleapis.com/auth/cloud-platform';
+const BLEDNE_TOKENY = new Set([
+    'messaging/registration-token-not-registered',
+    'messaging/invalid-registration-token',
+    'messaging/invalid-argument'
+]);
+
+function base64url(value) {
+    return Buffer.from(value).toString('base64url');
+}
+
+function normalizujKlucz(klucz) {
+    return String(klucz || '').replace(/\\n/g, '\n');
+}
+
+function wczytajKontoSerwisowe() {
+    const surowe = process.env.FIREBASE_SERVICE_ACCOUNT;
+    if (surowe) return JSON.parse(surowe);
+    const sciezka = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+    if (sciezka) return JSON.parse(fs.readFileSync(sciezka, 'utf8'));
+    throw new Error('Brak sekretu FIREBASE_SERVICE_ACCOUNT i GOOGLE_APPLICATION_CREDENTIALS');
+}
+
+async function wezTokenDostepu(konto) {
+    const teraz = Math.floor(Date.now() / 1000);
+    const naglowek = { alg: 'RS256', typ: 'JWT' };
+    const roszczenia = {
+        iss: konto.client_email,
+        sub: konto.client_email,
+        aud: 'https://oauth2.googleapis.com/token',
+        iat: teraz,
+        exp: teraz + 3600,
+        scope: SCOPE
+    };
+    const dane = base64url(JSON.stringify(naglowek)) + '.' + base64url(JSON.stringify(roszczenia));
+    const podpis = crypto.createSign('RSA-SHA256').update(dane).sign(normalizujKlucz(konto.private_key));
+    const odpowiedz = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+            grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+            assertion: dane + '.' + base64url(podpis)
+        })
+    });
+    if (!odpowiedz.ok) throw new Error('OAuth2 HTTP ' + odpowiedz.status + ': ' + await odpowiedz.text());
+    return (await odpowiedz.json()).access_token;
+}
+
+function dekodujWartosc(w) {
+    if (!w || typeof w !== 'object') return null;
+    if ('stringValue' in w) return w.stringValue;
+    if ('booleanValue' in w) return w.booleanValue;
+    if ('integerValue' in w) return Number(w.integerValue);
+    if ('doubleValue' in w) return Number(w.doubleValue);
+    if ('timestampValue' in w) return w.timestampValue;
+    if ('nullValue' in w) return null;
+    if ('arrayValue' in w) return (w.arrayValue.values || []).map(dekodujWartosc);
+    if ('mapValue' in w) {
+        const out = {};
+        Object.keys(w.mapValue.fields || {}).forEach(k => { out[k] = dekodujWartosc(w.mapValue.fields[k]); });
+        return out;
+    }
+    return null;
+}
+
+function dekodujDokument(dok) {
+    // Firestore REST zwraca ID w name zakodowane w ścieżce URL. Zdekodujmy je raz,
+    // żeby operacje usun/jeden kodowały je ponownie dokładnie jeden raz.
+    const segment = String(dok.name || '').split('/').pop();
+    let id = segment;
+    try { id = decodeURIComponent(segment); } catch (e) { /* zostawiamy surowy segment */ }
+    const out = { id };
+    Object.keys(dok.fields || {}).forEach(k => { out[k] = dekodujWartosc(dok.fields[k]); });
+    return out;
+}
+
+// Kontekst "na żywo": Firestore REST + FCM v1.
+function utworzKontekstLive(projectId, accessToken) {
+    const naglowek = { Authorization: 'Bearer ' + accessToken };
+    const baza = 'https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(projectId)
+        + '/databases/(default)/documents/';
+
+    async function lista(kolekcja) {
+        const wyniki = [];
+        let url = baza + kolekcja + '?pageSize=500';
+        while (url) {
+            const r = await fetch(url, { headers: naglowek });
+            if (!r.ok) throw new Error('Firestore HTTP ' + r.status + ': ' + await r.text());
+            const j = await r.json();
+            (j.documents || []).forEach(d => wyniki.push(dekodujDokument(d)));
+            url = j.nextPageToken ? baza + kolekcja + '?pageSize=500&pageToken=' + encodeURIComponent(j.nextPageToken) : null;
+        }
+        return wyniki;
+    }
+
+    async function jeden(kolekcja, id) {
+        const r = await fetch(baza + kolekcja + '/' + encodeURIComponent(id), { headers: naglowek });
+        if (r.status === 404) return null;
+        if (!r.ok) throw new Error('Firestore HTTP ' + r.status + ': ' + await r.text());
+        return dekodujDokument(await r.json());
+    }
+
+    async function zapisz(kolekcja, id, dane) {
+        const pola = {};
+        Object.keys(dane).forEach(k => { pola[k] = { stringValue: String(dane[k]) }; });
+        const r = await fetch(baza + kolekcja + '?documentId=' + encodeURIComponent(id), {
+            method: 'POST',
+            headers: Object.assign({ 'Content-Type': 'application/json' }, naglowek),
+            body: JSON.stringify({ fields: pola })
+        });
+        if (!r.ok) throw new Error('Firestore HTTP ' + r.status + ': ' + await r.text());
+    }
+
+    async function usun(kolekcja, id) {
+        const r = await fetch(baza + kolekcja + '/' + encodeURIComponent(id), { method: 'DELETE', headers: naglowek });
+        if (r.status !== 200 && r.status !== 204 && r.status !== 404) {
+            throw new Error('Firestore HTTP ' + r.status + ': ' + await r.text());
+        }
+    }
+
+    async function wyslij(token, ladunek) {
+        const r = await fetch('https://fcm.googleapis.com/v1/projects/' + encodeURIComponent(projectId) + '/messages:send', {
+            method: 'POST',
+            headers: Object.assign({ 'Content-Type': 'application/json' }, naglowek),
+            body: JSON.stringify({
+                message: {
+                    token: token,
+                    notification: { title: ladunek.tytul, body: ladunek.tresc },
+                    data: { typ: 'wiadomosc', watek: String(ladunek.watek || '') },
+                    webpush: { notification: { icon: 'icon-192.png', badge: 'icon-192.png' } }
+                }
+            })
+        });
+        const tekst = await r.text();
+        if (!r.ok) {
+            const e = new Error('FCM HTTP ' + r.status + ': ' + tekst);
+            e.status = r.status;
+            e.odpowiedz = tekst;
+            throw e;
+        }
+        return tekst;
+    }
+
+    return { lista, jeden, zapisz, usun, wyslij, log: console.log };
+}
+
+// Kontekst suchobiegu: przykładowe dane, zero żądań sieciowych.
+function utworzKontekstSuchy() {
+    const teraz = new Date().toISOString();
+    const dane = {
+        wiadomosci: [{
+            id: 'przyklad-1',
+            nadawca: 'Ania',
+            watekId: 'watek-1',
+            temat: 'Przykład',
+            tresc: 'Nowa wiadomość testowa',
+            odbiorcyIds: ['u1'],
+            odbiorcy: ['Kasia'],
+            odbiorcyStatus: { u1: { przeczytane: false } }
+        }],
+        pushTokens: [
+            { id: 'token-przyklad', token: 'token-przyklad', userId: 'u1', data: teraz },
+            { id: 'token-wygasly', token: 'token-wygasly', userId: 'u1', data: teraz }
+        ],
+        pushWysylki: []
+    };
+    const logi = [];
+    return {
+        logi,
+        log: (...args) => { logi.push(args.join(' ')); },
+        lista: async k => dane[k].slice(),
+        jeden: async (k, id) => dane[k].find(x => x.id === id) || null,
+        zapisz: async (k, id, daneDok) => { dane[k].push(Object.assign({ id }, daneDok)); },
+        usun: async (k, id) => { dane[k] = dane[k].filter(x => x.id !== id); },
+        wyslij: async (token, ladunek) => {
+            if (token === 'token-wygasly') {
+                const e = new Error('FCM HTTP 404: messaging/registration-token-not-registered');
+                e.odpowiedz = 'messaging/registration-token-not-registered';
+                throw e;
+            }
+            logi.push('WYSYLKA ' + token + ' | ' + ladunek.tytul + ' | ' + ladunek.tresc);
+            return '{}';
+        }
+    };
+}
+
+// Główna logika. ctx wstrzykuje operacje na danych — łatwo ją przetestować bez Firebase.
+async function wykonaj(ctx, opcje = {}) {
+    const teraz = String(opcje.teraz || new Date().toISOString());
+    const stat = { wiadomosci: 0, wyslane: 0, pominięte: 0, wygasle: 0, bledy: 0 };
+
+    const wiadomosci = await ctx.lista(WIADOMOSCI);
+    const tokeny = await ctx.lista(TOKENY);
+
+    for (const w of wiadomosci) {
+        const statusy = w.odbiorcyStatus || {};
+        const odbiorcyIds = Array.isArray(w.odbiorcyIds) ? w.odbiorcyIds : [];
+        const odbiorcy = Array.isArray(w.odbiorcy) ? w.odbiorcy : [];
+
+        for (const klucz of Object.keys(statusy)) {
+            if (statusy[klucz] && statusy[klucz].przeczytane !== false) continue;
+            let uid = odbiorcyIds.includes(klucz) ? klucz : null;
+            if (!uid) {
+                const idx = odbiorcy.indexOf(klucz);
+                if (idx >= 0) uid = odbiorcyIds[idx];
+            }
+            if (!uid) continue;
+            stat.wiadomosci++;
+
+            const kluczWysylki = String(w.id) + '_' + String(uid);
+            if (await ctx.jeden(WYSYLKA_DLA, kluczWysylki)) {
+                stat.pominięte++;
+                continue;
+            }
+
+            const mojeTokeny = tokeny.filter(t => t.userId === uid && t.token);
+            if (!mojeTokeny.length) {
+                stat.pominięte++;
+                continue;
+            }
+
+            const ladunek = {
+                tytul: w.temat || w.nadawca || 'Nowa wiadomość',
+                tresc: String(w.tresc || '').slice(0, 120) || 'Nowa wiadomość',
+                watek: w.watekId || kluczWysylki
+            };
+
+            // Rezerwacja dedupu przed wysyłką. Jeśli zapis rzuci, nie wysyłamy nic —
+            // dzięki temu kolejny przebieg nie wyśle tej samej wiadomości ponownie.
+            try {
+                await ctx.zapisz(WYSYLKA_DLA, kluczWysylki, {
+                    messageId: String(w.id),
+                    userId: String(uid),
+                    token: '',
+                    data: teraz
+                });
+            } catch (e) {
+                stat.bledy++;
+                ctx.log('Nie zapisano rezerwacji dedupu: ' + (e && e.message ? e.message : e));
+                continue;
+            }
+
+            let udanych = 0;
+            for (const wpis of mojeTokeny) {
+                try {
+                    await ctx.wyslij(wpis.token, ladunek);
+                    udanych++;
+                    stat.wyslane++;
+                } catch (e) {
+                    const tekst = String(e && (e.odpowiedz || e.message) || e);
+                    const wygasly = [...BLEDNE_TOKENY].some(kod => tekst.includes(kod)) || e.status === 404;
+                    if (wygasly) {
+                        stat.wygasle++;
+                        try { await ctx.usun(TOKENY, wpis.id); } catch (err) { ctx.log('Nie usunięto tokenu: ' + err.message); }
+                    } else {
+                        stat.bledy++;
+                    }
+                    ctx.log('Błąd wysyłki tokenu ' + String(wpis.token).slice(0, 12) + '...: ' + tekst);
+                }
+            }
+            if (!udanych) {
+                // Nikt nie otrzymał wiadomości — zwalniamy rezerwację do kolejnego przebiegu.
+                try { await ctx.usun(WYSYLKA_DLA, kluczWysylki); }
+                catch (e) { ctx.log('Nie zwolniono rezerwacji dedupu: ' + e.message); }
+            }
+        }
+    }
+
+    ctx.log('Podsumowanie: ' + JSON.stringify(stat));
+    return stat;
+}
+
+async function main() {
+    const suchy = process.argv.includes('--dry-run');
+    if (suchy) {
+        console.log('TRYB SUCHOBIEGU — przykładowe dane, żadnych żądań sieciowych.');
+        const ctx = utworzKontekstSuchy();
+        await wykonaj(ctx);
+        ctx.logi.forEach(linia => console.log(linia));
+        return;
+    }
+    const konto = wczytajKontoSerwisowe();
+    const projectId = konto.project_id || process.env.FIREBASE_PROJECT_ID;
+    if (!projectId) throw new Error('Brak project_id w koncie serwisowym i FIREBASE_PROJECT_ID');
+    const accessToken = await wezTokenDostepu(konto);
+    await wykonaj(utworzKontekstLive(projectId, accessToken));
+}
+
+if (require.main === module) {
+    main().catch(e => {
+        console.error('Błąd send-push.js: ' + (e && e.message ? e.message : e));
+        process.exitCode = 1;
+    });
+}
+
+module.exports = { wykonaj, utworzKontekstSuchy, utworzKontekstLive, dekodujDokument };
