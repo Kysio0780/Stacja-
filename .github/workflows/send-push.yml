@@ -4,7 +4,7 @@ name: Send FCM push
 # nie trzyma połączenia — lokalne powiadomienia w otwartej karcie są w js/modules/wiadomosci.js.
 on:
   schedule:
-    - cron: '*/10 6-22 * * *'
+    - cron: '*/10 6-21 * * *'
   workflow_dispatch:
 
 concurrency:
