@@ -5,7 +5,7 @@
             font-size: var(--base-font-size);
             background: var(--bg-color);
             margin: 0;
-            padding: 12px;
+            padding: var(--space-3);
             color: var(--text-color);
             line-height: 1.5;
             transition: background-color 0.25s ease, color 0.25s ease;
@@ -20,27 +20,27 @@
 
         h3 {
             font-size: 1.25em;
-            margin-bottom: 16px;
+            margin-bottom: var(--space-4);
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: var(--space-2);
         }
 
         .card {
             background: var(--card-bg);
-            padding: 20px;
+            padding: var(--space-5);
             border-radius: var(--radius-lg);
             box-shadow: var(--shadow-md);
             border: 1px solid var(--border-color);
             max-width: 1080px;
-            margin: 0 auto 20px auto;
+            margin: 0 auto var(--space-5) auto;
             position: relative;
         }
 
         .login-card {
             max-width: 400px;
             margin-top: 8vh;
-            padding: 28px 24px;
+            padding: var(--space-6) var(--space-5);
         }
 
         /* Stacja UI — placeholdery ładowania i puste listy */
@@ -55,8 +55,8 @@
             100% { background-position: -100% 0; }
         }
         .skeleton-row {
-            display: flex; gap: 10px; align-items: center;
-            padding: 10px 0; border-bottom: 1px solid var(--border-color);
+            display: flex; gap: var(--space-2); align-items: center;
+            padding: var(--space-2) 0; border-bottom: 1px solid var(--border-color);
         }
         .skeleton-row:last-child { border-bottom: 0; }
         .skeleton-avatar { width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; }
@@ -66,20 +66,20 @@
         .skeleton-line.w35 { width: 35%; }
 
         .empty-state {
-            text-align: center; padding: 30px 18px;
+            text-align: center; padding: var(--space-6) var(--space-4);
             border: 1px dashed var(--border-color);
             border-radius: var(--radius-md);
             background: var(--preview-bg);
         }
         .empty-state-icon {
             width: 52px; height: 52px; border-radius: 50%;
-            margin: 0 auto 12px; display: grid; place-items: center;
+            margin: 0 auto var(--space-3); display: grid; place-items: center;
             background: var(--card-bg); color: var(--primary);
             border: 1px solid var(--border-color);
         }
         .empty-state-icon .icon { width: 24px; height: 24px; }
-        .empty-state h5 { margin: 0 0 4px; font-size: 1em; }
-        .empty-state p { margin: 0 0 14px; color: var(--text-muted); font-size: .88em; }
+        .empty-state h5 { margin: 0 0 var(--space-1); font-size: 1em; }
+        .empty-state p { margin: 0 0 var(--space-4); color: var(--text-muted); font-size: .88em; }
         .empty-state button { width: auto; }
 
         @media (prefers-reduced-motion: reduce) {

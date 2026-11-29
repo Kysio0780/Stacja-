@@ -12,10 +12,8 @@ function pobierzDzisiejszaDateStr() {
 function ustawBiezacaDateWNaglowku() {
     const dataEl = document.getElementById('header-current-date');
     if (dataEl) {
-        const opcje = window.innerWidth < 480
-            ? { weekday: 'long', day: 'numeric', month: 'short' }
-            : { weekday: 'long', year: 'numeric', month: 'numeric', day: 'numeric' };
-        dataEl.innerText = new Date().toLocaleDateString('pl-PL', opcje);
+        const dzis = new Date();
+        dataEl.innerText = `${String(dzis.getDate()).padStart(2, '0')}.${String(dzis.getMonth() + 1).padStart(2, '0')}.${dzis.getFullYear()}`;
     }
 }
 ustawBiezacaDateWNaglowku();
@@ -24,6 +22,16 @@ ustawBiezacaDateWNaglowku();
 function szkieletListy(rows = 3) {
     const row = '<div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div>';
     return row.repeat(rows);
+}
+
+// Spójny pusty stan list: ikona ze sprite'a, nagłówek i krótki opis.
+function pustyStan(ikona, tytul, opis) {
+    const id = /^[a-z-]+$/.test(ikona) ? ikona : 'i-inbox';
+    return `<div class="empty-state" role="status">
+        <div class="empty-state-icon"><svg class="icon" aria-hidden="true"><use href="#${id}"/></svg></div>
+        <h5>${ucieczkaHtml(tytul)}</h5>
+        <p>${ucieczkaHtml(opis)}</p>
+    </div>`;
 }
 // Zdjęcia są zapisywane jako data URL bezpośrednio w dokumencie Firestore (limit 1 MiB).
 // Na jedną półkę przypadają maks. 2 zdjęcia, więc jeden string base64 nie powinien

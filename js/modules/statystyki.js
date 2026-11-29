@@ -376,7 +376,7 @@ window.przeliczIWygenerujStatystyki = async function() {
 
             sekcjaPracownicy = `<div class="field-group" style="border-left:4px solid var(--success);">
                 <h4>👥 Sprzedaż na pracowników (Proporcjonalnie)</h4>
-                ${pRows ? `<div class="table-responsive"><table class="standard-table"><tr><th>Pracownik</th><th>Dni</th><th>Kawa</th><th>HD</th><th>Sklep</th><th>Suma</th></tr>${pRows}</table></div>` : '<p class="text-muted">Brak danych sprzedażowych.</p>'}
+                ${pRows ? `<div class="table-responsive"><table class="standard-table"><tr><th>Pracownik</th><th>Dni</th><th>Kawa</th><th>HD</th><th>Sklep</th><th>Suma</th></tr>${pRows}</table></div>` : pustyStan('i-users', 'Brak danych sprzedażowych', 'W wybranym okresie nie ma raportów pracowników.')}
                 <p class="text-muted" style="font-size:0.82em; margin:6px 0 0 0;">W nawiasie średnia na zmianę (wartość / liczba dni z raportem). <span class="val-green">Zielona</span> — najlepsza średnia w kategorii, <span class="val-red">czerwona</span> — najgorsza.</p>
             </div>`;
         }
@@ -594,6 +594,9 @@ window.przeliczIWygenerujStatystyki = async function() {
             </div>`;
         }
 
+        if (przefiltrowaneRaporty.length === 0) {
+            htmlWynik += pustyStan('i-chart', 'Brak raportów w wybranym okresie', 'Zmień zakres dat lub dodaj raporty sprzedaży.');
+        }
         htmlWynik += sekcjaPlany + sekcjaSprzedaz + sekcjaPracownicy + sekcjaDniTygodnia + sekcjaSprzatanie + sekcjaMisje;
 
         box.innerHTML = htmlWynik + `</div>`;

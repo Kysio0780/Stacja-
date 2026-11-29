@@ -193,16 +193,16 @@
             --bg-color: #13171c;
             --card-bg: #1c2128;
             --text-color: #e6edf3;
-            --text-muted: #9aa7b4;
+            --text-muted: #aab6c3;
             --border-color: #34404d;
             --input-bg: #252d36;
             --input-text: #f0f4f8;
             --group-bg: #171c22;
             --group-label: #c3ced9;
             --preview-bg: #1a2027;
-            --primary: #94a3b8;
-            --primary-hover: #cbd5e1;
-            --primary-soft: rgba(148, 163, 184, 0.15);
+            --primary: #60a5fa;
+            --primary-hover: #3b82f6;
+            --primary-soft: rgba(96, 165, 250, 0.15);
         }
 
         /* Śliwkowy — ciemny fiolet, wyraźny kontrast dla tekstu i przycisków */
@@ -210,7 +210,7 @@
             --bg-color: #160f1e;
             --card-bg: #231731;
             --text-color: #f2eaf9;
-            --text-muted: #b09dc4;
+            --text-muted: #c4b5d6;
             --border-color: #3c2b4f;
             --input-bg: #2d1e3f;
             --input-text: #f7f0fd;
@@ -258,7 +258,7 @@
             --focus-ring: 0 0 0 3px var(--primary-soft);
         }
         [data-theme="steel-dark"] {
-            --primary: #38bdf8;
-            --primary-hover: #0ea5e9;
-            --primary-soft: rgba(56, 189, 248, 0.15);
+            --primary: #60a5fa;
+            --primary-hover: #3b82f6;
+            --primary-soft: rgba(96, 165, 250, 0.15);
         }

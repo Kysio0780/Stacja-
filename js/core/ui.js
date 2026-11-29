@@ -42,7 +42,8 @@ function obsluzCofanie() {
         'modal-polka', 'modal-planogram-szczegoly', 
         'modal-zmien-haslo', 'modal-uniwersalna-misja', 'modal-szczegoly-pracownika', 
         'modal-nowa-wiadomosc', 'modal-podglad-wiadomosci', 'modal-premia-warunki',
-        'modal-grafik-komorka', 'modal-grafik-druk', 'modal-liczenie', 'modal-raport'
+        'modal-grafik-komorka', 'modal-grafik-druk', 'modal-liczenie', 'modal-raport',
+        'modal-fin-kolumny'
     ];
     for (let mId of modals) {
         const el = document.getElementById(mId);
@@ -149,13 +150,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!content || content.querySelector('.modal-close')) return;
         const closeBtn = Array.from(overlay.querySelectorAll('button[onclick]'))
             .find(b => /zamknij/i.test(b.getAttribute('onclick') || ''));
-        if (!closeBtn) return;
         const x = document.createElement('button');
         x.type = 'button';
         x.className = 'modal-close';
         x.setAttribute('aria-label', 'Zamknij okno');
         x.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>';
-        x.addEventListener('click', () => closeBtn.click());
+        x.addEventListener('click', () => {
+            if (closeBtn) closeBtn.click();
+            else overlay.classList.add('hidden');
+        });
         content.insertBefore(x, content.firstChild);
     });
 });

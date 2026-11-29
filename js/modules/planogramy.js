@@ -16,7 +16,7 @@ async function pobierzListePolokDlaPlanogramu() {
 
 window.zaladujPlanogramyMenu = async function() {
     const container = document.getElementById('planogramy-lista-container');
-    container.innerHTML = '<div class="empty-state" role="status">Pobieranie listy półek...</div>';
+    container.innerHTML = '<div role="status">' + szkieletListy() + '</div>';
     try {
         const [listaPolok, querySnapshot] = await Promise.all([
             pobierzListePolokDlaPlanogramu(),
@@ -89,7 +89,7 @@ let aktualnieOtwartyPlanogram = null;
 window.otworzModalPlanogramu = async function(nazwaPolki) {
     aktualnieOtwartyPlanogram = nazwaPolki;
     document.getElementById('modal-planogram-tytul').innerText = `📋 Planogram: ${nazwaPolki}`;
-    document.getElementById('modal-planogram-tresc').innerHTML = "Pobieranie danych...";
+    document.getElementById('modal-planogram-tresc').innerHTML = szkieletListy();
     const czyAdmin = currentUserData && currentUserData.rola === 'admin';
     document.getElementById('admin-planogram-edycja').classList.toggle('hidden', !czyAdmin);
     document.getElementById('admin-planogram-file').value = "";

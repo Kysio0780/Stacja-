@@ -113,7 +113,7 @@ function renderujSprzedawcowRaportu(osoby, zrodlo) {
 
 async function zaladujDaneRaportuDnia(dataStr) {
     const container = document.getElementById('sprzedawcy-info-container');
-    if (container) container.innerHTML = "Pobieranie obsady z grafiku...";
+    if (container) container.innerHTML = szkieletListy();
     aktualniSprzedawcyDnia = [];
 
     if (czyDataJestWPrzyszlosci(dataStr)) {
@@ -325,7 +325,7 @@ window.zaladujMiesiacTabela = async function() {
     const tableContainer = document.getElementById('monthly-table-container');
     const plansContainer = document.getElementById('plans-container');
     if (!tableContainer) return;
-    tableContainer.innerHTML = "Pobieranie danych...";
+    tableContainer.innerHTML = szkieletListy();
     const [rok, miesiac] = wybranyMiesiac.split('-').map(Number);
     const dniWMiesiacu = new Date(rok, miesiac, 0).getDate();
 

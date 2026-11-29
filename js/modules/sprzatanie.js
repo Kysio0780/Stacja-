@@ -35,7 +35,7 @@ window.zaladujSprzatanie = async function() {
     const container = document.getElementById('sprzatanie-container');
     const infoTryb = document.getElementById('info-tryb-pracy');
     if (!wybranyMiesiac) return;
-    container.innerHTML = '<div class="empty-state" role="status">Pobieranie danych...</div>';
+    container.innerHTML = '<div role="status">' + szkieletListy() + '</div>';
 
     const biezacy = pobierzBiezacyOkresSystemowy();
     const jestBiezacy = (wybranyMiesiac === biezacy.miesiacStr && wybranyOkres === biezacy.okresStr);

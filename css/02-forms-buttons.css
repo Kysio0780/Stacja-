@@ -4,13 +4,13 @@
             font-size: 0.9em;
             color: var(--group-label);
             display: block;
-            margin-bottom: 4px;
+            margin-bottom: var(--space-1);
         }
 
         input:not([type="checkbox"]):not([type="radio"]), select, textarea {
             width: 100%;
-            padding: 8px 10px;
-            margin: 4px 0 10px 0;
+            padding: var(--space-2) var(--space-2);
+            margin: var(--space-1) 0 var(--space-2) 0;
             border: 1px solid var(--border-color);
             border-radius: var(--radius-sm);
             font-family: inherit;
@@ -38,7 +38,7 @@
         /* Przyciski */
         button, .ui-btn {
             width: 100%;
-            padding: 9px 14px;
+            padding: 9px var(--space-4);
             margin: 6px 0;
             border-radius: var(--radius-sm);
             font-family: inherit;
@@ -75,7 +75,7 @@
         .btn-neutral:hover:not(:disabled) { background: var(--neutral-hover); }
 
         .btn-sm {
-            padding: 4px 8px;
+            padding: var(--space-1) var(--space-2);
             font-size: 0.8em;
             width: auto;
             margin: 0;

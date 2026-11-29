@@ -4,14 +4,14 @@
             flex-wrap: wrap;
             gap: 6px;
             border-bottom: 2px solid var(--border-color);
-            padding-bottom: 8px;
-            margin-top: 10px;
+            padding-bottom: var(--space-2);
+            margin-top: var(--space-2);
         }
         .msg-tab-btn {
             background: var(--group-bg);
             color: var(--text-color);
             border: 1px solid var(--border-color);
-            padding: 7px 14px;
+            padding: 7px var(--space-4);
             border-radius: var(--radius-sm);
             width: auto;
             margin: 0;
@@ -26,8 +26,8 @@
             background: var(--card-bg);
             border: 1px solid var(--border-color);
             border-left: 4px solid var(--primary);
-            padding: 12px 14px;
-            margin-bottom: 10px;
+            padding: var(--space-3) var(--space-4);
+            margin-bottom: var(--space-2);
             border-radius: var(--radius-sm);
             cursor: pointer;
             transition: background-color 0.15s;
@@ -45,16 +45,16 @@
             background: var(--preview-bg);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-sm);
-            padding: 10px;
+            padding: var(--space-2);
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: var(--space-2);
         }
         .czat-wiadomosc { display: flex; flex-direction: column; max-width: 78%; }
         .czat-wiadomosc.out { align-self: flex-end; align-items: flex-end; }
         .czat-wiadomosc.in { align-self: flex-start; align-items: flex-start; }
         .czat-bubble {
-            padding: 8px 11px;
+            padding: var(--space-2) 11px;
             border-radius: 14px;
             line-height: 1.4;
             word-break: break-word;
@@ -63,7 +63,7 @@
         .czat-wiadomosc.out .czat-bubble { background: var(--primary); color: #ffffff; border-bottom-right-radius: 4px; }
         .czat-wiadomosc.in .czat-bubble { background: var(--card-bg); color: var(--text-color); border-bottom-left-radius: 4px; }
         .czat-czas { font-size: 0.7em; color: var(--text-muted); margin-top: 2px; }
-        .czat-forma { display: flex; gap: 8px; margin-top: 10px; align-items: flex-end; }
+        .czat-forma { display: flex; gap: var(--space-2); margin-top: var(--space-2); align-items: flex-end; }
         .czat-pole {
             flex: 1;
             min-height: 74px;
@@ -97,34 +97,34 @@
         .tps-row-discounted td { background-color: var(--success-soft) !important; }
 
         /* Pomocnicze siatki formularzy */
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-        .flex-row { display: flex; gap: 10px; align-items: center; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+        .flex-row { display: flex; gap: var(--space-2); align-items: center; }
 
         /* Wykresy dziennej sprzedaży w statystykach */
         .stat-wykresy {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 10px;
-            margin: 12px 0;
+            gap: var(--space-2);
+            margin: var(--space-3) 0;
         }
         .stat-wykres-box {
             background: var(--card-bg);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-sm);
-            padding: 6px 8px;
+            padding: 6px var(--space-2);
             min-width: 0;
         }
         .stat-wykres-box canvas { display: block; max-width: 100%; }
         .stat-wykres-opcje {
             display: flex;
             flex-wrap: wrap;
-            gap: 4px 10px;
-            margin-top: 4px;
+            gap: var(--space-1) var(--space-2);
+            margin-top: var(--space-1);
             font-size: 0.74em;
             font-weight: normal;
         }
-        .stat-wykres-opcje label { display: flex; align-items: center; gap: 4px; cursor: pointer; margin: 0; }
+        .stat-wykres-opcje label { display: flex; align-items: center; gap: var(--space-1); cursor: pointer; margin: 0; }
         .stat-wykres-opcje input { margin: 0; }
 
         /* Raporty operacyjne */
@@ -138,11 +138,11 @@
             display: flex;
             flex-wrap: nowrap;
             align-items: flex-end;
-            gap: 8px;
-            margin: 10px 0;
+            gap: var(--space-2);
+            margin: var(--space-2) 0;
             overflow-x: auto;
         }
-        .finanse-okres-pole { display: flex; flex: 0 0 auto; flex-direction: column; gap: 4px; }
+        .finanse-okres-pole { display: flex; flex: 0 0 auto; flex-direction: column; gap: var(--space-1); }
         .finanse-okres-pole label { margin: 0; font-size: 0.8em; color: var(--text-muted); }
         .finanse-okresy .finanse-okres-select {
             height: 38px;
@@ -153,7 +153,7 @@
             font-size: 0.9em;
         }
         .finanse-okresy select[id$="-rok"] { width: 72px; }
-        .finanse-okres-oddo { display: flex; gap: 4px; }
+        .finanse-okres-oddo { display: flex; gap: var(--space-1); }
         .finanse-okres-oddo .finanse-okres-select { width: 84px; }
 
         .finanse-tabs {
@@ -161,14 +161,14 @@
             flex-wrap: wrap;
             gap: 6px;
             border-bottom: 2px solid var(--border-color);
-            padding-bottom: 8px;
-            margin-top: 10px;
+            padding-bottom: var(--space-2);
+            margin-top: var(--space-2);
         }
         .finanse-tab-btn {
             background: var(--group-bg);
             color: var(--text-color);
             border: 1px solid var(--border-color);
-            padding: 7px 14px;
+            padding: 7px var(--space-4);
             border-radius: var(--radius-sm);
             width: auto;
             margin: 0;
@@ -182,8 +182,8 @@
             background: var(--card-bg);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-sm);
-            padding: 10px 12px;
-            margin: 10px 0;
+            padding: var(--space-2) var(--space-3);
+            margin: var(--space-2) 0;
         }
         .finanse-panel-title { font-weight: 700; margin-bottom: 6px; }
         .fin-kol-przychod, .fin-kol-przychod input.compact-input { color: var(--success); }
@@ -199,14 +199,14 @@
             flex-wrap: wrap;
             align-items: center;
             gap: 6px;
-            margin-top: 8px;
+            margin-top: var(--space-2);
         }
         .fin-kolumny-edytor > input { width: 160px; min-width: 120px; margin: 0; }
         .fin-kolumny-chip {
             display: inline-flex;
             align-items: center;
             gap: 2px;
-            padding: 0 2px 0 10px;
+            padding: 0 2px 0 var(--space-2);
             border: 1px solid var(--border-color);
             border-radius: 999px;
             background: var(--group-bg);
@@ -227,11 +227,11 @@
         .finanse-param-box {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: var(--space-1);
             background: var(--group-bg);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-sm);
-            padding: 8px 10px;
+            padding: var(--space-2) var(--space-2);
         }
         .finanse-param-box label { margin: 0; font-size: 0.8em; color: var(--text-muted); }
         .finanse-param-box input { margin: 0; }
@@ -243,5 +243,5 @@
         .finanse-collapsible > summary::-webkit-details-marker { display: none; }
         .finanse-collapsible > summary::before { content: '▸ '; }
         .finanse-collapsible[open] > summary::before { content: '▾ '; }
-        .finanse-param-content { padding-top: 10px; }
+        .finanse-param-content { padding-top: var(--space-2); }
 

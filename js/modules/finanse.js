@@ -671,9 +671,8 @@ function finChipKolumny(k, rodzaj) {
     </span>`;
 }
 
-window.finDodajKolumny = async function(rodzaj) {
-    const input = document.getElementById(`fin-nowa-${rodzaj === 'przychody' ? 'przychod' : 'koszt'}`);
-    const nazwa = ((input && input.value) || '').trim().slice(0, 40);
+window.finDodajKolumny = async function(rodzaj, nazwaPodana) {
+    const nazwa = String(nazwaPodana || '').trim().slice(0, 40);
     if (!nazwa) { alert('Wpisz nazwę kolumny.'); return; }
     const rok = finPobierzRok('finanse-bud-rok');
     try {
@@ -683,6 +682,26 @@ window.finDodajKolumny = async function(rodzaj) {
         await finZapiszKolumnyBudzetu(rok, kolumny);
         await window.zaladujFinanseBudzet();
     } catch (e) { alert('Błąd zapisu kolumn: ' + e.message); }
+};
+
+window.otworzModalFinKolumny = function() {
+    const modal = document.getElementById('modal-fin-kolumny');
+    if (!modal) return;
+    document.getElementById('fin-nowa-nazwa').value = '';
+    document.getElementById('fin-nowa-rodzaj').value = 'przychody';
+    modal.classList.remove('hidden');
+    document.getElementById('fin-nowa-nazwa').focus();
+};
+
+window.zamknijModalFinKolumny = function() {
+    document.getElementById('modal-fin-kolumny')?.classList.add('hidden');
+};
+
+window.zapiszModalFinKolumny = async function() {
+    const nazwa = document.getElementById('fin-nowa-nazwa').value;
+    const rodzaj = document.getElementById('fin-nowa-rodzaj').value === 'koszty' ? 'koszty' : 'przychody';
+    window.zamknijModalFinKolumny();
+    await window.finDodajKolumny(rodzaj, nazwa);
 };
 
 window.finUsunKolumny = async function(klucz) {
@@ -757,19 +776,17 @@ window.zaladujFinanseBudzet = async function() {
             <p class="text-muted" style="margin:0;">Przychód i koszty wpisuje administrator. „Zostaje" to przychód minus suma kosztów.
             Kliknięcie pola kosztu oznacza je jako poniesione — pole dostaje zielone tło.</p>
             <div class="fin-kolumny-edytor" role="group" aria-label="Dodawanie kolumn">
-                <input id="fin-nowa-przychod" type="text" maxlength="40" placeholder="Nowy przychód" aria-label="Nazwa nowego przychodu">
-                <button type="button" class="btn-info btn-sm" onclick="window.finDodajKolumny('przychody')">Dodaj przychód</button>
-                <input id="fin-nowa-koszt" type="text" maxlength="40" placeholder="Nowy koszt" aria-label="Nazwa nowego kosztu">
-                <button type="button" class="btn-info btn-sm" onclick="window.finDodajKolumny('koszty')">Dodaj koszt</button>
+                <button type="button" class="btn-info btn-sm" onclick="window.otworzModalFinKolumny()"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj kolumnę</button>
             </div>
             <div class="fin-kolumny-edytor" role="group" aria-label="Kolejność i usuwanie kolumn">
                 ${przychody.map(k => finChipKolumny(k, 'przychod')).join('')}
                 ${koszty.map(k => finChipKolumny(k, 'koszt')).join('')}
             </div>
-            <button onclick="window.finKopiujWynagrodzenia()" class="btn-info" style="margin-top:10px;"><svg class="bi" aria-hidden="true"><use href="#bi-refresh"/></svg>Pobierz wynagrodzenia z Rozliczenia</button>
         </div>`;
 
-        html += `<div class="table-responsive"><table class="month-table">
+        html += `<details class="finanse-panel finanse-collapsible">
+            <summary>📋 Tabela budżetu <span class="text-muted">(kliknij, aby rozwinąć)</span></summary>
+        <div class="table-responsive"><table class="month-table">
             <tr><th>M-c</th>
             ${przychody.map(k => `<th class="fin-kol-przychod">${ucieczkaHtml(k.nazwa)}</th>`).join('')}
             ${koszty.map(k => `<th class="fin-kol-koszt">${ucieczkaHtml(k.nazwa)}</th>`).join('')}
@@ -824,7 +841,8 @@ window.zaladujFinanseBudzet = async function() {
                 <td>${przychodRocznie > 0 ? finProcent(sumyKosztow[k.key] / przychodRocznie * 100) : '—'}</td></tr>`).join('')}
             <tr class="sum-row"><td>Zostaje</td><td>${finKwota(zostajeRocznie)}</td>
                 <td>${przychodRocznie > 0 ? finProcent(zostajeRocznie / przychodRocznie * 100) : '—'}</td></tr>
-        </table></div>`;
+        </table></div>
+        </details>`;
 
         kontener.innerHTML = html;
     } catch (e) {
@@ -840,26 +858,6 @@ window.zapiszFinanseBudzet = async function(miesiac, pole, wartosc, rodzaj) {
         await setDoc(doc(db, FIN_KOLEKCJA_BUDZET, `${rok}-${finMiesiacStr(miesiac)}`), dane, { merge: true });
         await window.zaladujFinanseBudzet();
     } catch (e) { alert('Błąd zapisu budżetu: ' + e.message); }
-};
-
-window.finKopiujWynagrodzenia = async function() {
-    const rok = finPobierzRok('finanse-bud-rok');
-    try {
-        const [daneRozliczen, listaPracownikow] = await Promise.all([
-            Promise.all(Array.from({ length: 12 }, (_, i) => finPobierzRozliczenie(rok, i + 1))),
-            pobierzListePracownikow().catch(() => [])
-        ]);
-        await Promise.all(daneRozliczen.map((dane, i) => {
-            const wpisy = dane.pracownicy || {};
-            const suma = listaPracownikow.reduce((acc, p) =>
-                acc + finWynagrodzeniePracownika(wpisy[p.id] || {}, finCzyZlecenie(p)).suma, 0);
-            return setDoc(doc(db, FIN_KOLEKCJA_BUDZET, `${rok}-${finMiesiacStr(i + 1)}`), {
-                koszty: { wynagrodzenia: suma }
-            }, { merge: true });
-        }));
-        alert('Wynagrodzenia z Rozliczenia skopiowane do budżetu.');
-        await window.zaladujFinanseBudzet();
-    } catch (e) { alert('Błąd kopiowania wynagrodzeń: ' + e.message); }
 };
 
 /* ---------- nawigacja po zakładkach ---------- */

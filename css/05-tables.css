@@ -3,7 +3,7 @@
             width: 100%;
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
-            margin: 10px 0;
+            margin: var(--space-2) 0;
             border-radius: var(--radius-sm);
             border: 1px solid var(--border-color);
         }
@@ -20,7 +20,7 @@
         table th, table td {
             border-bottom: 1px solid var(--border-color);
             border-right: 1px solid var(--border-color);
-            padding: 6px 8px;
+            padding: 6px var(--space-2);
             text-align: center;
             vertical-align: middle;
         }

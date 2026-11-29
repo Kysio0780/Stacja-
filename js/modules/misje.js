@@ -116,7 +116,7 @@ window.dodajMisje = async function() {
 
 window.zaladujMisje = async function() {
     const container = document.getElementById('misje-lista-container');
-    container.innerHTML = '<div class="empty-state" role="status">Pobieranie misji...</div>';
+    container.innerHTML = '<div role="status">' + szkieletListy() + '</div>';
     const czyAdmin = currentUserData && currentUserData.rola === 'admin';
     if (czyAdmin) wypelnijCheckboxPracownikowMisji();
 
@@ -168,7 +168,9 @@ window.zaladujMisje = async function() {
             ? `<div class="field-group" style="background:var(--warning-bg); color:var(--warning-text); border-color:var(--warning); font-weight:600;">⚠️ ${czyAdmin ? `W systemie jest ${noweDlaMnie} nowych zadań!` : `Masz ${noweDlaMnie} nowe zadanie(-a)!`}</div>`
             : '';
 
-        container.innerHTML = alertHtml + (count === 0 ? "<p class='text-muted'>Brak misji.</p>" : html + `</table></div>`);
+        container.innerHTML = alertHtml + (count === 0
+            ? pustyStan('i-target', 'Brak misji', 'Gdy pojawi się nowe zadanie, pokaże się tutaj.')
+            : html + `</table></div>`);
         sprawdzPowiadomieniaMisje(mojId, pobierzImieKrotkie(mojeImie), czyAdmin);
     } catch (e) { container.innerHTML = '<div class="empty-state">Błąd pobierania. <button class="btn-sm" onclick="window.zaladujMisje()">Spróbuj ponownie</button></div>'; }
 };

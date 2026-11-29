@@ -183,7 +183,7 @@ window.zaladujGrafikInteraktywny = async function() {
     document.getElementById('pracownik-grafik-toolbar').classList.toggle('hidden', czyAdmin);
 
     const wrapper = document.getElementById('grafik-tabela-wrapper');
-    wrapper.innerHTML = '<div class="empty-state" role="status">Pobieranie danych grafiku...</div>';
+    wrapper.innerHTML = '<div role="status">' + szkieletListy() + '</div>';
 
     try {
         // Pobierz listę użytkowników z bazy

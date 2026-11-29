@@ -31,7 +31,7 @@ window.przelaczTabWiadomosci = function(tab) {
 
 async function wypelnijAdresatowDoCheckboxow(zaznaczeni = null) {
     const container = document.getElementById('msg-odbiorcy-checkboxes');
-    container.innerHTML = '<div class="empty-state" role="status">Wczytywanie użytkowników...</div>';
+    container.innerHTML = '<div role="status">' + szkieletListy() + '</div>';
     try {
         const pracownicy = await pobierzListePracownikow();
         const mojId = currentUserData ? (currentUserData.uid || currentUserData.id) : "";
@@ -48,7 +48,7 @@ async function wypelnijAdresatowDoCheckboxow(zaznaczeni = null) {
                 ${ucieczkaHtml(u.imie || u.login || '')}
             </label>`;
         });
-        container.innerHTML = html || '<div class="empty-state">Brak innych użytkowników.</div>';
+        container.innerHTML = html || pustyStan('i-users', 'Brak innych użytkowników', 'Nie ma jeszcze nikogo, z kim można rozmawiać.');
     } catch (e) {
         container.innerHTML = '<div class="empty-state">Nie udało się wczytać użytkowników. <button class="btn-sm" onclick="window.otworzFormularzNowejWiadomosci()">Spróbuj ponownie</button></div>';
     }
@@ -191,7 +191,7 @@ function tytulRozmowy(w, mojId, mojeImie) {
 
 window.zaladujWiadomosci = async function() {
     const container = document.getElementById('wiadomosci-lista-container');
-    container.innerHTML = '<div class="empty-state" role="status">Pobieranie wiadomości...</div>';
+    container.innerHTML = '<div role="status">' + szkieletListy() + '</div>';
     const mojId = currentUserData ? (currentUserData.uid || currentUserData.id) : "";
     const mojeImie = currentUserData ? currentUserData.imie : "";
     const czyAdmin = currentUserData && currentUserData.rola === 'admin';
@@ -227,7 +227,7 @@ window.zaladujWiadomosci = async function() {
         lista.sort((a, b) => b.ostatni - a.ostatni);
 
         if (!lista.length) {
-            container.innerHTML = '<div class="empty-state">Brak rozmów w tej kategorii.</div>';
+            container.innerHTML = pustyStan('i-chat', 'Brak rozmów', 'Wybierz odbiorcę i napisz pierwszą wiadomość.');
             return;
         }
 

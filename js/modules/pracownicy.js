@@ -93,7 +93,7 @@ window.checkEtatCustom = (prefix) => {
 /* ==================== ZARZĄDZANIE PRACOWNIKAMI ==================== */
 window.zaladujlistePracownikow = async function() {
     const container = document.getElementById('pracownicy-list-container');
-    container.innerHTML = '<div class="empty-state" role="status">Pobieranie listy...</div>';
+    container.innerHTML = '<div role="status">' + szkieletListy() + '</div>';
     try {
         const snap = await getDocs(collection(db, "uzytkownicy"));
         if (snap.empty) {

@@ -17,17 +17,17 @@
     <!-- Biblioteki do generowania PDF zawsze na jednej stronie (lokalnie, bez zależności od CDN). -->
     <script src="js/vendor/jspdf.umd.min.js"></script>
     <script src="js/vendor/html2canvas.min.js"></script>
-    <link rel="stylesheet" href="css/00-variables-themes.css?v=20261129b">
-    <link rel="stylesheet" href="css/01-base.css?v=20261129">
-    <link rel="stylesheet" href="css/02-forms-buttons.css?v=20261129b">
-    <link rel="stylesheet" href="css/03-layout-header.css?v=20261129b">
-    <link rel="stylesheet" href="css/04-menu-tiles.css?v=20261129b">
-    <link rel="stylesheet" href="css/05-tables.css">
-    <link rel="stylesheet" href="css/06-grafik.css">
-    <link rel="stylesheet" href="css/07-components.css?v=20261129d">
-    <link rel="stylesheet" href="css/08-modals-zoom-gallery.css?v=20261129">
-    <link rel="stylesheet" href="css/09-modules-misc.css?v=20261126q">
-    <link rel="stylesheet" href="css/10-responsive.css?v=20261129">
+    <link rel="stylesheet" href="css/00-variables-themes.css?v=20261129c">
+    <link rel="stylesheet" href="css/01-base.css?v=20261130">
+    <link rel="stylesheet" href="css/02-forms-buttons.css?v=20261129c">
+    <link rel="stylesheet" href="css/03-layout-header.css?v=20261129c">
+    <link rel="stylesheet" href="css/04-menu-tiles.css?v=20261129c">
+    <link rel="stylesheet" href="css/05-tables.css?v=20261130">
+    <link rel="stylesheet" href="css/06-grafik.css?v=20261130">
+    <link rel="stylesheet" href="css/07-components.css?v=20261129e">
+    <link rel="stylesheet" href="css/08-modals-zoom-gallery.css?v=20261130">
+    <link rel="stylesheet" href="css/09-modules-misc.css?v=20261130">
+    <link rel="stylesheet" href="css/10-responsive.css?v=20261130">
 </head>
 <body>
     <!-- Stacja UI — sprite ikon przycisków -->
@@ -59,10 +59,10 @@
   <symbol id="bi-scroll" viewBox="0 0 24 24"><path d="M6 4h11a2 2 0 0 1 0 4h-1"/><path d="M6 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-2"/><path d="M8 9h6M8 13h6"/></symbol>
   <symbol id="bi-fuel" viewBox="0 0 24 24"><path d="M5 20V5h7v15"/><path d="M5 10h7"/><path d="M12 8h2.5a2 2 0 0 1 2 2v6.5a1.8 1.8 0 0 0 3.6 0V9l-2.6-2.6"/></symbol>
   <symbol id="bi-hash" viewBox="0 0 24 24"><path d="M9 4L7.5 20M16.5 4L15 20M4.5 9h15M4 15h15"/></symbol>
-<symbol id="bi-coins"
-<symbol id="bi-target"
-<symbol id="bi-trend"
-<symbol id="bi-calendar"
+  <symbol id="bi-coins" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
+  <symbol id="bi-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
+  <symbol id="bi-trend" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
+  <symbol id="bi-calendar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
 <symbol id="bi-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4"/><path d="M12 3.8c2.4 2.3 3.6 5.1 3.6 8.2s-1.2 5.9-3.6 8.2c-2.4-2.3-3.6-5.1-3.6-8.2S9.6 6.1 12 3.8z"/></symbol>
   <symbol id="bi-receipt" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8.5h6M9 12.5h6M9 16h3.5"/></symbol>
   </svg>
@@ -451,7 +451,7 @@
 
         <!-- MODAL WARUNKÓW PREMII -->
         <div id="modal-premia-warunki" class="modal-overlay hidden" role="dialog" aria-modal="true">
-            <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-content" style="max-width: 480px;">
                 <h4 id="modal-pw-tytul">📋 Status warunków premii</h4>
                 <div id="modal-pw-tresc"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
                 <div style="margin-top: 18px;">
@@ -527,7 +527,7 @@
 
         <!-- MODAL PODGLĄDU PROMOCJI -->
         <div id="modal-marketing-podglad" class="modal-overlay hidden" role="dialog" aria-modal="true">
-            <div class="modal-content" style="max-width:600px;">
+            <div class="modal-content" style="max-width:640px;">
                 <h4 id="marketing-podglad-tytul">📣 Promocja</h4>
                 <p id="marketing-podglad-okres" class="text-muted" style="margin:0 0 10px 0;"></p>
                 <div id="marketing-podglad-opis" style="white-space:pre-wrap; margin-bottom:12px;"></div>
@@ -605,7 +605,7 @@
 
         <!-- MODAL PODGLĄDU WIADOMOŚCI -->
         <div id="modal-podglad-wiadomosci" class="modal-overlay hidden" role="dialog" aria-modal="true">
-            <div class="modal-content" style="max-width: 650px;">
+            <div class="modal-content" style="max-width: 640px;">
                 <h4>📩 Szczegóły Wiadomości</h4>
                 <input type="hidden" id="podglad-msg-id">
                 
@@ -740,7 +740,7 @@
 
         <!-- MODAL MISJI -->
         <div id="modal-uniwersalna-misja" class="modal-overlay hidden" role="dialog" aria-modal="true">
-            <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-content" style="max-width: 480px;">
                 <h4 id="modal-misja-tytul">🎯 Szczegegóły Zadania</h4>
                 <input type="hidden" id="m-edit-misja-id">
 
@@ -871,7 +871,7 @@
 
         <!-- MODAL EDYCJI KOMÓRKI GRAFIKU (ADMIN) -->
         <div id="modal-grafik-komorka" class="modal-overlay hidden" role="dialog" aria-modal="true">
-            <div class="modal-content" style="max-width: 440px;">
+            <div class="modal-content" style="max-width: 480px;">
                 <h4 id="modal-gk-tytul">✏️ Edycja dnia w grafiku</h4>
                 <input type="hidden" id="gk-emp-id">
                 <input type="hidden" id="gk-day">
@@ -931,7 +931,7 @@
 
         <!-- MODAL POTWIERDZENIA OBECNOŚCI (PRACOWNIK) -->
         <div id="modal-obecnosc-grafik" class="modal-overlay hidden" role="dialog" aria-modal="true">
-            <div class="modal-content" style="max-width: 420px;">
+            <div class="modal-content" style="max-width: 480px;">
                 <h4>✅ Potwierdzenie obecności</h4>
                 <p class="text-muted" style="font-size:0.86em; margin-top:0;">Potwierdź tylko swoją obecność. Nie można wprowadzać danych dla przyszłych dni.</p>
 
@@ -1019,7 +1019,7 @@
 
         <!-- MODAL PLANOGRAMU -->
         <div id="modal-planogram-szczegoly" class="modal-overlay hidden" role="dialog" aria-modal="true">
-            <div class="modal-content" style="max-width: 650px;">
+            <div class="modal-content" style="max-width: 640px;">
                 <h4 id="modal-planogram-tytul">Planogram</h4>
                 <div id="modal-planogram-tresc"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
                 
@@ -1041,7 +1041,7 @@
 
         <!-- MODAL APARATU (zdjęcie planogramu) -->
         <div id="modal-aparat" class="modal-overlay hidden" role="dialog" aria-modal="true">
-            <div class="modal-content" style="max-width: 520px;">
+            <div class="modal-content" style="max-width: 480px;">
                 <h4>📷 Aparat — nowe zdjęcie planogramu</h4>
                 <div id="aparat-blad" class="error hidden" style="margin-bottom: 10px;"></div>
                 <div style="position: relative; background: #000; border-radius: 8px; overflow: hidden;">
@@ -1129,7 +1129,7 @@
 
         <!-- MODAL ZMIANY HASŁA -->
         <div id="modal-zmien-haslo" class="modal-overlay hidden" role="dialog" aria-modal="true" style="z-index: 1500;">
-            <div class="modal-content" style="max-width: 440px;">
+            <div class="modal-content" style="max-width: 480px;">
                 <h4>🔑 Zmiana Hasła</h4>
                 
                 <label>Aktualne hasło:</label>
@@ -1165,7 +1165,7 @@
 
         <!-- MODAL INFO -->
         <div id="modal-info-app" class="modal-overlay hidden" role="dialog" aria-modal="true" style="z-index: 1500;">
-            <div class="modal-content" style="max-width: 520px;">
+            <div class="modal-content" style="max-width: 480px;">
                 <h4>ℹ️ Instrukcja obsługi aplikacji</h4>
                 <p class="text-muted">Witamy w systemie obsługi sklepu. Podsumowanie dostępnych modułów:</p>
                 <ul style="font-size: 0.92em; line-height: 1.6; padding-left: 20px;">
@@ -1555,7 +1555,7 @@
 
         <!-- MODAL RAPORTU OPERACYJNEGO -->
         <div id="modal-raport" class="modal-overlay hidden" role="dialog" aria-modal="true">
-            <div class="modal-content" style="max-width: 660px;">
+            <div class="modal-content" style="max-width: 640px;">
                 <h4 id="modal-raport-tytul">📝 Raport operacyjny</h4>
                 <input type="hidden" id="raport-data">
                 <p id="raport-tryb-info" class="text-muted hidden" style="margin: 0 0 12px 0;"></p>
@@ -1616,6 +1616,26 @@
         </div>
     </div>
 
+    <!-- MODAL: nowa kolumna w analizie budżetu -->
+    <div id="modal-fin-kolumny" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-fin-kolumny-tytul">
+        <div class="modal-content" style="max-width:480px;">
+            <h4 id="modal-fin-kolumny-tytul">➕ Nowa kolumna budżetu</h4>
+            <label for="fin-nowa-nazwa">Nazwa kolumny:</label>
+            <input type="text" id="fin-nowa-nazwa" maxlength="40" placeholder="np. Dotacje">
+
+            <label for="fin-nowa-rodzaj" style="margin-top:10px;">Rodzaj:</label>
+            <select id="fin-nowa-rodzaj">
+                <option value="przychody">Przychód</option>
+                <option value="koszty">Koszt</option>
+            </select>
+
+            <div class="flex-row" style="margin-top:14px;">
+                <button type="button" onclick="window.zamknijModalFinKolumny()" class="btn-neutral" style="margin:0;">Anuluj</button>
+                <button type="button" onclick="window.zapiszModalFinKolumny()" class="btn-success" style="margin:0 0 0 auto;">Dodaj</button>
+            </div>
+        </div>
+    </div>
+
     <!-- SKRYPTY FIREBASE -->
     <!-- Konfiguracja Firebase -->
     <script defer src="js/config.js"></script>
@@ -1641,29 +1661,29 @@
     <script defer src="js/vendor/capacitor-native.js"></script>
     <script defer src="js/core/native.js?v=20261129a"></script>
 
-    <script defer src="js/core/utils.js?v=20261129b"></script>
+    <script defer src="js/core/utils.js?v=20261129c"></script>
     <script defer src="js/core/storage-stats.js"></script>
-    <script defer src="js/core/ui.js?v=20261129n"></script>
+    <script defer src="js/core/ui.js?v=20261129p"></script>
     <script defer src="js/core/zoom.js"></script>
     <script defer src="js/core/settings.js?v=20261129a"></script>
     <script defer src="js/core/router.js"></script>
-    <script defer src="js/modules/grafik.js?v=20261129c"></script>
+    <script defer src="js/modules/grafik.js?v=20261129d"></script>
     <script defer src="js/modules/grafik-druk.js?v=20261129a"></script>
     <script defer src="js/modules/grafik-obecnosc.js?v=20261129a"></script>
-    <script defer src="js/modules/tps.js?v=20261129c"></script>
-    <script defer src="js/modules/premia.js?v=20261129b"></script>
-    <script defer src="js/modules/pracownicy.js?v=20261129b"></script>
-    <script defer src="js/modules/wiadomosci.js?v=20261129b"></script>
+    <script defer src="js/modules/tps.js?v=20261129d"></script>
+    <script defer src="js/modules/premia.js?v=20261129c"></script>
+    <script defer src="js/modules/pracownicy.js?v=20261129c"></script>
+    <script defer src="js/modules/wiadomosci.js?v=20261129c"></script>
     <script defer src="js/modules/marketing.js?v=20261129b"></script>
-    <script defer src="js/modules/finanse.js?v=20261129e"></script>
-    <script defer src="js/modules/statystyki.js?v=20261125b"></script>
-    <script defer src="js/modules/misje.js?v=20261129b"></script>
-    <script defer src="js/modules/planogramy.js?v=20261129b"></script>
+    <script defer src="js/modules/finanse.js?v=20261129f"></script>
+    <script defer src="js/modules/statystyki.js?v=20261130"></script>
+    <script defer src="js/modules/misje.js?v=20261129c"></script>
+    <script defer src="js/modules/planogramy.js?v=20261129c"></script>
     <script defer src="js/modules/aparat.js"></script>
-    <script defer src="js/modules/sprzatanie.js?v=20261129a"></script>
+    <script defer src="js/modules/sprzatanie.js?v=20261129b"></script>
     <script defer src="js/modules/liczenie.js"></script>
     <script defer src="js/modules/raporty.js?v=20261125"></script>
-    <script defer src="js/modules/sprzedaz.js?v=20261129a"></script>
+    <script defer src="js/modules/sprzedaz.js?v=20261129b"></script>
     <script defer src="js/modules/auth.js?v=20261129c"></script>
 
     <!-- Offline: service worker cache'uje powłokę aplikacji. Pomijany przy otwarciu z pliku. -->
