@@ -4,7 +4,7 @@
 /* ==================== MISJE ==================== */
 async function sprawdzPowiadomieniaMisje(pracownikId, imieKrotkie, czyAdmin) {
     try {
-        const snap = await getDocs(collection(db, "misje"));
+        const snap = await window.zPonowieniem(() => getDocs(collection(db, "misje")));
         let noweCnt = 0;
         snap.forEach(d => {
             const data = d.data();
@@ -121,7 +121,7 @@ window.zaladujMisje = async function() {
     if (czyAdmin) wypelnijCheckboxPracownikowMisji();
 
     try {
-        const snap = await getDocs(collection(db, "misje"));
+        const snap = await window.zPonowieniem(() => getDocs(collection(db, "misje")));
         let html = `<div class="table-responsive"><table class="standard-table"><tr><th>Pracownik</th><th>Zadanie</th><th style="width: 95px;">Do kiedy</th><th>Status</th><th>Uwagi</th></tr>`;
         let count = 0, noweDlaMnie = 0;
         const mojId = currentUserData ? (currentUserData.uid || currentUserData.id) : "";

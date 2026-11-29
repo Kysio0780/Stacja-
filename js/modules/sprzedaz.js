@@ -330,7 +330,7 @@ window.zaladujMiesiacTabela = async function() {
     const dniWMiesiacu = new Date(rok, miesiac, 0).getDate();
 
     try {
-        const [snap, planDoc, grafikDoc] = await Promise.all([
+        const [snap, planDoc, grafikDoc] = await window.zPonowieniem(() => Promise.all([
             getDocs(collection(db, "sprzedaz")),
             getDoc(doc(db, "plany_miesieczne", wybranyMiesiac)),
             // Grafik jest tylko informacją dodatkową — jego brak lub błąd odczytu nie blokuje tabeli.
@@ -338,7 +338,7 @@ window.zaladujMiesiacTabela = async function() {
                 console.warn("Nie udało się odczytać grafiku dla obsady dni:", e);
                 return null;
             })
-        ]);
+        ]));
 
         const obsadaDni = pobierzObsadeGrafikuMiesiaca(grafikDoc && grafikDoc.exists() ? grafikDoc.data() : null);
 
@@ -419,8 +419,8 @@ window.zaladujMiesiacTabela = async function() {
         tableContainer.innerHTML = tableHtml;
     } catch (e) {
         console.error("Błąd ładowania tabeli sprzedaży:", e);
-        const komunikatBledu = (e && e.message ? e.message : "nieznany błąd").replace(/\.+$/, '');
-        tableContainer.innerHTML = `Błąd ładowania: ${ucieczkaHtml(komunikatBledu)}. Odśwież stronę (Ctrl+F5).`;
+        const komunikatBledu = window.opiszBlad(e, 'nieznany błąd');
+        tableContainer.innerHTML = `<div class="empty-state">Błąd ładowania: ${ucieczkaHtml(komunikatBledu)}. <button class="btn-sm" onclick="window.pokazWidokMiesieczny()">Spróbuj ponownie</button></div>`;
     }
 };
 

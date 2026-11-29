@@ -56,7 +56,8 @@
                 await b.App.exitApp();
                 return;
             }
-            try { window.close(); } catch (e) { }
+            // W zwykłej przeglądarce nie zamykamy karty — tylko w Capacitorze.
+            return;
         },
 
         // Zwraca data URL zdjęcia z natywnego aparatu (aparat.js konwertuje je do File).
@@ -74,6 +75,7 @@
     };
 
     window.zamknijAplikacje = function () {
+        if (!jestNatynie()) return; // W web nie zamykamy karty przeglądarki.
         if (window.NativeApp && typeof window.NativeApp.zamknij === 'function') window.NativeApp.zamknij();
     };
 })();

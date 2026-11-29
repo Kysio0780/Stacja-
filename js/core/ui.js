@@ -134,6 +134,10 @@ window.addEventListener('contextmenu', (e) => {
             if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
             if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', (el.innerText || '').trim());
         });
+        // Zamknięcie aplikacji ma sens tylko w Capacitorze.
+        if (window.NativeApp && typeof window.NativeApp.isNative === 'function' && !window.NativeApp.isNative()) {
+            document.querySelectorAll('.close-app-btn').forEach(el => el.classList.add('hidden'));
+        }
         obserwator.observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
     });
 })();
@@ -180,4 +184,80 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('online', () => aktualizuj(false));
     window.addEventListener('offline', () => aktualizuj(true));
     aktualizuj(!navigator.onLine);
+})();
+
+/* Spójne komunikaty UI zamiast alert() i surowych błędów Firestore. */
+(function () {
+    const mapaBledow = [
+        [/permission[ -]?denied|Missing or insufficient permissions|insufficient permission/i, 'Brak uprawnień do tej operacji. Zaloguj się ponownie.'],
+        [/unavailable|offline|network error|failed to fetch|Failed to get document/i, 'Brak połączenia. Zmiany wyślą się po powrocie sieci.'],
+        [/deadline[ -]?exceeded|timeout|timed out/i, 'Przekroczono czas oczekiwania. Spróbuj ponownie.'],
+        [/too many requests|resource[ -]?exhausted/i, 'Zbyt wiele żądań. Poczekaj chwilę i spróbuj ponownie.'],
+        [/not[ -]?found/i, 'Nie znaleziono danych.'],
+        [/already[ -]?exists/i, 'Taki wpis już istnieje.'],
+        [/invalid[ -]?argument|invalid data/i, 'Nieprawidłowe dane. Sprawdź pola formularza.'],
+        [/cancelled|canceled/i, 'Operacja została anulowana.']
+    ];
+
+    function polskaTresc(tekst) {
+        const czysty = String(tekst || '').replace(/^(FirebaseError|Error):\s*/i, '').trim();
+        for (const [wzorzec, komunikat] of mapaBledow) {
+            if (wzorzec.test(czysty)) return komunikat;
+        }
+        return czysty;
+    }
+
+    window.opiszBlad = function (bled, domyslny) {
+        const kod = bled && bled.code ? String(bled.code) : '';
+        const wiadomosc = bled && bled.message ? String(bled.message) : '';
+        for (const [wzorzec, komunikat] of mapaBledow) {
+            if (wzorzec.test(kod + ' ' + wiadomosc)) return komunikat;
+        }
+        return domyslny || 'Nie udało się wykonać operacji. Spróbuj ponownie.';
+    };
+
+    window.powiadomienie = function (tresc, typ) {
+        const tekst = polskaTresc(tresc);
+        if (!tekst) return;
+        let host = document.getElementById('toast-host');
+        if (!host) {
+            host = document.createElement('div');
+            host.id = 'toast-host';
+            host.className = 'toast-host';
+            document.body.appendChild(host);
+        }
+        const el = document.createElement('div');
+        el.className = 'toast toast-' + (typ === 'success' ? 'success' : 'error');
+        el.setAttribute('role', typ === 'success' ? 'status' : 'alert');
+        const wiadomosc = document.createElement('span');
+        wiadomosc.textContent = tekst;
+        const zamknij = document.createElement('button');
+        zamknij.type = 'button';
+        zamknij.className = 'toast-close';
+        zamknij.setAttribute('aria-label', 'Zamknij komunikat');
+        zamknij.textContent = '×';
+        zamknij.addEventListener('click', () => el.remove());
+        el.append(wiadomosc, zamknij);
+        host.appendChild(el);
+        setTimeout(() => {
+            el.classList.add('toast-out');
+            setTimeout(() => el.remove(), 250);
+        }, 4500);
+    };
+
+    // Wszystkie dotychczasowe alert() w modułach trafiają do jednego komunikatu UI.
+    window.alert = function (tresc) { window.powiadomienie(tresc, 'error'); };
+
+    // Ponowienie odczytu po chwilowym błędzie uprawnień/sieci.
+    window.zPonowieniem = async function (fn, maxProb = 2) {
+        for (let proba = 0; ; proba++) {
+            try { return await fn(); }
+            catch (e) {
+                const t = String(e && e.code || '') + ' ' + String(e && e.message || '');
+                const powtarzalny = /permission|unavailable|offline|network|deadline|timeout/i.test(t);
+                if (!powtarzalny || proba >= maxProb) throw e;
+                await new Promise(r => setTimeout(r, 350 * (proba + 1)));
+            }
+        }
+    };
 })();

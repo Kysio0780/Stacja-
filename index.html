@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="css/04-menu-tiles.css?v=20261129b">
     <link rel="stylesheet" href="css/05-tables.css">
     <link rel="stylesheet" href="css/06-grafik.css">
-    <link rel="stylesheet" href="css/07-components.css?v=20261129c">
+    <link rel="stylesheet" href="css/07-components.css?v=20261129d">
     <link rel="stylesheet" href="css/08-modals-zoom-gallery.css?v=20261129">
     <link rel="stylesheet" href="css/09-modules-misc.css?v=20261126p">
     <link rel="stylesheet" href="css/10-responsive.css?v=20261129">
@@ -123,6 +123,7 @@
     <div id="offline-banner" class="offline-banner hidden" role="status">
         Brak połączenia. Zmiany zapiszą się na urządzeniu i wyślą się po powrocie sieci.
     </div>
+    <div id="toast-host" class="toast-host" aria-live="polite"></div>
 
     <!-- EKRAN LOGOWANIA -->
     <div id="login-screen" class="card login-card">
@@ -132,7 +133,7 @@
         <label for="password-input">Hasło</label>
         <input type="password" id="password-input" placeholder="Wpisz hasło" onkeydown="if(event.key==='Enter') window.zaloguj()">
         <button onclick="window.zaloguj()" style="margin-top: 8px;">Zaloguj się</button>
-        <p id="error-msg" class="error" style="text-align: center;"></p>
+        <p id="error-msg" class="error" role="alert" aria-live="assertive" style="text-align: center;"></p>
     </div>
 
     <!-- PANEL GŁÓWNY -->
@@ -1638,32 +1639,32 @@
     <script defer src="js/core/state.js"></script>
     <!-- Most do natywnych pluginów Capacitora — w zwykłej przeglądarce plik nie istnieje i jest ignorowany. -->
     <script defer src="js/vendor/capacitor-native.js"></script>
-    <script defer src="js/core/native.js?v=20261125c"></script>
+    <script defer src="js/core/native.js?v=20261129a"></script>
 
     <script defer src="js/core/utils.js?v=20261129b"></script>
     <script defer src="js/core/storage-stats.js"></script>
-    <script defer src="js/core/ui.js?v=20261129m"></script>
+    <script defer src="js/core/ui.js?v=20261129n"></script>
     <script defer src="js/core/zoom.js"></script>
     <script defer src="js/core/settings.js?v=20261129a"></script>
     <script defer src="js/core/router.js"></script>
-    <script defer src="js/modules/grafik.js?v=20261129b"></script>
+    <script defer src="js/modules/grafik.js?v=20261129c"></script>
     <script defer src="js/modules/grafik-druk.js?v=20261129a"></script>
     <script defer src="js/modules/grafik-obecnosc.js?v=20261129a"></script>
-    <script defer src="js/modules/tps.js?v=20261129b"></script>
+    <script defer src="js/modules/tps.js?v=20261129c"></script>
     <script defer src="js/modules/premia.js?v=20261129b"></script>
     <script defer src="js/modules/pracownicy.js?v=20261129b"></script>
     <script defer src="js/modules/wiadomosci.js?v=20261129b"></script>
     <script defer src="js/modules/marketing.js?v=20261129b"></script>
     <script defer src="js/modules/finanse.js?v=20261129b"></script>
     <script defer src="js/modules/statystyki.js?v=20261125b"></script>
-    <script defer src="js/modules/misje.js?v=20261129a"></script>
+    <script defer src="js/modules/misje.js?v=20261129b"></script>
     <script defer src="js/modules/planogramy.js?v=20261129b"></script>
     <script defer src="js/modules/aparat.js"></script>
     <script defer src="js/modules/sprzatanie.js?v=20261129a"></script>
     <script defer src="js/modules/liczenie.js"></script>
     <script defer src="js/modules/raporty.js?v=20261125"></script>
-    <script defer src="js/modules/sprzedaz.js"></script>
-    <script defer src="js/modules/auth.js?v=20261129b"></script>
+    <script defer src="js/modules/sprzedaz.js?v=20261129a"></script>
+    <script defer src="js/modules/auth.js?v=20261129c"></script>
 
     <!-- Offline: service worker cache'uje powłokę aplikacji. Pomijany przy otwarciu z pliku. -->
     <script>

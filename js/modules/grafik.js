@@ -187,7 +187,7 @@ window.zaladujGrafikInteraktywny = async function() {
 
     try {
         // Pobierz listę użytkowników z bazy
-        const usersSnap = await getDocs(collection(db, "uzytkownicy"));
+        const usersSnap = await window.zPonowieniem(() => getDocs(collection(db, "uzytkownicy")));
         bazaPracownikowGrafik = [];
         usersSnap.forEach(d => {
             const u = d.data();
@@ -294,7 +294,7 @@ window.zaladujGrafikInteraktywny = async function() {
 
         renderujGrafikInteraktywny();
     } catch (e) {
-        wrapper.innerHTML = `<span class="error">Błąd ładowania grafiku: ${ucieczkaHtml(e.message)}</span>`;
+        wrapper.innerHTML = `<span class="error">Błąd ładowania grafiku: ${ucieczkaHtml(window.opiszBlad(e, 'nieznany błąd'))}. <button class="btn-sm" onclick="window.zaladujGrafikInteraktywny()">Spróbuj ponownie</button></span>`;
     }
 };
 

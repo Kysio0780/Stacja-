@@ -46,13 +46,13 @@ window.zaladujModulTps = async function() {
     const container = document.getElementById('tpsy-lista-container');
     container.innerHTML = '<div class="empty-state" role="status">Pobieranie listy towarów...</div>';
     try {
-        const snap = await getDocs(collection(db, "tpsy"));
+        const snap = await window.zPonowieniem(() => getDocs(collection(db, "tpsy")));
         listaTowarowTps = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         listaTowarowTps.sort((a, b) => (a.tps || "").localeCompare(b.tps || ""));
         window.renderujListeTps();
         sprawdzPowiadomieniaTpsGlobal();
     } catch (e) {
-        container.innerHTML = `<span class='error'>Błąd ładowania listy TPS: ${ucieczkaHtml(e.message)}</span>`;
+        container.innerHTML = `<span class='error'>Błąd ładowania listy TPS: ${ucieczkaHtml(window.opiszBlad(e, 'nieznany błąd'))}. <button class="btn-sm" onclick="window.zaladujModulTps()">Spróbuj ponownie</button></span>`;
     }
 };
 

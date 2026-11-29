@@ -146,8 +146,12 @@ async function pobierzEmailDoLogowania(login) {
 window.zaloguj = async function() {
     const login = document.getElementById('login-input').value.trim().toLowerCase();
     const pass = document.getElementById('password-input').value;
-    document.getElementById('error-msg').innerText = "";
-    if (!login || !pass) return;
+    const blad = document.getElementById('error-msg');
+    blad.innerText = "";
+    if (!login || !pass) {
+        blad.innerText = !login && !pass ? 'Wpisz login i hasło.' : (!login ? 'Wpisz login.' : 'Wpisz hasło.');
+        return;
+    }
     noweLogowanie = true;
     try {
         const email = await pobierzEmailDoLogowania(login);
@@ -165,7 +169,7 @@ window.zaloguj = async function() {
         }
     } catch (error) {
         noweLogowanie = false;
-        document.getElementById('error-msg').innerText = "Błąd: Niepoprawny login lub hasło.";
+        blad.innerText = window.opiszBlad(error, 'Niepoprawny login lub hasło.');
     }
 };
 
