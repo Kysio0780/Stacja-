@@ -35,7 +35,7 @@ window.zaladujSprzatanie = async function() {
     const container = document.getElementById('sprzatanie-container');
     const infoTryb = document.getElementById('info-tryb-pracy');
     if (!wybranyMiesiac) return;
-    container.innerHTML = "Pobieranie danych...";
+    container.innerHTML = '<div class="empty-state" role="status">Pobieranie danych...</div>';
 
     const biezacy = pobierzBiezacyOkresSystemowy();
     const jestBiezacy = (wybranyMiesiac === biezacy.miesiacStr && wybranyOkres === biezacy.okresStr);
@@ -69,7 +69,7 @@ window.zaladujSprzatanie = async function() {
             </tr>`;
         });
         container.innerHTML = html + `</table></div>`;
-    } catch (e) { container.innerHTML = "Błąd ładowania."; }
+    } catch (e) { container.innerHTML = '<div class="empty-state">Błąd ładowania. <button class="btn-sm" onclick="window.zaladujSprzatanie()">Spróbuj ponownie</button></div>'; }
 };
 
 window.otworzModalPolki = function(index, nazwaPolki, jestBiezacy) {

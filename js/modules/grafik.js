@@ -183,7 +183,7 @@ window.zaladujGrafikInteraktywny = async function() {
     document.getElementById('pracownik-grafik-toolbar').classList.toggle('hidden', czyAdmin);
 
     const wrapper = document.getElementById('grafik-tabela-wrapper');
-    wrapper.innerHTML = "Pobieranie danych grafiku...";
+    wrapper.innerHTML = '<div class="empty-state" role="status">Pobieranie danych grafiku...</div>';
 
     try {
         // Pobierz listę użytkowników z bazy
@@ -508,7 +508,7 @@ function renderujGrafikInteraktywny() {
     }
 
     if (emps.length === 0) {
-        wrapper.innerHTML = `<p class="text-muted" style="text-align:center; padding:20px;">Brak pracowników w grafiku. Dodaj pracownika powyżej.</p>`;
+        wrapper.innerHTML = '<div class="empty-state">Brak pracowników w grafiku. Dodaj pracownika powyżej.</div>';
         return;
     }
 
@@ -580,7 +580,7 @@ function renderujGrafikInteraktywny() {
                     }
                 }
                 const tytulAttr = tytulKomorki ? `title="${ucieczkaHtml(tytulKomorki)}"` : '';
-                html += `<td class="${cellClasses.join(' ')}" ${clickCell} ${tytulAttr}>${cellText}</td>`;
+                html += `<td class="${cellClasses.join(' ')}" data-emp="${ucieczkaHtml(emp.id)}" data-data="${dataDnia}" ${clickCell} ${tytulAttr}>${cellText}</td>`;
             });
         });
 

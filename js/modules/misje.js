@@ -116,7 +116,7 @@ window.dodajMisje = async function() {
 
 window.zaladujMisje = async function() {
     const container = document.getElementById('misje-lista-container');
-    container.innerHTML = "Pobieranie misji...";
+    container.innerHTML = '<div class="empty-state" role="status">Pobieranie misji...</div>';
     const czyAdmin = currentUserData && currentUserData.rola === 'admin';
     if (czyAdmin) wypelnijCheckboxPracownikowMisji();
 
@@ -170,7 +170,7 @@ window.zaladujMisje = async function() {
 
         container.innerHTML = alertHtml + (count === 0 ? "<p class='text-muted'>Brak misji.</p>" : html + `</table></div>`);
         sprawdzPowiadomieniaMisje(mojId, pobierzImieKrotkie(mojeImie), czyAdmin);
-    } catch (e) { container.innerHTML = "Błąd pobierania."; }
+    } catch (e) { container.innerHTML = '<div class="empty-state">Błąd pobierania. <button class="btn-sm" onclick="window.zaladujMisje()">Spróbuj ponownie</button></div>'; }
 };
 
 window.otworzModalUniwersalnaMisja = async function(id, pracownikId, pracownik, zadanie, doKiedy, status, uwagi) {

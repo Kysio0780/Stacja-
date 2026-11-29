@@ -16,6 +16,7 @@
             --success-soft: rgba(22, 163, 74, 0.12);
 
             --danger: #dc2626;
+            --error-text: var(--danger);
             --danger-hover: #b91c1c;
             --danger-soft: rgba(220, 38, 38, 0.12);
 
@@ -228,6 +229,7 @@
         [data-theme="plum-dark"] {
             --warning-bg: #451a03;
             --warning-text: #fcd34d;
+            --error-text: #fca5a5;
             --grafik-holiday-bg: #42380c;
             --grafik-holiday-text: #fef08a;
             --grafik-pink-bg: #501936;
@@ -244,3 +246,19 @@
         [data-fontsize="normal"] { --base-font-size: 14px; }
         [data-fontsize="large"] { --base-font-size: 16px; }
         [data-fontsize="xlarge"] { --base-font-size: 18px; }
+
+        /* Stacja UI — skala odstępów i token focusu */
+        :root {
+            --space-1: 4px;
+            --space-2: 8px;
+            --space-3: 12px;
+            --space-4: 16px;
+            --space-5: 24px;
+            --space-6: 32px;
+            --focus-ring: 0 0 0 3px var(--primary-soft);
+        }
+        [data-theme="steel-dark"] {
+            --primary: #38bdf8;
+            --primary-hover: #0ea5e9;
+            --primary-soft: rgba(56, 189, 248, 0.15);
+        }

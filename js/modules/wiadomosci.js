@@ -31,7 +31,7 @@ window.przelaczTabWiadomosci = function(tab) {
 
 async function wypelnijAdresatowDoCheckboxow(zaznaczeni = null) {
     const container = document.getElementById('msg-odbiorcy-checkboxes');
-    container.innerHTML = "Wczytywanie użytkowników...";
+    container.innerHTML = '<div class="empty-state" role="status">Wczytywanie użytkowników...</div>';
     try {
         const pracownicy = await pobierzListePracownikow();
         const mojId = currentUserData ? (currentUserData.uid || currentUserData.id) : "";
@@ -48,8 +48,10 @@ async function wypelnijAdresatowDoCheckboxow(zaznaczeni = null) {
                 ${ucieczkaHtml(u.imie || u.login || '')}
             </label>`;
         });
-        container.innerHTML = html || "<p class='text-muted' style='margin:0;'>Brak innych użytkowników.</p>";
-    } catch (e) { container.innerHTML = "Błąd wczytywania."; }
+        container.innerHTML = html || '<div class="empty-state">Brak innych użytkowników.</div>';
+    } catch (e) {
+        container.innerHTML = '<div class="empty-state">Nie udało się wczytać użytkowników. <button class="btn-sm" onclick="window.otworzFormularzNowejWiadomosci()">Spróbuj ponownie</button></div>';
+    }
 }
 
 window.otworzFormularzNowejWiadomosci = async function(domyslnyOdbiorca = null) {
@@ -189,7 +191,7 @@ function tytulRozmowy(w, mojId, mojeImie) {
 
 window.zaladujWiadomosci = async function() {
     const container = document.getElementById('wiadomosci-lista-container');
-    container.innerHTML = "Pobieranie wiadomości...";
+    container.innerHTML = '<div class="empty-state" role="status">Pobieranie wiadomości...</div>';
     const mojId = currentUserData ? (currentUserData.uid || currentUserData.id) : "";
     const mojeImie = currentUserData ? currentUserData.imie : "";
     const czyAdmin = currentUserData && currentUserData.rola === 'admin';
@@ -225,7 +227,7 @@ window.zaladujWiadomosci = async function() {
         lista.sort((a, b) => b.ostatni - a.ostatni);
 
         if (!lista.length) {
-            container.innerHTML = `<p class="text-muted" style="text-align:center; padding:20px;">Brak rozmów w tej kategorii.</p>`;
+            container.innerHTML = '<div class="empty-state">Brak rozmów w tej kategorii.</div>';
             return;
         }
 
@@ -237,7 +239,7 @@ window.zaladujWiadomosci = async function() {
                 return st && !st.przeczytane;
             }).length;
             const podglad = ostatnia?.zdjecie ? '📷 Zdjęcie' : (ostatnia?.tresc || '');
-            return `<div class="msg-item ${nieprzeczytane ? 'unread' : ''}" onclick="window.otworzCzat('${ucieczkaHtml(ucieczkaJs(t.klucz))}', '${ucieczkaHtml(ucieczkaJs(t.imie))}')">
+            return `<div class="msg-item ${nieprzeczytane ? 'unread' : ''}" data-watek="${ucieczkaHtml(t.klucz)}" onclick="window.otworzCzat('${ucieczkaHtml(ucieczkaJs(t.klucz))}', '${ucieczkaHtml(ucieczkaJs(t.imie))}')">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
                     <strong>${ucieczkaHtml(ostatnia?.temat || t.imie)}</strong>
                     <span class="text-muted" style="font-size:0.8em;">${ucieczkaHtml(formatujDateCzasDoWyswietlenia(ostatnia?.data))}</span>
@@ -250,7 +252,9 @@ window.zaladujWiadomosci = async function() {
             </div>`;
         }).join('');
         sprawdzPowiadomieniaWiadomosci(mojId, mojeImie);
-    } catch (e) { container.innerHTML = "Błąd ładowania wiadomości."; }
+    } catch (e) {
+        container.innerHTML = '<div class="empty-state">Nie udało się wczytać wiadomości. <button class="btn-sm" onclick="window.zaladujWiadomosci()">Spróbuj ponownie</button></div>';
+    }
 };
 
 window.otworzCzat = async function(klucz, tytul) {
@@ -287,6 +291,16 @@ window.otworzCzat = async function(klucz, tytul) {
             }
         });
         await Promise.all(doOznaczenia.map(w => setDoc(doc(db, 'wiadomosci', w.id), { odbiorcyStatus: w.odbiorcyStatus }, { merge: true })));
+
+        // Wątek znika z listy "nowych" bez przeładowania całej listy rozmów.
+        if (doOznaczenia.length) {
+            const item = Array.from(document.querySelectorAll('#wiadomosci-lista-container .msg-item'))
+                .find(el => el.dataset.watek === String(aktualnyCzatPartner.klucz));
+            if (item) {
+                item.classList.remove('unread');
+                item.querySelector('.badge-danger')?.remove();
+            }
+        }
 
         const ostatnia = wiadomosci[wiadomosci.length - 1];
         const autorOstatniej = String(ostatnia?.nadawcaId || ostatnia?.nadawca || '');

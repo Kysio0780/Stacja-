@@ -140,8 +140,23 @@ window.usunPotwierdzenieObecnosci = async function(uid, data) {
     delete potwierdzeniaGrafiku[kluczObecnosci(uid, data)];
 };
 
-/* Odświeża tabelę bez przeskakiwania widoku. */
-window.odswiezGrafikPoObecnosci = function() {
+/* Odświeża tabelę bez przeskakiwania widoku. Gdy podano pracownika i dzień,
+   zmieniamy tylko dwie komórki zamiast przebudowywać cały miesiąc. */
+window.odswiezGrafikPoObecnosci = function(uid, data) {
+    if (uid && data) {
+        document.querySelectorAll('#grafik-tabela-wrapper td.grafik-cell').forEach(td => {
+            if (td.dataset.emp !== String(uid) || td.dataset.data !== String(data)) return;
+            td.classList.remove('obecnosc-potwierdzona', 'obecnosc-zalegla');
+            const kolor = window.klasaKoloruObecnosci(uid, data, aktualnyGrafikStan);
+            if (kolor) td.classList.add(kolor);
+            const tytul = window.tytulKoloruObecnosci(uid, data);
+            if (tytul) td.setAttribute('title', tytul);
+            else td.removeAttribute('title');
+        });
+        window.sprawdzObecnoscGrafikuGlobal();
+        return;
+    }
+
     const oknoY = window.scrollY;
     const before = document.querySelector('.grafik-scroll-container');
     const top = before ? before.scrollTop : 0;
@@ -236,7 +251,7 @@ window.zatwierdzObecnoscPracownikaGrafiku = async function() {
     try {
         await window.zapiszPotwierdzenieObecnosci(uid, data, od, doGodz, currentUserData.imie || "");
         window.zamknijModalObecnosciGrafiku();
-        window.odswiezGrafikPoObecnosci();
+        window.odswiezGrafikPoObecnosci(uid, data);
     } catch (e) {
         alert(e.message || "Nie udało się zapisać potwierdzenia.");
     }
@@ -268,7 +283,7 @@ window.zapiszObecnoscZKomorkiGrafiku = async function() {
     try {
         await window.zapiszPotwierdzenieObecnosci(empId, data, od, doGodz, currentUserData?.imie || 'Administrator');
         window.zamknijModalKomorkiGrafiku();
-        window.odswiezGrafikPoObecnosci();
+        window.odswiezGrafikPoObecnosci(empId, data);
     } catch (e) {
         alert(e.message || "Nie udało się zapisać potwierdzenia.");
     }
@@ -281,7 +296,7 @@ window.usunObecnoscZKomorkiGrafiku = async function() {
     try {
         await window.usunPotwierdzenieObecnosci(empId, data);
         window.zamknijModalKomorkiGrafiku();
-        window.odswiezGrafikPoObecnosci();
+        window.odswiezGrafikPoObecnosci(empId, data);
     } catch (e) {
         alert(e.message || "Nie udało się usunąć potwierdzenia.");
     }

@@ -260,7 +260,7 @@ window.zaladujFinansePrognoza = async function() {
     if (!kontener) return;
     const rok = finPobierzRok('finanse-rok');
     const okres = finPobierzOkresPrognozy();
-    kontener.innerHTML = 'Ładowanie danych...';
+    kontener.innerHTML = szkieletListy();
     try {
         const dane = await finPobierzDanePrognozy(rok, true);
         let html = '';
@@ -463,7 +463,7 @@ window.zaladujFinanseRozliczenie = async function() {
     if (!kontener) return;
     const rok = finPobierzRok('finanse-roz-rok');
     const okres = finPobierzOkres('finanse-roz');
-    kontener.innerHTML = 'Ładowanie danych...';
+    kontener.innerHTML = szkieletListy();
     try {
         const [daneRozliczen, pracownicy, prognoza, grafiki] = await Promise.all([
             Promise.all(okres.miesiace.map(m => finPobierzRozliczenie(rok, m))),
@@ -592,7 +592,7 @@ window.zaladujFinanseBudzet = async function() {
     if (!kontener) return;
     const rok = finPobierzRok('finanse-bud-rok');
     const okres = finPobierzOkres('finanse-bud');
-    kontener.innerHTML = 'Ładowanie danych...';
+    kontener.innerHTML = szkieletListy();
     try {
         const dane = await finPobierzBudzet(rok);
         const sumyKosztow = {};

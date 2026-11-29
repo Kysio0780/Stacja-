@@ -12,12 +12,19 @@ function pobierzDzisiejszaDateStr() {
 function ustawBiezacaDateWNaglowku() {
     const dataEl = document.getElementById('header-current-date');
     if (dataEl) {
-        const opcje = { weekday: 'long', year: 'numeric', month: 'numeric', day: 'numeric' };
+        const opcje = window.innerWidth < 480
+            ? { weekday: 'long', day: 'numeric', month: 'short' }
+            : { weekday: 'long', year: 'numeric', month: 'numeric', day: 'numeric' };
         dataEl.innerText = new Date().toLocaleDateString('pl-PL', opcje);
     }
 }
 ustawBiezacaDateWNaglowku();
 
+// Stacja UI — szkielet listy w czasie ładowania danych.
+function szkieletListy(rows = 3) {
+    const row = '<div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div>';
+    return row.repeat(rows);
+}
 // Zdjęcia są zapisywane jako data URL bezpośrednio w dokumencie Firestore (limit 1 MiB).
 // Na jedną półkę przypadają maks. 2 zdjęcia, więc jeden string base64 nie powinien
 // przekraczać ~495 kB. Kompresja celuje w ten rozmiar i w razie potrzeby go egzekwuje.

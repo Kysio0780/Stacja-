@@ -196,7 +196,7 @@ window.zaladujModulPremia = async function() {
     const m = document.getElementById('premia-miesiac').value;
     const container = document.getElementById('premia-wyniki-container');
     if (!m) return;
-    container.innerHTML = "Pobieranie i obliczanie danych premii...";
+    container.innerHTML = '<div class="empty-state" role="status">Pobieranie i obliczanie danych premii...</div>';
 
     const czyAdmin = currentUserData && currentUserData.rola === 'admin';
 

@@ -30,7 +30,7 @@ window.zaladujMarketing = async function() {
     const kontener = document.getElementById('marketing-lista-container');
     if (!kontener) return;
     document.getElementById('marketing-admin-panel')?.classList.toggle('hidden', !czyAdminMarketingu());
-    kontener.innerHTML = 'Ładowanie wpisów...';
+    kontener.innerHTML = szkieletListy();
 
     try {
         const snap = await getDocs(collection(db, MARKETING_KOLEKCJA));

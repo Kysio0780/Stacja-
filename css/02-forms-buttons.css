@@ -82,3 +82,14 @@
         }
 
         .btn-auto { width: auto; }
+
+        /* Stacja UI — widoczny focus tylko dla klawiatury */
+        button:focus-visible, .ui-btn:focus-visible, .tile:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
+        input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+        select:focus-visible, textarea:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 1px;
+        }

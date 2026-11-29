@@ -9,3 +9,31 @@
             .current-date-display { font-size: 0.85em; }
             .storage-usage { font-size: 0.75em; padding: 4px 7px; }
         }
+
+        /* Stacja UI — modal jako arkusz dolny na telefonie */
+        @media (max-width: 600px) {
+            .modal-overlay { align-items: flex-end; padding: 0; }
+            .modal-content {
+                max-width: 100%;
+                max-height: 92dvh;
+                border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+                padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+                animation: sheet-up .28s cubic-bezier(.22,1,.36,1);
+            }
+            .modal-content::before {
+                content: "";
+                display: block;
+                width: 38px; height: 4px;
+                border-radius: 99px;
+                background: var(--border-color);
+                margin: -8px auto 12px;
+            }
+            @keyframes sheet-up {
+                from { transform: translateY(40px); opacity: .6; }
+                to { transform: translateY(0); opacity: 1; }
+            }
+            .tile { min-height: 92px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .modal-content { animation: none; }
+        }

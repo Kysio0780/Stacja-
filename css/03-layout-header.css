@@ -28,7 +28,7 @@
         }
 
         .hidden { display: none !important; }
-        .error { color: var(--danger); font-size: 0.9em; font-weight: 500; margin-top: 6px; }
+        .error { color: var(--error-text); font-size: 0.9em; font-weight: 500; margin-top: 6px; }
         .text-muted { color: var(--text-muted); font-size: 0.88em; }
         .val-red { color: var(--danger); font-weight: 700; }
         .val-green { color: var(--success); font-weight: 700; }
@@ -178,3 +178,10 @@
             color: var(--primary);
             font-size: 0.95em;
         }
+
+        /* Stacja UI — oddech nagłówka i brak nachodzenia pływającego przycisku */
+        .app-header-bar { padding-inline: var(--space-2); gap: var(--space-2); }
+        @media (max-width: 480px) {
+            #header-storage-usage { display: none !important; }
+        }
+        body.modal-open .floating-info-btn { display: none; }

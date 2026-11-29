@@ -42,3 +42,46 @@
             margin-top: 8vh;
             padding: 28px 24px;
         }
+
+        /* Stacja UI — placeholdery ładowania i puste listy */
+        .skeleton-line, .skeleton-box {
+            background: linear-gradient(90deg, var(--group-bg) 25%, var(--card-bg) 37%, var(--group-bg) 63%);
+            background-size: 400% 100%;
+            animation: skeleton-shimmer 1.4s ease infinite;
+            border-radius: var(--radius-sm);
+        }
+        @keyframes skeleton-shimmer {
+            0% { background-position: 100% 0; }
+            100% { background-position: -100% 0; }
+        }
+        .skeleton-row {
+            display: flex; gap: 10px; align-items: center;
+            padding: 10px 0; border-bottom: 1px solid var(--border-color);
+        }
+        .skeleton-row:last-child { border-bottom: 0; }
+        .skeleton-avatar { width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; }
+        .skeleton-stack { flex: 1; display: grid; gap: 7px; }
+        .skeleton-line { height: 10px; }
+        .skeleton-line.w60 { width: 60%; }
+        .skeleton-line.w35 { width: 35%; }
+
+        .empty-state {
+            text-align: center; padding: 30px 18px;
+            border: 1px dashed var(--border-color);
+            border-radius: var(--radius-md);
+            background: var(--preview-bg);
+        }
+        .empty-state-icon {
+            width: 52px; height: 52px; border-radius: 50%;
+            margin: 0 auto 12px; display: grid; place-items: center;
+            background: var(--card-bg); color: var(--primary);
+            border: 1px solid var(--border-color);
+        }
+        .empty-state-icon .icon { width: 24px; height: 24px; }
+        .empty-state h5 { margin: 0 0 4px; font-size: 1em; }
+        .empty-state p { margin: 0 0 14px; color: var(--text-muted); font-size: .88em; }
+        .empty-state button { width: auto; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .skeleton-line, .skeleton-box { animation: none; }
+        }

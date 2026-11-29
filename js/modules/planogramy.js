@@ -16,7 +16,7 @@ async function pobierzListePolokDlaPlanogramu() {
 
 window.zaladujPlanogramyMenu = async function() {
     const container = document.getElementById('planogramy-lista-container');
-    container.innerHTML = "Pobieranie listy półek...";
+    container.innerHTML = '<div class="empty-state" role="status">Pobieranie listy półek...</div>';
     try {
         const [listaPolok, querySnapshot] = await Promise.all([
             pobierzListePolokDlaPlanogramu(),
@@ -52,7 +52,7 @@ window.zaladujPlanogramyMenu = async function() {
             </tr>`;
         });
         container.innerHTML = html + `</table></div>`;
-    } catch (e) { container.innerHTML = "Błąd ładowania."; }
+    } catch (e) { container.innerHTML = '<div class="empty-state">Błąd ładowania. <button class="btn-sm" onclick="window.zaladujPlanogramyMenu()">Spróbuj ponownie</button></div>'; }
 };
 
 window.dodajNowaPolkeDoListy = async function() {

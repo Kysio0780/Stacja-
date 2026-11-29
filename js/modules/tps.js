@@ -44,7 +44,7 @@ window.zapiszNowyTps = async function() {
 
 window.zaladujModulTps = async function() {
     const container = document.getElementById('tpsy-lista-container');
-    container.innerHTML = "Pobieranie listy towarów...";
+    container.innerHTML = '<div class="empty-state" role="status">Pobieranie listy towarów...</div>';
     try {
         const snap = await getDocs(collection(db, "tpsy"));
         listaTowarowTps = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -65,7 +65,7 @@ window.renderujListeTps = function() {
     const przefiltrowane = listaTowarowTps.filter(item => !(ukryjPrzeterminowane && item.tps && item.tps < dzisiajStr));
 
     if (przefiltrowane.length === 0) {
-        container.innerHTML = `<p class="text-muted" style="text-align:center; padding:20px;">Brak pozycji do wyświetlenia.</p>`;
+        container.innerHTML = '<div class="empty-state">Brak pozycji do wyświetlenia.</div>';
         return;
     }
 

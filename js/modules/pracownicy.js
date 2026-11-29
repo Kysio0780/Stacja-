@@ -93,7 +93,7 @@ window.checkEtatCustom = (prefix) => {
 /* ==================== ZARZĄDZANIE PRACOWNIKAMI ==================== */
 window.zaladujlistePracownikow = async function() {
     const container = document.getElementById('pracownicy-list-container');
-    container.innerHTML = "Pobieranie listy...";
+    container.innerHTML = '<div class="empty-state" role="status">Pobieranie listy...</div>';
     try {
         const snap = await getDocs(collection(db, "uzytkownicy"));
         if (snap.empty) {
@@ -124,7 +124,7 @@ window.zaladujlistePracownikow = async function() {
         });
         container.innerHTML = html + `</table></div>`;
         sprawdzPowiadomieniaPracownicyGlobal();
-    } catch (e) { container.innerHTML = "Błąd ładowania."; }
+    } catch (e) { container.innerHTML = '<div class="empty-state">Błąd ładowania. <button class="btn-sm" onclick="window.zaladujlistePracownikow()">Spróbuj ponownie</button></div>'; }
 };
 window.otworzEdycjePracownikaPoId = async function(id) {
     try {

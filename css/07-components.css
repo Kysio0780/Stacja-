@@ -107,3 +107,34 @@
                 animation-duration: 0.01ms !important;
             }
         }
+
+        /* Link "Przejdź do treści" — pojawia się dopiero po fokusie klawiaturą. */
+        .skip-link {
+            position: fixed;
+            top: 8px;
+            left: 8px;
+            z-index: 4000;
+            transform: translateY(-200%);
+            padding: 10px 14px;
+            background: var(--bg-color);
+            color: var(--text-color);
+            border: 2px solid var(--primary);
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+        }
+        .skip-link:focus { transform: translateY(0); }
+
+        /* Informacja o pracy offline (zapis w kolejce Firestore). */
+        .offline-banner {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 3500;
+            padding: 8px 12px;
+            text-align: center;
+            background: var(--warning-bg);
+            color: var(--warning-text);
+            border-bottom: 1px solid var(--warning);
+            font-size: 0.9em;
+        }

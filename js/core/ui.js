@@ -57,7 +57,36 @@ function obsluzCofanie() {
 }
 
 window.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && document.activeElement?.getAttribute('role') === 'button') {
+        e.preventDefault();
+        document.activeElement.click();
+    }
     if (e.key === 'Escape') obsluzCofanie();
+    if (e.key !== 'Tab') return;
+
+    // Focus trap: Tab nie może wyjść z otwartego okna modalnego.
+    const modal = Array.from(document.querySelectorAll('.modal-overlay, .modal-image-overlay'))
+        .find(el => !el.classList.contains('hidden') && el.getClientRects().length > 0);
+    if (!modal) return;
+    const focusable = Array.from(modal.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+        .filter(el => el.getClientRects().length > 0);
+    if (!focusable.length) {
+        e.preventDefault();
+        modal.focus();
+        return;
+    }
+    const pierwszy = focusable[0];
+    const ostatni = focusable[focusable.length - 1];
+    if (!modal.contains(document.activeElement)) {
+        e.preventDefault();
+        pierwszy.focus();
+    } else if (e.shiftKey && document.activeElement === pierwszy) {
+        e.preventDefault();
+        ostatni.focus();
+    } else if (!e.shiftKey && document.activeElement === ostatni) {
+        e.preventDefault();
+        pierwszy.focus();
+    }
 });
 
 window.addEventListener('contextmenu', (e) => {
@@ -78,6 +107,7 @@ window.addEventListener('contextmenu', (e) => {
 
     const obserwator = new MutationObserver(() => {
         const modal = aktywnyModal();
+        document.body.classList.toggle("modal-open", !!modal);
         if (modal) {
             if (modal.contains(document.activeElement)) return;
             const poprzedni = document.activeElement;
@@ -98,6 +128,56 @@ window.addEventListener('contextmenu', (e) => {
         document.querySelectorAll(SEL).forEach(el => {
             if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
         });
+        // Kafelki menu to divy z onclick — udostępniamy je klawiaturze i czytnikowi.
+        document.querySelectorAll('.tile[onclick]').forEach(el => {
+            if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
+            if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
+            if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', (el.innerText || '').trim());
+        });
         obserwator.observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
     });
+})();
+
+/* Stacja UI — przycisk X w każdym modalu, korzystający z istniejącej funkcji zamykającej. */
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+        const content = overlay.querySelector('.modal-content');
+        if (!content || content.querySelector('.modal-close')) return;
+        const closeBtn = Array.from(overlay.querySelectorAll('button[onclick]'))
+            .find(b => /zamknij/i.test(b.getAttribute('onclick') || ''));
+        if (!closeBtn) return;
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'modal-close';
+        x.setAttribute('aria-label', 'Zamknij okno');
+        x.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>';
+        x.addEventListener('click', () => closeBtn.click());
+        content.insertBefore(x, content.firstChild);
+    });
+});
+/* "Przejdź do treści" — fokus ląduje w pierwszym widocznym module, nie w nagłówku. */
+(function () {
+    const link = document.getElementById('skip-link');
+    if (!link) return;
+    link.addEventListener('click', (e) => {
+        e.preventDefault(); // Nie zmieniamy hasha — router chowałby moduły.
+        const cel = Array.from(document.querySelectorAll('#app-screen > div'))
+            .find(el => !el.classList.contains('hidden')
+                && !el.classList.contains('app-header-bar')
+                && el.getClientRects().length > 0);
+        if (!cel) return;
+        const celFokus = cel.querySelector('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]') || cel;
+        if (!celFokus.hasAttribute('tabindex')) celFokus.setAttribute('tabindex', '-1');
+        requestAnimationFrame(() => requestAnimationFrame(() => celFokus.focus()));
+    });
+})();
+
+/* Pasek informujący o pracy offline; Firestore sam wysyła odłożone zapisy po `online`. */
+(function () {
+    const baner = document.getElementById('offline-banner');
+    if (!baner) return;
+    const aktualizuj = (jestOffline) => baner.classList.toggle('hidden', !jestOffline);
+    window.addEventListener('online', () => aktualizuj(false));
+    window.addEventListener('offline', () => aktualizuj(true));
+    aktualizuj(!navigator.onLine);
 })();

@@ -5,11 +5,24 @@ if (!window.FB) throw new Error('Firebase nie załadowany (brak połączenia z i
 const {
     initializeApp, deleteApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
     onAuthStateChanged, updatePassword, EmailAuthProvider, reauthenticateWithCredential, deleteUser,
-    getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, addDoc,
+    getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+    doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, addDoc,
     query, where, limit, runTransaction
 } = window.FB;
 
 const firebaseConfig = window.FIREBASE_CONFIG;
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
+
+/* Trwały cache Firestore: zapisy wykonane bez sieci trafiają do kolejki na urządzeniu
+   i wysyłają się same po odzyskaniu połączenia. Gdy przeglądarka nie pozwoli
+   (np. tryb prywatny), zostaje zwykły cache w pamięci. */
+let db;
+try {
+    db = initializeFirestore(app, {
+        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+    });
+} catch (e) {
+    console.warn('Trwały cache Firestore niedostępny, używam pamięci:', e);
+    db = getFirestore(app);
+}
