@@ -32,9 +32,11 @@ const FIN_KOSZTY = [
 const FIN_KOLEKCJA_PROGNOZA = 'finanse_prognoza';
 const FIN_KOLEKCJA_ROZLICZENIE = 'finanse_rozliczenie';
 const FIN_KOLEKCJA_BUDZET = 'finanse_budzet';
+const FIN_KOLUMNY_BUDZETU = 'kolumny';
 
 let finanseTab = 'prognoza';
 let finansePrognozaCache = {};
+let finDataOstatniegoRaportu = null;
 
 /* ---------- pomocnicze ---------- */
 
@@ -55,17 +57,20 @@ function finDniWMiesiacu(rok, miesiac) {
     return new Date(rok, miesiac, 0).getDate();
 }
 
-// Dzień miesiąca użyty w prognozie: przeszłe = pełny miesiąc, bieżący = dziś, przyszłe = 0.
+// Dzień graniczny prognozy: data ostatniego raportu ze Sprzedaży (nie dzisiejsza data).
+// Przeszłe = pełny miesiąc, miesiąc raportu = dzień raportu, przyszłe = 0.
 function finDzienMiesiaca(rok, miesiac) {
-    const teraz = new Date();
     const dni = finDniWMiesiacu(rok, miesiac);
-    const rokTeraz = teraz.getFullYear();
-    if (rok < rokTeraz) return dni;
-    if (rok > rokTeraz) return 0;
-    const m = teraz.getMonth() + 1;
-    if (miesiac < m) return dni;
-    if (miesiac > m) return 0;
-    return Math.min(teraz.getDate(), dni);
+    const teraz = new Date();
+    const czesci = finDataOstatniegoRaportu ? String(finDataOstatniegoRaportu).split('-').map(Number) : [];
+    const br = czesci.length === 3 && czesci[0] > 2000 ? czesci[0] : teraz.getFullYear();
+    const bm = czesci.length === 3 && czesci[1] >= 1 && czesci[1] <= 12 ? czesci[1] : teraz.getMonth() + 1;
+    const bd = czesci.length === 3 && czesci[2] >= 1 ? czesci[2] : teraz.getDate();
+    if (rok < br) return dni;
+    if (rok > br) return 0;
+    if (miesiac < bm) return dni;
+    if (miesiac > bm) return 0;
+    return Math.min(bd, dni);
 }
 
 function finMiesiacStr(miesiac) {
@@ -183,7 +188,10 @@ function finWbudujKontrolkiOkresu(prefix, zmienHandler, reloadHandler) {
 /* ---------- dane prognozy ---------- */
 
 async function finPobierzDanePrognozy(rok, wymus = false) {
-    if (!wymus && finansePrognozaCache[rok]) return finansePrognozaCache[rok];
+    if (!wymus && finansePrognozaCache[rok]) {
+        finDataOstatniegoRaportu = finansePrognozaCache[rok].dataOstatniegoRaportu || null;
+        return finansePrognozaCache[rok];
+    }
 
     const [dokSnap, planySnap, sprzedazSnap] = await Promise.all([
         getDoc(doc(db, FIN_KOLEKCJA_PROGNOZA, String(rok))).catch(() => null),
@@ -197,7 +205,13 @@ async function finPobierzDanePrognozy(rok, wymus = false) {
     if (planySnap) planySnap.forEach(d => { plany[d.id] = d.data(); });
     if (sprzedazSnap) sprzedazSnap.forEach(d => { sprzedaz[d.id] = d.data(); });
 
-    const dane = { parametry: {}, kategorie: {} };
+    // Ostatni wprowadzony raport sprzedaży wyznacza dzień graniczny prognozy.
+    finDataOstatniegoRaportu = Object.keys(sprzedaz)
+        .filter(klucz => /^\d{4}-\d{2}-\d{2}$/.test(klucz))
+        .sort()
+        .pop() || null;
+
+    const dane = { parametry: {}, kategorie: {}, dataOstatniegoRaportu: finDataOstatniegoRaportu };
     const parametrNadpisany = nadpisania.parametry || {};
     dane.parametry.prowizjaPodstawowa = parametrNadpisany.prowizjaPodstawowa == null
         ? 0 : finLiczba(parametrNadpisany.prowizjaPodstawowa);
@@ -264,6 +278,9 @@ window.zaladujFinansePrognoza = async function() {
     try {
         const dane = await finPobierzDanePrognozy(rok, true);
         let html = '';
+        html += `<p class="text-muted" style="margin:0 0 8px 0;">${dane.dataOstatniegoRaportu
+            ? `Dzień graniczny prognozy: ${ucieczkaHtml(dane.dataOstatniegoRaportu)} — data ostatniego raportu ze Sprzedaży.`
+            : 'Brak raportów sprzedaży — prognoza liczona jest do dzisiaj.'}</p>`;
 
         html += `<details class="finanse-panel finanse-collapsible">
             <summary>⚙️ Parametry naliczania premii <span class="text-muted">(kliknij, aby rozwinąć)</span></summary>
@@ -298,7 +315,7 @@ window.zaladujFinansePrognoza = async function() {
                 <tr>
                     <th>M-c</th><th>Dni</th><th>Dzień</th>
                     <th>Plan</th><th>Wykonanie</th><th>Prognoza</th>
-                    <th>Premia mies.</th><th>Premia do dnia</th><th>Rok-1</th>
+                    <th>Premia mies.</th><th>Premia do dnia raportu</th><th>Rok-1</th>
                     <th>Plan/R-1</th><th>Wyk/R-1</th><th>Wyk/dzień</th><th>Cel/dzień</th>
                 </tr>`;
             const podsumowanie = { plan: 0, wykonanie: 0, rokPoprzedni: 0, premiaMiesiac: 0, premiaDoDnia: 0 };
@@ -347,7 +364,7 @@ window.zaladujFinansePrognoza = async function() {
 
         html += `<h4 style="margin:18px 0 4px 0;">📊 Podsumowanie premii — wszystkie kategorie (${okres.etykieta})</h4>
         <div class="table-responsive"><table class="month-table">
-            <tr><th>Miesiąc</th><th>Premia prognoza (pełny miesiąc)</th><th>Premia do dnia</th></tr>`;
+            <tr><th>Miesiąc</th><th>Premia prognoza (pełny miesiąc)</th><th>Premia do dnia raportu</th></tr>`;
         for (const m of okres.miesiace) {
             let premiaMiesiac = 0, premiaDoDnia = 0;
             for (const kat of FIN_KATEGORIE) {
@@ -420,6 +437,16 @@ async function finPobierzRozliczenie(rok, miesiac) {
     return snap && snap.exists() ? snap.data() : {};
 }
 
+// Pierwsza wartość podstawy/stawki pobrana z Pracowników jest od razu zapisywana
+// w rozliczeniu danego miesiąca. Późniejsza zmiana danych pracownika nie nadpisuje
+// więc wartości z poprzednich miesięcy.
+function finZapiszDomyslneRozliczenie(rok, miesiac, pracownikId, pole, wartosc) {
+    const id = `${rok}-${finMiesiacStr(miesiac)}`;
+    setDoc(doc(db, FIN_KOLEKCJA_ROZLICZENIE, id), {
+        pracownicy: { [pracownikId]: { [pole]: Math.max(0, wartosc) } }
+    }, { merge: true }).catch(() => {});
+}
+
 // Koszty pracodawcy od wynagrodzeń UoP (20,48% — mnożnik z arkusza Premie2026).
 const FIN_KOSZTY_PRACODAWCY = 1.2048;
 
@@ -480,7 +507,8 @@ window.zaladujFinanseRozliczenie = async function() {
         let html = `<div class="finanse-panel">
             <div class="finanse-panel-title">🧾 Rozliczenie wynagrodzeń — ${okres.etykieta} / ${rok}</div>
             <p class="text-muted" style="margin:0;">Prowizja podstawowa firmy z działalności:
-            <strong>${finKwota(prowizjaPodstawowa)} zł/mies.</strong> Podział premii (P1 i P2) wpisuje administrator.</p>
+            <strong>${finKwota(prowizjaPodstawowa)} zł/mies.</strong> Podział premii (P1 i P2) wpisuje administrator.
+            Podstawa i stawka są pobierane z Pracowników tylko przy pierwszym wyświetleniu miesiąca — późniejsze zmiany nie nadpisują wcześniejszych miesięcy.</p>
         </div>`;
 
         okres.miesiace.forEach((miesiac, idx) => {
@@ -503,6 +531,7 @@ window.zaladujFinanseRozliczenie = async function() {
                 const danePracownika = { ...(pracownicyDane[p.id] || {}) };
                 if (danePracownika.podstawa == null) {
                     danePracownika.podstawa = finLiczba(p.wynagrodzeniePodstawowe);
+                    finZapiszDomyslneRozliczenie(rok, miesiac, p.id, 'podstawa', danePracownika.podstawa);
                 }
                 const w = finWynagrodzeniePracownika(danePracownika, false);
                 sumaPodstawUop += w.podstawa;
@@ -527,6 +556,7 @@ window.zaladujFinanseRozliczenie = async function() {
                 const danePracownika = { ...(pracownicyDane[p.id] || {}) };
                 if (danePracownika.stawka == null) {
                     danePracownika.stawka = finLiczba(p.stawkaGodzinowa);
+                    finZapiszDomyslneRozliczenie(rok, miesiac, p.id, 'stawka', danePracownika.stawka);
                 }
                 if (danePracownika.godziny == null) {
                     danePracownika.godziny = finGodzinyZGrafiku(grafiki[idx], p);
@@ -587,6 +617,123 @@ async function finPobierzBudzet(rok) {
     return snaps.map(s => (s && s.exists() ? s.data() : {}));
 }
 
+// Kolumny budżetu są ustawieniem rocznym — zapisują się w tym samym zbiorze co miesiące,
+// pod dokumentem "${rok}-kolumny", żeby nie potrzebować nowej kolekcji.
+function finDomyslneKolumnyBudzetu() {
+    return {
+        przychody: [{ key: 'przychod', nazwa: 'Przychód (prowizja)' }],
+        koszty: FIN_KOSZTY.map(k => ({ key: k.key, nazwa: k.nazwa }))
+    };
+}
+
+async function finPobierzKolumnyBudzetu(rok) {
+    const domyslne = finDomyslneKolumnyBudzetu();
+    const snap = await getDoc(doc(db, FIN_KOLEKCJA_BUDZET, `${rok}-${FIN_KOLUMNY_BUDZETU}`)).catch(() => null);
+    if (!snap || !snap.exists()) return domyslne;
+    const dane = snap.data() || {};
+    const oczysc = (lista, domyslna) => {
+        if (!Array.isArray(lista)) return domyslna;
+        return lista.filter(k => k && typeof k.key === 'string' && /^[A-Za-z0-9_]+$/.test(k.key)
+            && typeof k.nazwa === 'string' && k.nazwa.trim())
+            .map(k => ({ key: k.key, nazwa: k.nazwa.slice(0, 40) }));
+    };
+    return {
+        przychody: oczysc(dane.przychody, domyslne.przychody),
+        koszty: oczysc(dane.koszty, domyslne.koszty)
+    };
+}
+
+async function finZapiszKolumnyBudzetu(rok, kolumny) {
+    await setDoc(doc(db, FIN_KOLEKCJA_BUDZET, `${rok}-${FIN_KOLUMNY_BUDZETU}`), {
+        przychody: kolumny.przychody,
+        koszty: kolumny.koszty
+    });
+}
+
+// Starsze dane trzymały przychód jako liczbę w polu `przychod`; nowe kolumny w mapie `przychody`.
+function finPrzychodZBudzetu(dane, klucz) {
+    if (dane.przychody && dane.przychody[klucz] != null) return finLiczba(dane.przychody[klucz]);
+    if (klucz === 'przychod' && dane.przychod != null) return finLiczba(dane.przychod);
+    return 0;
+}
+
+function finChipKolumny(k, rodzaj) {
+    const nazwa = ucieczkaHtml(k.nazwa);
+    const klucz = ucieczkaJs(k.key);
+    return `<span class="fin-kolumny-chip fin-chip-${rodzaj}">
+        <span>${nazwa}</span>
+        <button type="button" title="Przesuń w lewo" aria-label="Przesuń ${nazwa} w lewo"
+            onclick="window.finPrzesunKolumny('${klucz}',-1)">‹</button>
+        <button type="button" title="Przesuń w prawo" aria-label="Przesuń ${nazwa} w prawo"
+            onclick="window.finPrzesunKolumny('${klucz}',1)">›</button>
+        <button type="button" title="Usuń kolumnę" aria-label="Usuń kolumnę ${nazwa}"
+            onclick="window.finUsunKolumny('${klucz}')"><svg class="bi" aria-hidden="true"><use href="#bi-close"/></svg></button>
+    </span>`;
+}
+
+window.finDodajKolumny = async function(rodzaj) {
+    const input = document.getElementById(`fin-nowa-${rodzaj === 'przychody' ? 'przychod' : 'koszt'}`);
+    const nazwa = ((input && input.value) || '').trim().slice(0, 40);
+    if (!nazwa) { alert('Wpisz nazwę kolumny.'); return; }
+    const rok = finPobierzRok('finanse-bud-rok');
+    try {
+        const kolumny = await finPobierzKolumnyBudzetu(rok);
+        const klucz = (rodzaj === 'przychody' ? 'p_' : 'k_') + Date.now().toString(36);
+        kolumny[rodzaj].push({ key: klucz, nazwa });
+        await finZapiszKolumnyBudzetu(rok, kolumny);
+        await window.zaladujFinanseBudzet();
+    } catch (e) { alert('Błąd zapisu kolumn: ' + e.message); }
+};
+
+window.finUsunKolumny = async function(klucz) {
+    const rok = finPobierzRok('finanse-bud-rok');
+    const kolumny = await finPobierzKolumnyBudzetu(rok);
+    const kolumna = [...kolumny.przychody, ...kolumny.koszty].find(k => k.key === klucz);
+    if (!kolumna || !confirm(`Usunąć kolumnę „${kolumna.nazwa}”? Wpisane kwoty zostaną ukryte.`)) return;
+    kolumny.przychody = kolumny.przychody.filter(k => k.key !== klucz);
+    kolumny.koszty = kolumny.koszty.filter(k => k.key !== klucz);
+    try {
+        await finZapiszKolumnyBudzetu(rok, kolumny);
+        await window.zaladujFinanseBudzet();
+    } catch (e) { alert('Błąd usunięcia kolumny: ' + e.message); }
+};
+
+window.finPrzesunKolumny = async function(klucz, kierunek) {
+    const rok = finPobierzRok('finanse-bud-rok');
+    const kolumny = await finPobierzKolumnyBudzetu(rok);
+    ['przychody', 'koszty'].forEach(rodzaj => {
+        const i = kolumny[rodzaj].findIndex(k => k.key === klucz);
+        if (i < 0) return;
+        const j = i + kierunek;
+        if (j < 0 || j >= kolumny[rodzaj].length) return;
+        const tmp = kolumny[rodzaj][i];
+        kolumny[rodzaj][i] = kolumny[rodzaj][j];
+        kolumny[rodzaj][j] = tmp;
+    });
+    try {
+        await finZapiszKolumnyBudzetu(rok, kolumny);
+        await window.zaladujFinanseBudzet();
+    } catch (e) { alert('Błąd zmiany kolejności kolumn: ' + e.message); }
+};
+
+// Kliknięcie pola kosztu oznacza je jako poniesione — zielone tło zostaje w bazie.
+window.finOznaczOplacone = async function(miesiac, klucz, input) {
+    const td = input && input.closest('td');
+    if (!td) return;
+    const now = !td.classList.contains('fin-zaplacone');
+    td.classList.toggle('fin-zaplacone', now);
+    input.title = now ? 'Koszt poniesiony — kliknij, aby cofnąć' : 'Kliknij, aby oznaczyć jako poniesiony';
+    const rok = finPobierzRok('finanse-bud-rok');
+    try {
+        await setDoc(doc(db, FIN_KOLEKCJA_BUDZET, `${rok}-${finMiesiacStr(miesiac)}`), {
+            oplacone: { [klucz]: now }
+        }, { merge: true });
+    } catch (e) {
+        td.classList.toggle('fin-zaplacone', !now);
+        alert('Błąd zapisu oznaczenia kosztu: ' + e.message);
+    }
+};
+
 window.zaladujFinanseBudzet = async function() {
     const kontener = document.getElementById('finanse-budzet-container');
     if (!kontener) return;
@@ -594,48 +741,76 @@ window.zaladujFinanseBudzet = async function() {
     const okres = finPobierzOkres('finanse-bud');
     kontener.innerHTML = szkieletListy();
     try {
-        const dane = await finPobierzBudzet(rok);
-        const sumyKosztow = {};
-        FIN_KOSZTY.forEach(k => { sumyKosztow[k.key] = 0; });
+        const [dane, kolumny] = await Promise.all([
+            finPobierzBudzet(rok),
+            finPobierzKolumnyBudzetu(rok)
+        ]);
+        const przychody = kolumny.przychody;
+        const koszty = kolumny.koszty;
+        const sumyPrzychodow = {}, sumyKosztow = {};
+        przychody.forEach(k => { sumyPrzychodow[k.key] = 0; });
+        koszty.forEach(k => { sumyKosztow[k.key] = 0; });
         let przychodRocznie = 0, kosztyRocznie = 0, zostajeRocznie = 0;
 
         let html = `<div class="finanse-panel">
             <div class="finanse-panel-title">💰 Budżet ${rok} — ${okres.etykieta}</div>
-            <p class="text-muted" style="margin:0;">Przychód i koszty wpisuje administrator. „Zostaje" to przychód minus suma kosztów.</p>
+            <p class="text-muted" style="margin:0;">Przychód i koszty wpisuje administrator. „Zostaje" to przychód minus suma kosztów.
+            Kliknięcie pola kosztu oznacza je jako poniesione — pole dostaje zielone tło.</p>
+            <div class="fin-kolumny-edytor" role="group" aria-label="Dodawanie kolumn">
+                <input id="fin-nowa-przychod" type="text" maxlength="40" placeholder="Nowy przychód" aria-label="Nazwa nowego przychodu">
+                <button type="button" class="btn-info btn-sm" onclick="window.finDodajKolumny('przychody')">Dodaj przychód</button>
+                <input id="fin-nowa-koszt" type="text" maxlength="40" placeholder="Nowy koszt" aria-label="Nazwa nowego kosztu">
+                <button type="button" class="btn-info btn-sm" onclick="window.finDodajKolumny('koszty')">Dodaj koszt</button>
+            </div>
+            <div class="fin-kolumny-edytor" role="group" aria-label="Kolejność i usuwanie kolumn">
+                ${przychody.map(k => finChipKolumny(k, 'przychod')).join('')}
+                ${koszty.map(k => finChipKolumny(k, 'koszt')).join('')}
+            </div>
             <button onclick="window.finKopiujWynagrodzenia()" class="btn-info" style="margin-top:10px;"><svg class="bi" aria-hidden="true"><use href="#bi-refresh"/></svg>Pobierz wynagrodzenia z Rozliczenia</button>
         </div>`;
 
         html += `<div class="table-responsive"><table class="month-table">
-            <tr><th>M-c</th><th>Przychód (prowizja)</th>${FIN_KOSZTY.map(k => `<th>${k.nazwa}</th>`).join('')}
+            <tr><th>M-c</th>
+            ${przychody.map(k => `<th class="fin-kol-przychod">${ucieczkaHtml(k.nazwa)}</th>`).join('')}
+            ${koszty.map(k => `<th class="fin-kol-koszt">${ucieczkaHtml(k.nazwa)}</th>`).join('')}
             <th>Koszty razem</th><th>Zostaje</th><th>% kosztów</th></tr>`;
         for (const m of okres.miesiace) {
             const d = dane[m - 1] || {};
-            const koszty = d.koszty || {};
-            const przychod = finLiczba(d.przychod);
-            let kosztyMiesiac = 0;
-            FIN_KOSZTY.forEach(k => {
-                const wartosc = finLiczba(koszty[k.key]);
+            const wartosciKosztow = d.koszty || {};
+            const oplacone = d.oplacone || {};
+            let przychodMiesiac = 0, kosztyMiesiac = 0;
+            przychody.forEach(k => {
+                const wartosc = finPrzychodZBudzetu(d, k.key);
+                sumyPrzychodow[k.key] += wartosc;
+                przychodMiesiac += wartosc;
+            });
+            koszty.forEach(k => {
+                const wartosc = finLiczba(wartosciKosztow[k.key]);
                 sumyKosztow[k.key] += wartosc;
                 kosztyMiesiac += wartosc;
             });
-            const zostaje = przychod - kosztyMiesiac;
-            przychodRocznie += przychod;
+            const zostaje = przychodMiesiac - kosztyMiesiac;
+            przychodRocznie += przychodMiesiac;
             kosztyRocznie += kosztyMiesiac;
             zostajeRocznie += zostaje;
             html += `<tr>
                 <td><strong>${m}</strong></td>
-                <td><input type="text" inputmode="decimal" onfocus="this.select()" step="0.01" class="compact-input" value="${finWartoscPola(przychod)}"
-                    onchange="window.zapiszFinanseBudzet(${m},'przychod',this.value)"></td>
-                ${FIN_KOSZTY.map(k => `<td><input type="text" inputmode="decimal" onfocus="this.select()" step="0.01" class="compact-input" value="${finWartoscPola(koszty[k.key])}"
-                    onchange="window.zapiszFinanseBudzet(${m},'${k.key}',this.value)"></td>`).join('')}
+                ${przychody.map(k => `<td class="fin-kol-przychod"><input type="text" inputmode="decimal" onfocus="this.select()" step="0.01" class="compact-input" value="${finWartoscPola(finPrzychodZBudzetu(d, k.key))}"
+                    onchange="window.zapiszFinanseBudzet(${m},'${ucieczkaJs(k.key)}',this.value,'przychod')" aria-label="${ucieczkaHtml(k.nazwa)} — miesiąc ${m}"></td>`).join('')}
+                ${koszty.map(k => `<td class="fin-kol-koszt ${oplacone[k.key] ? 'fin-zaplacone' : ''}"><input type="text" inputmode="decimal" onfocus="this.select()" step="0.01" class="compact-input" value="${finWartoscPola(wartosciKosztow[k.key])}"
+                    onchange="window.zapiszFinanseBudzet(${m},'${ucieczkaJs(k.key)}',this.value,'koszt')"
+                    onclick="window.finOznaczOplacone(${m},'${ucieczkaJs(k.key)}',this)"
+                    title="${oplacone[k.key] ? 'Koszt poniesiony — kliknij, aby cofnąć' : 'Kliknij, aby oznaczyć jako poniesiony'}"
+                    aria-label="${ucieczkaHtml(k.nazwa)} — miesiąc ${m}; kliknij, aby oznaczyć jako poniesiony"></td>`).join('')}
                 <td>${finKwota(kosztyMiesiac)}</td>
                 <td class="${finKlasaWartosci(zostaje)}"><strong>${finKwota(zostaje)}</strong></td>
-                <td>${przychod > 0 ? finProcent(kosztyMiesiac / przychod * 100) : '—'}</td>
+                <td>${przychodMiesiac > 0 ? finProcent(kosztyMiesiac / przychodMiesiac * 100) : '—'}</td>
             </tr>`;
         }
         html += `<tr class="sum-row">
-            <td>${okres.etykieta}</td><td>${finKwota(przychodRocznie)}</td>
-            ${FIN_KOSZTY.map(k => `<td>${finKwota(sumyKosztow[k.key])}</td>`).join('')}
+            <td>${okres.etykieta}</td>
+            ${przychody.map(k => `<td class="fin-kol-przychod">${finKwota(sumyPrzychodow[k.key])}</td>`).join('')}
+            ${koszty.map(k => `<td class="fin-kol-koszt">${finKwota(sumyKosztow[k.key])}</td>`).join('')}
             <td>${finKwota(kosztyRocznie)}</td>
             <td class="${finKlasaWartosci(zostajeRocznie)}">${finKwota(zostajeRocznie)}</td>
             <td>${przychodRocznie > 0 ? finProcent(kosztyRocznie / przychodRocznie * 100) : '—'}</td>
@@ -644,7 +819,7 @@ window.zaladujFinanseBudzet = async function() {
         html += `<h4 style="margin:18px 0 4px 0;">📊 Struktura kosztów — analiza procentowa</h4>
         <div class="table-responsive"><table class="month-table">
             <tr><th>Kategoria kosztów</th><th>Suma roczna</th><th>% przychodu</th></tr>
-            ${FIN_KOSZTY.map(k => `<tr><td style="text-align:left;">${k.nazwa}</td>
+            ${koszty.map(k => `<tr><td style="text-align:left;" class="fin-kol-koszt">${ucieczkaHtml(k.nazwa)}</td>
                 <td>${finKwota(sumyKosztow[k.key])}</td>
                 <td>${przychodRocznie > 0 ? finProcent(sumyKosztow[k.key] / przychodRocznie * 100) : '—'}</td></tr>`).join('')}
             <tr class="sum-row"><td>Zostaje</td><td>${finKwota(zostajeRocznie)}</td>
@@ -657,10 +832,10 @@ window.zaladujFinanseBudzet = async function() {
     }
 };
 
-window.zapiszFinanseBudzet = async function(miesiac, pole, wartosc) {
+window.zapiszFinanseBudzet = async function(miesiac, pole, wartosc, rodzaj) {
     const rok = finPobierzRok('finanse-bud-rok');
     const liczba = Math.max(0, finLiczba(wartosc));
-    const dane = pole === 'przychod' ? { przychod: liczba } : { koszty: { [pole]: liczba } };
+    const dane = rodzaj === 'przychod' ? { przychody: { [pole]: liczba } } : { koszty: { [pole]: liczba } };
     try {
         await setDoc(doc(db, FIN_KOLEKCJA_BUDZET, `${rok}-${finMiesiacStr(miesiac)}`), dane, { merge: true });
         await window.zaladujFinanseBudzet();
