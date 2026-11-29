@@ -775,6 +775,10 @@ window.zaladujFinanseBudzet = async function() {
             <div class="finanse-panel-title">💰 Budżet ${rok} — ${okres.etykieta}</div>
             <p class="text-muted" style="margin:0;">Przychód i koszty wpisuje administrator. „Zostaje" to przychód minus suma kosztów.
             Kliknięcie pola kosztu oznacza je jako poniesione — pole dostaje zielone tło.</p>
+        </div>`;
+
+        html += `<details class="finanse-panel finanse-collapsible">
+            <summary>⚙️ Ustawienia kolumn <span class="text-muted">(kliknij, aby rozwinąć)</span></summary>
             <div class="fin-kolumny-edytor" role="group" aria-label="Dodawanie kolumn">
                 <button type="button" class="btn-info btn-sm" onclick="window.otworzModalFinKolumny()"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj kolumnę</button>
             </div>
@@ -782,11 +786,9 @@ window.zaladujFinanseBudzet = async function() {
                 ${przychody.map(k => finChipKolumny(k, 'przychod')).join('')}
                 ${koszty.map(k => finChipKolumny(k, 'koszt')).join('')}
             </div>
-        </div>`;
+        </details>`;
 
-        html += `<details class="finanse-panel finanse-collapsible">
-            <summary>📋 Tabela budżetu <span class="text-muted">(kliknij, aby rozwinąć)</span></summary>
-        <div class="table-responsive"><table class="month-table">
+        html += `<div class="table-responsive"><table class="month-table">
             <tr><th>M-c</th>
             ${przychody.map(k => `<th class="fin-kol-przychod">${ucieczkaHtml(k.nazwa)}</th>`).join('')}
             ${koszty.map(k => `<th class="fin-kol-koszt">${ucieczkaHtml(k.nazwa)}</th>`).join('')}
@@ -841,8 +843,7 @@ window.zaladujFinanseBudzet = async function() {
                 <td>${przychodRocznie > 0 ? finProcent(sumyKosztow[k.key] / przychodRocznie * 100) : '—'}</td></tr>`).join('')}
             <tr class="sum-row"><td>Zostaje</td><td>${finKwota(zostajeRocznie)}</td>
                 <td>${przychodRocznie > 0 ? finProcent(zostajeRocznie / przychodRocznie * 100) : '—'}</td></tr>
-        </table></div>
-        </details>`;
+        </table></div>`;
 
         kontener.innerHTML = html;
     } catch (e) {
