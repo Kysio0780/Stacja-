@@ -92,7 +92,7 @@ Bez odpowiednich reguł zapytania listujące (`getDocs`) zostaną odrzucone — 
 
 ## Aplikacja Android (APK)
 
-Nazwa aplikacji na pulpicie (launcher) to **SPapp** (`capacitor.config.json` i `strings.xml` w workflow).
+Nazwa aplikacji na pulpicie (launcher) to **SP-App** (`capacitor.config.json` i `strings.xml` w workflow).
 Obecna ikona to czerwone koło z białym konturem stacji paliw (`assets/icon.svg` → `icon.png`).
 
 Projekt jest opakowany w **Capacitor** - dzięki temu działa jako osobna aplikacja z własną ikoną

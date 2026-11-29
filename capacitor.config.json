@@ -1,6 +1,6 @@
 {
   "appId": "pl.sklepapp.stacja",
-  "appName": "SPapp",
+  "appName": "SP-App",
   "webDir": "www",
   "server": {
     "androidScheme": "https",
