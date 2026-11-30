@@ -153,11 +153,20 @@ function utworzKontekstLive(projectId, accessToken) {
         if (!r.ok) throw new Error('Firestore HTTP ' + r.status + ': ' + await r.text());
     }
 
+    // DocumentMask jest wiadomością — w query stringu trzeba użyć powtarzalnego
+    // updateMask.fieldPaths. '?updateMask=a,b' daje HTTP 400 (Cannot bind query parameter).
+    function urlZMaska(kolekcja, id, maska, updateTime) {
+        let url = baza + kolekcja + '/' + encodeURIComponent(id);
+        if (maska.length) url += '?' + maska.map(k => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&');
+        if (updateTime) url += (maska.length ? '&' : '?') + 'currentDocument.updateTime=' + encodeURIComponent(updateTime);
+        return url;
+    }
+
     async function aktualizuj(kolekcja, id, dane) {
         const pola = {};
         const maska = Object.keys(dane);
         maska.forEach(k => { pola[k] = { stringValue: String(dane[k]) }; });
-        const r = await fetch(baza + kolekcja + '/' + encodeURIComponent(id) + '?updateMask=' + maska.join(','), {
+        const r = await fetch(urlZMaska(kolekcja, id, maska), {
             method: 'PATCH',
             headers: Object.assign({ 'Content-Type': 'application/json' }, naglowek),
             body: JSON.stringify({ fields: pola })
@@ -170,8 +179,7 @@ function utworzKontekstLive(projectId, accessToken) {
         const pola = {};
         const maska = Object.keys(dane);
         maska.forEach(k => { pola[k] = { stringValue: String(dane[k]) }; });
-        let url = baza + kolekcja + '/' + encodeURIComponent(id) + '?updateMask=' + maska.join(',');
-        if (updateTime) url += '&currentDocument.updateTime=' + encodeURIComponent(updateTime);
+        const url = urlZMaska(kolekcja, id, maska, updateTime);
         const r = await fetch(url, {
             method: 'PATCH',
             headers: Object.assign({ 'Content-Type': 'application/json' }, naglowek),

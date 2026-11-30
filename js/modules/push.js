@@ -40,7 +40,9 @@ async function zapiszTokenWBazie(token, uid) {
             data: new Date().toISOString()
         }, { merge: true });
     } catch (e) {
-        // Brak uprawnień lub offline — token zostaje w localStorage do kolejnej próby.
+        // Bez logu ta ścieżka wygląda jak sukces — stąd warning w DevTools.
+        console.warn('[push] Nie zapisano tokenu FCM w Firestore: ' + (e && e.message ? e.message : e));
+        // Token zostaje w localStorage do kolejnej próby.
     }
 }
 
@@ -64,13 +66,33 @@ async function zarejestrujNatywnyPush(uid) {
         }
         if (typeof p.checkPermissions === 'function') {
             const stan = await p.checkPermissions();
-            if (stan && stan.receive === 'prompt' && typeof p.requestPermissions === 'function') {
+            if ((!stan || stan.receive !== 'granted') && typeof p.requestPermissions === 'function') {
                 await p.requestPermissions();
             }
         } else if (typeof p.requestPermissions === 'function') {
             await p.requestPermissions();
         }
         if (typeof p.register === 'function') await p.register();
+
+        // Nie oznaczaj rejestracji jako gotowej bez tokenu — inaczej nie będzie
+        // ponownej próby po zmianie uprawnień lub reloadzie.
+        let token = pobierzZLocalStorage(PUSH_ZAPISANY_TOKEN);
+        if (!token && typeof p.getToken === 'function') {
+            try {
+                const wynik = await p.getToken();
+                token = wynik && (wynik.token || wynik);
+            } catch (e) {
+                console.warn('[push] getToken nie zwrócił tokenu: ' + (e && e.message ? e.message : e));
+            }
+        }
+        if (!token) {
+            natywnyPushZarejestrowany = false;
+            console.warn('[push] Brak tokenu FCM — ponowię rejestrację przy kolejnej okazji.');
+            return;
+        }
+        zapiszWLocalStorage(PUSH_ZAPISANY_TOKEN, String(token));
+        zapiszWLocalStorage(PUSH_ZAPISANY_UID, String(uid));
+        await zapiszTokenWBazie(String(token), uid);
         natywnyPushZarejestrowany = true;
     } catch (e) {
         natywnyPushZarejestrowany = false;
