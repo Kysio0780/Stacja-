@@ -6,6 +6,20 @@ const PUSH_KOLEKCJA = 'pushTokens';
 const PUSH_ZAPISANY_TOKEN = 'spapp_push_token';
 const PUSH_ZAPISANY_UID = 'spapp_push_uid';
 let natywnyPushZarejestrowany = false;
+let uidBiezacy = '';
+
+// uid sesji czytany w momencie zapisu — nigdy z domknięcia starszego nasłuchiwacza.
+function pobierzUidSesji() {
+    const zAuth = auth && auth.currentUser ? auth.currentUser.uid : '';
+    return String(zAuth || uidBiezacy || '');
+}
+
+function wyczyscLokalnyToken() {
+    try {
+        localStorage.removeItem(PUSH_ZAPISANY_TOKEN);
+        localStorage.removeItem(PUSH_ZAPISANY_UID);
+    } catch (e) { /* ignore */ }
+}
 
 function pushDostepny() {
     return typeof Notification !== 'undefined'
@@ -33,6 +47,11 @@ function natywnyPush() {
 
 async function zapiszTokenWBazie(token, uid) {
     if (!token || !uid) return;
+    const uidSesji = pobierzUidSesji();
+    if (uidSesji && String(uid) !== uidSesji) {
+        console.warn('[push] Pomijam zapis tokenu pod obcym uid: ' + String(uid) + ' (sesja: ' + uidSesji + ').');
+        return;
+    }
     try {
         await setDoc(doc(db, PUSH_KOLEKCJA, String(token)), {
             token: String(token),
@@ -58,9 +77,12 @@ async function zarejestrujNatywnyPush(uid) {
             p.addListener('registration', async (zdarzenie) => {
                 const token = zdarzenie && zdarzenie.token;
                 if (!token) return;
+                // Nasłuchiwacz może pochodzić z poprzedniej sesji — uid bierzemy z auth.
+                const uidSesji = pobierzUidSesji();
+                if (!uidSesji) return;
                 zapiszWLocalStorage(PUSH_ZAPISANY_TOKEN, token);
-                zapiszWLocalStorage(PUSH_ZAPISANY_UID, String(uid));
-                await zapiszTokenWBazie(token, uid);
+                zapiszWLocalStorage(PUSH_ZAPISANY_UID, uidSesji);
+                await zapiszTokenWBazie(token, uidSesji);
             });
             p.addListener('registrationError', () => {});
         }
@@ -90,9 +112,11 @@ async function zarejestrujNatywnyPush(uid) {
             console.warn('[push] Brak tokenu FCM — ponowię rejestrację przy kolejnej okazji.');
             return;
         }
+        const uidSesji = pobierzUidSesji();
+        if (!uidSesji) return;
         zapiszWLocalStorage(PUSH_ZAPISANY_TOKEN, String(token));
-        zapiszWLocalStorage(PUSH_ZAPISANY_UID, String(uid));
-        await zapiszTokenWBazie(String(token), uid);
+        zapiszWLocalStorage(PUSH_ZAPISANY_UID, uidSesji);
+        await zapiszTokenWBazie(String(token), uidSesji);
         natywnyPushZarejestrowany = true;
     } catch (e) {
         natywnyPushZarejestrowany = false;
@@ -171,6 +195,7 @@ window.wyczyscTokenPush = async function () {
 };
 
 onAuthStateChanged(auth, async (user) => {
+    uidBiezacy = user ? String(user.uid || '') : '';
     if (!user) {
         await usunTokenPush();
         natywnyPushZarejestrowany = false;
@@ -180,9 +205,12 @@ onAuthStateChanged(auth, async (user) => {
         }
         return;
     }
+    const uid = pobierzUidSesji();
+    const zapisanyUid = pobierzZLocalStorage(PUSH_ZAPISANY_UID);
+    // Token z poprzedniego konta nie może zostać przepisany na bieżącego użytkownika.
+    if (zapisanyUid && zapisanyUid !== uid) wyczyscLokalnyToken();
     const p = natywnyPush();
     if (p) {
-        const uid = String(user.uid || '');
         await zarejestrujNatywnyPush(uid);
         const zapisany = pobierzZLocalStorage(PUSH_ZAPISANY_TOKEN);
         if (zapisany) await zapiszTokenWBazie(zapisany, uid);
@@ -197,8 +225,6 @@ onAuthStateChanged(auth, async (user) => {
         await usunTokenPush();
         return;
     }
-    const uid = String(user.uid || '');
-    const zapisanyUid = pobierzZLocalStorage(PUSH_ZAPISANY_UID);
     const zapisanyToken = pobierzZLocalStorage(PUSH_ZAPISANY_TOKEN);
     if (zapisanyUid === uid && zapisanyToken) return;
     await zapiszTokenPush(uid);
