@@ -277,19 +277,6 @@
                     <span>Finanse</span>
                 </div>
             </div>
-
-            <!-- PANEL ADMINA — test powiadomien (widoczne tylko dla admina) -->
-            <div id="admin-push-testy" class="field-group hidden" style="margin-top:18px; border-style:dashed; border-color:var(--info);">
-                <strong>🔔 Test powiadomień (admin)</strong>
-                <p class="text-muted" style="margin:6px 0 10px 0; font-size:0.85em;">
-                    Test trafia do kolejki — wysyłka przy najbliższym przebiegu Send FCM push (harmonogram lub uruchomienie ręczne).
-                </p>
-                <label for="push-test-tresc">Treść testu:</label>
-                <input type="text" id="push-test-tresc" maxlength="120" value="Test powiadomien SPapp" style="margin-bottom:8px;">
-                <button onclick="window.zapiszTestPowiadomienia()" class="btn-info"><svg class="bi" aria-hidden="true"><use href="#bi-send"/></svg>Wyślij powiadomienie testowe</button>
-                <div id="push-test-status" class="text-muted" style="margin-top:8px; font-size:0.85em;"></div>
-                <div id="push-testy-historia" style="margin-top:12px;"><p class="text-muted">Brak testów.</p></div>
-            </div>
         </div>
 
         <!-- MODUŁ TPSy -->
@@ -1657,14 +1644,14 @@
     <script type="module">
         import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword, EmailAuthProvider, reauthenticateWithCredential, deleteUser } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-        import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, addDoc, query, where, limit, runTransaction, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, addDoc, query, where, limit, runTransaction, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { getMessaging, getToken, deleteToken } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging.js";
         window.FB = {
             initializeApp, deleteApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
             onAuthStateChanged, updatePassword, EmailAuthProvider, reauthenticateWithCredential, deleteUser,
             getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
             doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, addDoc,
-            query, where, limit, runTransaction, onSnapshot, serverTimestamp,
+            query, where, limit, runTransaction, onSnapshot,
             getMessaging, getToken, deleteToken
         };
     </script>
@@ -1700,7 +1687,6 @@
     <script defer src="js/modules/raporty.js?v=20261125"></script>
     <script defer src="js/modules/sprzedaz.js?v=20261129b"></script>
     <script defer src="js/modules/push.js?v=20261130c"></script>
-    <script defer src="js/modules/push-testy.js?v=20261130"></script>
     <script defer src="js/modules/auth.js?v=20261130a"></script>
 
     <!-- Offline: service worker cache'uje powłokę aplikacji. Pomijany przy otwarciu z pliku. -->

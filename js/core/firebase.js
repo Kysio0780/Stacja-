@@ -7,7 +7,7 @@ const {
     onAuthStateChanged, updatePassword, EmailAuthProvider, reauthenticateWithCredential, deleteUser,
     getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
     doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, addDoc,
-    query, where, limit, runTransaction, onSnapshot, serverTimestamp,
+    query, where, limit, runTransaction, onSnapshot,
     getMessaging, getToken, deleteToken
 } = window.FB;
 

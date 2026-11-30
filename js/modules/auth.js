@@ -203,8 +203,6 @@ onAuthStateChanged(auth, async (user) => {
             if (typeof window.wczytajPreferencjeUzytkownika === 'function') await window.wczytajPreferencjeUzytkownika();
             const czyAdmin = currentUserData.rola === 'admin';
             document.getElementById('admin-daily-section').classList.toggle('hidden', !czyAdmin);
-            document.getElementById('admin-push-testy')?.classList.toggle('hidden', !czyAdmin);
-            if (czyAdmin && typeof window.zaladujHistorieTestowPush === 'function') window.zaladujHistorieTestowPush();
             document.getElementById('tile-pracownicy').style.display = czyAdmin ? 'flex' : 'none';
             // Statystyki są dostępne dla wszystkich zalogowanych użytkowników.
             document.getElementById('tile-statystyki').style.display = 'flex';
@@ -229,7 +227,6 @@ onAuthStateChanged(auth, async (user) => {
         } else {
             if (typeof window.zatrzymajNasluchPowiadomienWiadomosci === 'function') window.zatrzymajNasluchPowiadomienWiadomosci();
             currentUserData = null;
-            document.getElementById('admin-push-testy')?.classList.add('hidden');
             document.getElementById('error-msg').innerText = "To konto nie ma przypisanego profilu pracownika. Skontaktuj się z administratorem.";
             try { await signOut(auth); } catch (e) { console.error(e); }
             biometriaOdblokowana = false;
@@ -244,7 +241,6 @@ onAuthStateChanged(auth, async (user) => {
         currentUserData = null;
         biometriaOdblokowana = false;
         ukryjBlokadeBiometryczna();
-        document.getElementById('admin-push-testy')?.classList.add('hidden');
         document.getElementById('login-screen').classList.remove('hidden');
         document.getElementById('app-screen').classList.add('hidden');
         const wskaznikRozmiaru = document.getElementById('header-storage-usage');
