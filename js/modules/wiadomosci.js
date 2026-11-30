@@ -22,6 +22,9 @@ async function sprawdzPowiadomieniaWiadomosci(pracownikId, mojeImie = "") {
 
 // --- Lokalne powiadomienia w otwartej karcie (Etap 1; bez FCM i bez serwera) ---
 const CZAS_GRUPOWANIA_POWIADOMIEN = 1200;
+const COLEKCJA_OBECNOSCI = 'pushObecnosc';
+const COLEKCJA_WYSYLEK = 'pushWysylki';
+let timerObecnosci = null;
 let nasluchPowiadomienOff = null;
 let nasluchPowiadomienOffImie = null;
 let nasluchPowiadomienUid = null;
@@ -42,12 +45,41 @@ function ustawBadgeWiadomosci(liczba) {
     badge.classList.toggle('hidden', !(liczba > 0));
 }
 
+// Backend sprawdza tę flagę i nie wysyła FCM, gdy lokalny nasłuch jest aktywny.
+async function ustawObecnosc(aktywny) {
+    const uid = idUzytkownikaPowiadomien();
+    if (!uid || typeof setDoc !== 'function') return;
+    try {
+        await setDoc(doc(db, COLEKCJA_OBECNOSCI, uid), {
+            userId: uid,
+            aktywny: !!aktywny,
+            updatedAt: Date.now()
+        }, { merge: true });
+    } catch (e) {
+        // Brak uprawnień albo offline — backend wyśle FCM zamiast lokalnego.
+    }
+}
+
+// Jeśli powiadomienie pokazał onSnapshot, FCM nie może pokazać go ponownie
+// po powrocie aplikacji w tło — zapisujemy więc ten sam znacznik co backend.
+async function zapiszLokalnaWysylke(ids, uid) {
+    if (!uid || typeof setDoc !== 'function') return;
+    try {
+        await Promise.all(ids.map(id => setDoc(doc(db, COLEKCJA_WYSYLEK, `${id}_${uid}`), {
+            messageId: String(id),
+            userId: uid,
+            token: '',
+            data: new Date().toISOString()
+        }, { merge: true })));
+    } catch (e) { /* znacznik zapisze backend albo kolejna próba */ }
+}
+
 async function pokazLokalnePowiadomienie(tytul, tresc, tag) {
-    if (document.visibilityState !== 'visible') return;
-    if (typeof Notification === 'undefined') return;
+    if (document.visibilityState !== 'visible') return false;
+    if (typeof Notification === 'undefined') return false;
     try {
         if (Notification.permission === 'default') await Notification.requestPermission();
-        if (Notification.permission !== 'granted') return;
+        if (Notification.permission !== 'granted') return false;
         const opcje = {
             body: String(tresc || '').slice(0, 140),
             tag: tag || 'wiadomosci',
@@ -61,8 +93,10 @@ async function pokazLokalnePowiadomienie(tytul, tresc, tag) {
             const pow = new Notification(tytul, opcje);
             if (typeof pow.close === 'function') setTimeout(() => pow.close(), 8000);
         }
+        return true;
     } catch (e) {
         // WebView bez API powiadomień — etap 1 działa tylko lokalnie.
+        return false;
     }
 }
 
@@ -86,9 +120,11 @@ function dodajDoBuforaPowiadomien(w, uid, mojeImie) {
         const wpisy = Array.from(buforPowiadomien.values());
         buforPowiadomien.clear();
         wpisy.forEach(async (p) => {
+            const ids = Array.from(p.ids);
             const podglad = String(p.ostatnia?.tresc || '').slice(0, 90);
             const tresc = p.liczba > 1 ? `${p.liczba} nowe wiadomości — ${podglad}` : podglad;
-            await pokazLokalnePowiadomienie(p.tytul, tresc, Array.from(p.ids).join(','));
+            const pokazane = await pokazLokalnePowiadomienie(p.tytul, tresc, ids.join(','));
+            if (pokazane) await zapiszLokalnaWysylke(ids, idUzytkownikaPowiadomien());
         });
     }, CZAS_GRUPOWANIA_POWIADOMIEN);
 }
@@ -103,6 +139,11 @@ window.uruchomNasluchPowiadomienWiadomosci = function () {
         ostatniUidPowiadomien = uid;
     }
     nasluchPowiadomienUid = uid;
+    ustawObecnosc(document.visibilityState === 'visible');
+    if (timerObecnosci) clearInterval(timerObecnosci);
+    timerObecnosci = setInterval(() => {
+        if (document.visibilityState === 'visible') ustawObecnosc(true);
+    }, 60000);
 
     const mojeImie = currentUserData ? (currentUserData.imie || '') : '';
     const poId = new Map();
@@ -152,9 +193,15 @@ window.zatrzymajNasluchPowiadomienWiadomosci = function () {
     nasluchPowiadomienOffImie = null;
     nasluchPowiadomienUid = null;
     pierwszySnapshotPowiadomien = true;
+    if (timerObecnosci) { clearInterval(timerObecnosci); timerObecnosci = null; }
+    ustawObecnosc(false);
     if (timerPowiadomien) { clearTimeout(timerPowiadomien); timerPowiadomien = null; }
     buforPowiadomien.clear();
 };
+
+document.addEventListener('visibilitychange', () => {
+    if (nasluchPowiadomienOff) ustawObecnosc(document.visibilityState === 'visible');
+});
 
 window.przelaczTabWiadomosci = function(tab) {
     aktualnyTabWiadomosci = tab;

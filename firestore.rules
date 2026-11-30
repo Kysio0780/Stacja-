@@ -62,9 +62,24 @@ service cloud.firestore {
       allow read: if false;
     }
 
-    // Ewidencja wysyłek — wyłącznie backend (service account omija reguły).
+    // Flaga pierwszego planu: użytkownik zapisuje tylko swoją obecność.
+    // Backend czyta ją kontem serwisowym, które omija reguły.
+    match /pushObecnosc/{userId} {
+      allow write: if zalogowany()
+                   && request.auth.uid == userId
+                   && request.resource.data.userId == request.auth.uid
+                   && request.resource.data.aktywny is bool
+                   && request.resource.data.updatedAt is int;
+      allow read: if false;
+    }
+
+    // Ewidencja wysyłek: użytkownik dopisuje znacznik lokalnego powiadomienia,
+    // backend dopisuje znacznik wysyłki FCM (konto serwisowe omija reguły).
     match /pushWysylki/{wysylkaId} {
-      allow read, write: if false;
+      allow create: if zalogowany()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.messageId is string;
+      allow read, update, delete: if false;
     }
   }
 }

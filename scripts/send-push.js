@@ -12,6 +12,8 @@ const crypto = require('crypto');
 
 const WYSYLKA_DLA = 'pushWysylki';
 const TOKENY = 'pushTokens';
+const OBECNOSC = 'pushObecnosc';
+const MAX_OBECNOSCI_MS = 120000;
 const WIADOMOSCI = 'wiadomosci';
 const SCOPE = 'https://www.googleapis.com/auth/cloud-platform';
 const BLEDNE_TOKENY = new Set([
@@ -177,7 +179,8 @@ function utworzKontekstSuchy() {
             { id: 'token-przyklad', token: 'token-przyklad', userId: 'u1', data: teraz },
             { id: 'token-wygasly', token: 'token-wygasly', userId: 'u1', data: teraz }
         ],
-        pushWysylki: []
+        pushWysylki: [],
+        pushObecnosc: []
     };
     const logi = [];
     return {
@@ -222,6 +225,15 @@ async function wykonaj(ctx, opcje = {}) {
             }
             if (!uid) continue;
             stat.wiadomosci++;
+
+            // Aplikacja na pierwszym planie pokazuje powiadomienie przez onSnapshot.
+            const obecnosc = await ctx.jeden(OBECNOSC, String(uid));
+            if (obecnosc && obecnosc.aktywny === true
+                && Number(obecnosc.updatedAt || 0) > Date.now() - MAX_OBECNOSCI_MS) {
+                stat.pominięte++;
+                ctx.log('Pominięto ' + String(w.id) + '/' + String(uid) + ': aplikacja na pierwszym planie');
+                continue;
+            }
 
             const kluczWysylki = String(w.id) + '_' + String(uid);
             if (await ctx.jeden(WYSYLKA_DLA, kluczWysylki)) {
