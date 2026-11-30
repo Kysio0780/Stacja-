@@ -204,6 +204,11 @@
                     </label>
                     <p class="text-muted" style="font-size:0.78em; margin:4px 0 0 0;">Dostępne w APK, gdy telefon ma skonfigurowany odcisk palca lub twarz.</p>
 
+                    <div id="admin-test-powiadomienie" class="hidden" style="margin-top:10px;">
+                        <button onclick="window.wyslijLokalnePowiadomienieTestowe()" class="btn-info" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-send"/></svg>Wyślij powiadomienie testowe (lokalnie)</button>
+                        <div id="admin-test-powiadomienie-status" class="text-muted" style="font-size:0.78em; margin-top:4px;"></div>
+                    </div>
+
                     <hr style="margin: 12px 0; border: 0; border-top: 1px solid var(--border-color);">
                     <button onclick="window.otworzModalZmianyHasla(); window.zamknijDropdownMenu();" class="btn-info" style="margin: 0 0 8px 0;"><svg class="bi" aria-hidden="true"><use href="#bi-key"/></svg>Zmień hasło</button>
                     <button onclick="window.wyloguj(); window.zamknijDropdownMenu();" class="btn-danger" style="margin: 0;"><svg class="bi" aria-hidden="true"><use href="#bi-logout"/></svg>Wyloguj się</button>
@@ -1667,7 +1672,7 @@
     <script defer src="js/core/storage-stats.js"></script>
     <script defer src="js/core/ui.js?v=20261130b"></script>
     <script defer src="js/core/zoom.js"></script>
-    <script defer src="js/core/settings.js?v=20261129a"></script>
+    <script defer src="js/core/settings.js?v=20261130a"></script>
     <script defer src="js/core/router.js?v=20261129d"></script>
     <script defer src="js/modules/grafik.js?v=20261129d"></script>
     <script defer src="js/modules/grafik-druk.js?v=20261129a"></script>

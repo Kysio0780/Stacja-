@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <!-- Wierna kopia ikony z załączonego zdjęcia: dystrybutor paliwa z sygnałem na górze -->
+  <!-- Bez zmian w wyglądzie – tylko konwersja z PNG na SVG -->
+  <defs>
+    <mask id="iconMask">
+      <rect width="192" height="192" fill="#000"/>
+      <!-- Sygnał na górze: pionowy prostokąt z zaokrągleniami -->
+      <rect x="76" y="0" width="20" height="34" rx="10" fill="#fff"/>
+      <!-- Sygnał: mały kółko poniżej -->
+      <circle cx="86" cy="42" r="10" fill="#fff"/>
+      <!-- Korpus dystrybutora -->
+      <rect x="44" y="54" width="84" height="96" rx="14" fill="#fff"/>
+      <!-- Szeroka podstawa na dole -->
+      <rect x="28" y="152" width="116" height="24" rx="8" fill="#fff"/>
+      <!-- Uchwyt węża po prawej stronie -->
+      <rect x="136" y="42" width="24" height="22" rx="6" fill="#fff"/>
+      <!-- Rura łącząca korpus z uchwytem -->
+      <path d="M116 78 Q124 78 136 78 L136 60 Q136 54 130 54 L116 60 Z" fill="#fff"/>
+      <!-- Wycięcia: ekran wyświetlacza -->
+      <rect x="56" y="66" width="60" height="26" rx="4" fill="#000"/>
+      <!-- Wycięcia: trzy linie -->
+      <rect x="56" y="100" width="60" height="6" rx="3" fill="#000"/>
+      <rect x="56" y="114" width="60" height="6" rx="3" fill="#000"/>
+      <rect x="56" y="128" width="60" height="6" rx="3" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="192" height="192" fill="#fff" mask="url(#iconMask)"/>
+</svg>
