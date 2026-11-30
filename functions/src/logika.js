@@ -49,6 +49,9 @@ async function wyslijDoOdbiorcow(ctx, opcje) {
     stat.odbiorcy = odbiorcyUnikalni.length;
 
     for (const uid of odbiorcyUnikalni) {
+        // Licznik per-uid: decyduje o zwolnieniu rezerwacji tego odbiorcy.
+        // Globalny stat.wyslane służy tylko do raportu końcowego.
+        let wyslaneDlaUid = 0;
         const obecnosc = await ctx.getDoc('pushObecnosc', uid);
         if (obecnosc && obecnosc.aktywny === true
             && Number(czasMili(obecnosc.updatedAt)) > Date.now() - MAX_OBECNOSCI_MS) {
@@ -97,6 +100,7 @@ async function wyslijDoOdbiorcow(ctx, opcje) {
                     continue;
                 }
                 stat.wyslane++;
+                wyslaneDlaUid++;
                 ctx.log('FCM OK ' + maskToken(wpis.token) + ' message_id=' + id);
             } catch (e) {
                 if (czyWygasly(e)) {
@@ -110,8 +114,8 @@ async function wyslijDoOdbiorcow(ctx, opcje) {
                 }
             }
         }
-        // Nikt nie otrzymał wiadomości — zwalniamy rezerwację do kolejnego zdarzenia.
-        if (stat.wyslane === 0) {
+        // Nikt nie otrzymał wiadomości dla tego uid — zwalniamy jego rezerwację.
+        if (wyslaneDlaUid === 0) {
             try { await ctx.usunRezerwacje(kluczDedupu); }
             catch (e) { ctx.log('Nie zwolniono rezerwacji ' + kluczDedupu + ': ' + e.message); }
         }

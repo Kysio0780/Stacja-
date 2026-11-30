@@ -90,5 +90,29 @@ function assert(warunek, opis) {
     assert(stat4.bledy === 1 && stat4.wygasle === 0 && nieznaleziony.usunieto.length === 0,
         'zwykły not-found nie usuwa tokenu');
 
+    // P1: pierwszy uid wysłany (stat.wyslane > 0), drugi ma token, ale wysyłka
+    // zawodzi nietransientnie — rezerwacja DRUGIEGO uid musi zostać zwolniona,
+    // a PIERWSZEGO zachowana. Globalny licznik nie może maskować porażki per-uid.
+    const mieszany = nowyCtx({
+        tokeny: {
+            u6: [{ id: 't6', token: 'token6-abcdef' }],
+            u7: [{ id: 't7', token: 'token7-abcdef' }]
+        },
+        wyslij: async token => {
+            if (token === 'token7-abcdef') {
+                const e = new Error('messaging/internal-error');
+                e.code = 'messaging/internal-error';
+                throw e;
+            }
+            return { messageId: 'projects/p/messages/' + token.slice(0, 4) };
+        }
+    });
+    const stat5 = await wyslijDoOdbiorcow(mieszany, {
+        typ: 'wiadomosc', documentId: 'm4', odbiorcy: ['u6', 'u7'], tytul: 'T', tresc: 'B'
+    });
+    assert(stat5.wyslane === 1 && stat5.bledy === 1, 'per-uid: jeden wysłany, drugi błąd');
+    assert(mieszany.rezerwacje.has('m4_u6') === true, 'per-uid: rezerwacja wysłanego zachowana');
+    assert(mieszany.rezerwacje.has('m4_u7') === false, 'per-uid: rezerwacja nieudanego zwolniona');
+
     console.log('QA_FUNCTIONS_OK');
 })().catch(e => { console.error(e.message); process.exit(1); });
