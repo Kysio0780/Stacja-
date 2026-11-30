@@ -4,6 +4,26 @@
 window.otworzModalInfo = () => document.getElementById('modal-info-app').classList.remove('hidden');
 window.zamknijModalInfo = () => document.getElementById('modal-info-app').classList.add('hidden');
 
+// Własne funkcje zamykające — sprzątają stan modułu, nie tylko ukrywają okno.
+const ZAMYKANIE_OKIEN = {
+    'modal-nowa-wiadomosc': 'zamknijModalNowejWiadomosci',
+    'modal-podglad-wiadomosci': 'zamknijModalPodgladuWiadomosci',
+    'modal-marketing': 'zamknijModalMarketing',
+    'modal-marketing-podglad': 'zamknijPodgladMarketing',
+    'modal-obecnosc-grafik': 'zamknijModalObecnosciGrafiku',
+    'modal-polka': 'zamknijModalPolki',
+    'modal-planogram-szczegoly': 'zamknijModalPlanogramu',
+    'modal-zmien-haslo': 'zamknijModalZmianyHasla',
+    'modal-uniwersalna-misja': 'zamknijModalUniwersalnaMisja',
+    'modal-szczegoly-pracownika': 'zamknijEdycjePracownika',
+    'modal-premia-warunki': 'zamknijModalPremiaWarunki',
+    'modal-grafik-komorka': 'zamknijModalKomorkiGrafiku',
+    'modal-grafik-druk': 'zamknijModalDrukuGrafiku',
+    'modal-liczenie': 'zamknijModalLiczenia',
+    'modal-raport': 'zamknijModalRaportu',
+    'modal-fin-kolumny': 'zamknijModalFinKolumny'
+};
+
 window.toggleDropdownMenu = (e) => {
     e.stopPropagation();
     document.getElementById('user-dropdown-menu').classList.toggle('hidden');
@@ -51,19 +71,17 @@ function obsluzCofanie() {
         else oknoCzatu.classList.add('hidden');
         return;
     }
-    const modals = [
-        'modal-polka', 'modal-planogram-szczegoly', 
-        'modal-zmien-haslo', 'modal-uniwersalna-misja', 'modal-szczegoly-pracownika', 
-        'modal-nowa-wiadomosc', 'modal-podglad-wiadomosci', 'modal-premia-warunki',
-        'modal-grafik-komorka', 'modal-grafik-druk', 'modal-liczenie', 'modal-raport',
-        'modal-fin-kolumny'
-    ];
-    for (let mId of modals) {
-        const el = document.getElementById(mId);
-        if (el && !el.classList.contains('hidden')) {
-            el.classList.add('hidden');
-            return;
-        }
+    // Każde otwarte okno jest traktowane osobno — lista na sztywno pomijała
+    // np. marketing i okno obecności, przez co wstecz cofał okna pod spodem.
+    const otwarte = Array.from(document.querySelectorAll('.modal-overlay, .modal-image-overlay'))
+        .filter(el => !el.classList.contains('hidden'));
+    if (otwarte.length) {
+        const el = otwarte[otwarte.length - 1];
+        const nazwa = ZAMYKANIE_OKIEN[el.id];
+        const zamknij = nazwa ? window[nazwa] : null;
+        if (typeof zamknij === 'function') zamknij();
+        else el.classList.add('hidden');
+        return;
     }
     const hash = window.location.hash;
     if (hash === '#dzien') window.location.hash = '#sprzedaz';

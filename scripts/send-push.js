@@ -23,6 +23,7 @@ const STREFA_CZASU = 'Europe/Warsaw';
 const GODZINA_OD = 7;
 const GODZINA_DO = 23;
 const WIADOMOSCI = 'wiadomosci';
+const PUSH_TESTY = 'pushTesty';
 const SCOPE = 'https://www.googleapis.com/auth/cloud-platform';
 const BLEDNE_TOKENY = new Set([
     'messaging/registration-token-not-registered',
@@ -95,8 +96,24 @@ function dekodujDokument(dok) {
     let id = segment;
     try { id = decodeURIComponent(segment); } catch (e) { /* zostawiamy surowy segment */ }
     const out = { id };
+    if (dok.updateTime) out.updateTime = dok.updateTime;
     Object.keys(dok.fields || {}).forEach(k => { out[k] = dekodujWartosc(dok.fields[k]); });
     return out;
+}
+
+function czyWygasly(e) {
+    const tekst = String(e && (e.odpowiedz || e.code || e.message) || e);
+    return [...BLEDNE_TOKENY].some(kod => tekst.includes(kod)) || e?.status === 404;
+}
+
+function czasMili(wartosc) {
+    if (typeof wartosc === 'number') return wartosc;
+    if (wartosc && typeof wartosc.toMillis === 'function') return wartosc.toMillis();
+    if (wartosc) {
+        const t = Date.parse(String(wartosc));
+        return Number.isFinite(t) ? t : 0;
+    }
+    return 0;
 }
 
 // Kontekst "na żywo": Firestore REST + FCM v1.
@@ -136,6 +153,33 @@ function utworzKontekstLive(projectId, accessToken) {
         if (!r.ok) throw new Error('Firestore HTTP ' + r.status + ': ' + await r.text());
     }
 
+    async function aktualizuj(kolekcja, id, dane) {
+        const pola = {};
+        const maska = Object.keys(dane);
+        maska.forEach(k => { pola[k] = { stringValue: String(dane[k]) }; });
+        const r = await fetch(baza + kolekcja + '/' + encodeURIComponent(id) + '?updateMask=' + maska.join(','), {
+            method: 'PATCH',
+            headers: Object.assign({ 'Content-Type': 'application/json' }, naglowek),
+            body: JSON.stringify({ fields: pola })
+        });
+        if (!r.ok) throw new Error('Firestore HTTP ' + r.status + ': ' + await r.text());
+    }
+
+    // Rezerwacja z warunkiem (CAS): updatujemy tylko wtedy, gdy updateTime sie nie zmienil.
+    async function aktualizujWarunkowo(kolekcja, id, dane, updateTime) {
+        const pola = {};
+        const maska = Object.keys(dane);
+        maska.forEach(k => { pola[k] = { stringValue: String(dane[k]) }; });
+        let url = baza + kolekcja + '/' + encodeURIComponent(id) + '?updateMask=' + maska.join(',');
+        if (updateTime) url += '&currentDocument.updateTime=' + encodeURIComponent(updateTime);
+        const r = await fetch(url, {
+            method: 'PATCH',
+            headers: Object.assign({ 'Content-Type': 'application/json' }, naglowek),
+            body: JSON.stringify({ fields: pola })
+        });
+        if (!r.ok) throw new Error('Firestore HTTP ' + r.status + ': ' + await r.text());
+    }
+
     async function usun(kolekcja, id) {
         const r = await fetch(baza + kolekcja + '/' + encodeURIComponent(id), { method: 'DELETE', headers: naglowek });
         if (r.status !== 200 && r.status !== 204 && r.status !== 404) {
@@ -166,7 +210,7 @@ function utworzKontekstLive(projectId, accessToken) {
         return tekst;
     }
 
-    return { lista, jeden, zapisz, usun, wyslij, log: console.log };
+    return { lista, jeden, zapisz, aktualizuj, aktualizujWarunkowo, usun, wyslij, log: console.log };
 }
 
 // Kontekst suchobiegu: przykładowe dane, zero żądań sieciowych.
@@ -188,7 +232,8 @@ function utworzKontekstSuchy() {
             { id: 'token-wygasly', token: 'token-wygasly', userId: 'u1', data: teraz }
         ],
         pushWysylki: [],
-        pushObecnosc: []
+        pushObecnosc: [],
+        pushTesty: [{ id: 'test-przyklad', uid: 'u1', email: 'admin@example.com', tresc: 'Test powiadomien SPapp', status: 'oczekuje', createdAt: teraz, wynik: null }]
     };
     const logi = [];
     return {
@@ -197,6 +242,21 @@ function utworzKontekstSuchy() {
         lista: async k => dane[k].slice(),
         jeden: async (k, id) => dane[k].find(x => x.id === id) || null,
         zapisz: async (k, id, daneDok) => { dane[k].push(Object.assign({ id }, daneDok)); },
+        aktualizuj: async (k, id, daneDok) => {
+            const wpis = dane[k].find(x => x.id === id);
+            if (wpis) { Object.assign(wpis, daneDok); wpis.updateTime = new Date().toISOString(); }
+        },
+        aktualizujWarunkowo: async (k, id, daneDok, updateTime) => {
+            const wpis = dane[k].find(x => x.id === id);
+            if (!wpis || wpis.status !== 'oczekuje') {
+                throw new Error('failed-precondition');
+            }
+            if (updateTime && wpis.updateTime && wpis.updateTime !== updateTime) {
+                throw new Error('failed-precondition');
+            }
+            Object.assign(wpis, daneDok);
+            wpis.updateTime = new Date().toISOString();
+        },
         usun: async (k, id) => { dane[k] = dane[k].filter(x => x.id !== id); },
         wyslij: async (token, ladunek) => {
             if (token === 'token-wygasly') {
@@ -286,8 +346,7 @@ async function wykonaj(ctx, opcje = {}) {
                     stat.wyslane++;
                 } catch (e) {
                     const tekst = String(e && (e.odpowiedz || e.message) || e);
-                    const wygasly = [...BLEDNE_TOKENY].some(kod => tekst.includes(kod)) || e.status === 404;
-                    if (wygasly) {
+                    if (czyWygasly(e)) {
                         stat.wygasle++;
                         try { await ctx.usun(TOKENY, wpis.id); } catch (err) { ctx.log('Nie usunięto tokenu: ' + err.message); }
                     } else {
@@ -319,6 +378,79 @@ function godzinaWPolsce(data = new Date()) {
     return Number.isFinite(godzina) ? godzina % 24 : -1;
 }
 
+async function przetworzTesty(ctx, teraz) {
+    const zadania = await ctx.lista(PUSH_TESTY);
+    const rezerwuj = (id, dane, updateTime) => (typeof ctx.aktualizujWarunkowo === 'function')
+        ? ctx.aktualizujWarunkowo(PUSH_TESTY, id, dane, updateTime)
+        : ctx.aktualizuj(PUSH_TESTY, id, dane);
+    const GRANICA_MS = 15 * 60 * 1000;
+
+    // Zadania zawieszone w 'w toku' przez awarie poprzedniego biegu wracaja do kolejki.
+    for (const zadanie of zadania.filter(t => t.status === 'w toku')) {
+        const czas = czasMili(zadanie.updatedAt || zadanie.createdAt);
+        if (czas && Date.now() - czas < GRANICA_MS) continue;
+        try {
+            await ctx.aktualizuj(PUSH_TESTY, zadanie.id, { status: 'oczekuje', updatedAt: teraz });
+            zadanie.status = 'oczekuje';
+            ctx.log('Odzyskano zawieszony test ' + zadanie.id + '.');
+        } catch (e) {
+            ctx.log('Nie odzyskano testu ' + zadanie.id + ': ' + e.message);
+        }
+    }
+
+    const oczekujace = zadania.filter(t => t.status === 'oczekuje');
+    if (!oczekujace.length) { ctx.log('Kolejka pushTesty: brak zadan oczekujacych.'); return []; }
+    const wszystkieTokeny = await ctx.lista(TOKENY);
+    const wyniki = [];
+    for (const zadanie of oczekujace) {
+        const uid = String(zadanie.uid || '');
+        const tokeny = wszystkieTokeny.filter(t => t.userId === uid && t.token);
+        // Rezerwacja warunkowa (CAS) — dwa biegy nie wysla tego samego testu.
+        try {
+            await rezerwuj(zadanie.id, { status: 'w toku', updatedAt: teraz }, zadanie.updateTime);
+        } catch (e) {
+            ctx.log('Test ' + zadanie.id + ' przejety przez inny bieg: ' + e.message);
+            continue;
+        }
+        const stat = { liczbaTokenow: tokeny.length, wyslane: 0, bledy: 0, wygasle: 0, kodBledu: '' };
+        for (const wpis of tokeny) {
+            try {
+                await ctx.wyslij(wpis.token, {
+                    tytul: 'Test powiadomien SPapp',
+                    tresc: String(zadanie.tresc || 'Test powiadomien SPapp').slice(0, 120),
+                    watek: 'test'
+                });
+                stat.wyslane++;
+            } catch (e) {
+                stat.bledy++;
+                stat.kodBledu = String(e && (e.odpowiedz || e.code || e.message) || e).slice(0, 160);
+                if (czyWygasly(e)) {
+                    stat.wygasle++;
+                    try { await ctx.usun(TOKENY, wpis.id); }
+                    catch (err) { ctx.log('Nie usunięto tokenu: ' + err.message); }
+                }
+                ctx.log('Blad testu ' + zadanie.id + ': ' + stat.kodBledu);
+            }
+        }
+        const status = !tokeny.length ? 'brak tokenow' : (stat.wyslane > 0 ? 'wyslano' : 'blad');
+        try {
+            await ctx.aktualizuj(PUSH_TESTY, zadanie.id, {
+                status, updatedAt: teraz,
+                liczbaTokenow: String(stat.liczbaTokenow),
+                wyslane: String(stat.wyslane),
+                bledy: String(stat.bledy),
+                wygasle: String(stat.wygasle),
+                kodBledu: stat.kodBledu
+            });
+        } catch (e) {
+            ctx.log('Nie zapisano wyniku testu ' + zadanie.id + ': ' + e.message);
+        }
+        ctx.log('Test ' + zadanie.id + ': ' + JSON.stringify(stat));
+        wyniki.push({ id: zadanie.id, status, ...stat });
+    }
+    return wyniki;
+}
+
 async function main() {
     const suchy = process.argv.includes('--dry-run');
 
@@ -334,6 +466,8 @@ async function main() {
     if (suchy) {
         console.log('TRYB SUCHOBIEGU — przykładowe dane, żadnych żądań sieciowych.');
         const ctx = utworzKontekstSuchy();
+        try { await przetworzTesty(ctx, new Date().toISOString()); }
+        catch (e) { console.error('Błąd kolejki pushTesty: ' + (e && e.message ? e.message : e)); }
         await wykonaj(ctx);
         ctx.logi.forEach(linia => console.log(linia));
         return;
@@ -342,7 +476,10 @@ async function main() {
     const projectId = konto.project_id || process.env.FIREBASE_PROJECT_ID;
     if (!projectId) throw new Error('Brak project_id w koncie serwisowym i FIREBASE_PROJECT_ID');
     const accessToken = await wezTokenDostepu(konto);
-    await wykonaj(utworzKontekstLive(projectId, accessToken));
+    const ctx = utworzKontekstLive(projectId, accessToken);
+    try { await przetworzTesty(ctx, new Date().toISOString()); }
+    catch (e) { console.error('Błąd kolejki pushTesty: ' + (e && e.message ? e.message : e)); }
+    await wykonaj(ctx);
 }
 
 if (require.main === module) {
@@ -352,4 +489,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { wykonaj, utworzKontekstSuchy, utworzKontekstLive, dekodujDokument };
+module.exports = { wykonaj, przetworzTesty, utworzKontekstSuchy, utworzKontekstLive, dekodujDokument };
