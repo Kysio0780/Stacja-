@@ -116,6 +116,23 @@ function czasMili(wartosc) {
     return 0;
 }
 
+function maskToken(token) {
+    const s = String(token || '');
+    return s.length > 8 ? s.slice(0, 4) + '...' + s.slice(-4) : '***';
+}
+
+function wynikFcmPoprawny(wynik) {
+    return !!(wynik && wynik.status >= 200 && wynik.status < 300 && wynik.messageId);
+}
+
+function logFcm(ctx, prefix, wpisToken, wynik) {
+    const status = wynik && wynik.status ? wynik.status : 'brak';
+    const id = wynik && wynik.messageId ? wynik.messageId : 'brak';
+    const fragment = wynik && wynik.fragment ? wynik.fragment : '';
+    ctx.log(prefix + ' ' + maskToken(wpisToken) + ' status=' + status + ' message_id=' + id
+        + (fragment ? ' odpowiedz=' + fragment : ''));
+}
+
 // Kontekst "na żywo": Firestore REST + FCM v1.
 function utworzKontekstLive(projectId, accessToken) {
     const naglowek = { Authorization: 'Bearer ' + accessToken };
@@ -215,7 +232,13 @@ function utworzKontekstLive(projectId, accessToken) {
             e.odpowiedz = tekst;
             throw e;
         }
-        return tekst;
+        let dane = null;
+        try { dane = JSON.parse(tekst); } catch (e) { /* odpowiedz nie-JSON */ }
+        return {
+            status: r.status,
+            messageId: dane && dane.name ? String(dane.name) : '',
+            fragment: String(tekst).slice(0, 200)
+        };
     }
 
     return { lista, jeden, zapisz, aktualizuj, aktualizujWarunkowo, usun, wyslij, log: console.log };
@@ -273,7 +296,11 @@ function utworzKontekstSuchy() {
                 throw e;
             }
             logi.push('WYSYLKA ' + token + ' | ' + ladunek.tytul + ' | ' + ladunek.tresc);
-            return '{}';
+            return {
+                status: 200,
+                messageId: 'projects/dry-run/messages/' + token,
+                fragment: '{"name":"projects/dry-run/messages/' + token + '"}'
+            };
         }
     };
 }
@@ -349,9 +376,16 @@ async function wykonaj(ctx, opcje = {}) {
             let udanych = 0;
             for (const wpis of mojeTokeny) {
                 try {
-                    await ctx.wyslij(wpis.token, ladunek);
-                    udanych++;
-                    stat.wyslane++;
+                    const wynik = await ctx.wyslij(wpis.token, ladunek);
+                    if (wynikFcmPoprawny(wynik)) {
+                        logFcm(ctx, 'FCM OK', wpis.token, wynik);
+                        udanych++;
+                        stat.wyslane++;
+                    } else {
+                        // 2xx bez message_id to nie jest potwierdzone dostarczenie.
+                        stat.bledy++;
+                        logFcm(ctx, 'FCM WERYFIKACJA', wpis.token, wynik);
+                    }
                 } catch (e) {
                     const tekst = String(e && (e.odpowiedz || e.message) || e);
                     if (czyWygasly(e)) {
@@ -360,7 +394,8 @@ async function wykonaj(ctx, opcje = {}) {
                     } else {
                         stat.bledy++;
                     }
-                    ctx.log('Błąd wysyłki tokenu ' + String(wpis.token).slice(0, 12) + '...: ' + tekst);
+                    ctx.log('Błąd wysyłki tokenu ' + maskToken(wpis.token) + ' status='
+                        + (e && e.status ? e.status : 'brak') + ': ' + tekst);
                 }
             }
             if (!udanych) {
@@ -423,21 +458,29 @@ async function przetworzTesty(ctx, teraz) {
         const stat = { liczbaTokenow: tokeny.length, wyslane: 0, bledy: 0, wygasle: 0, kodBledu: '' };
         for (const wpis of tokeny) {
             try {
-                await ctx.wyslij(wpis.token, {
+                const wynik = await ctx.wyslij(wpis.token, {
                     tytul: 'Test powiadomien SPapp',
                     tresc: String(zadanie.tresc || 'Test powiadomien SPapp').slice(0, 120),
                     watek: 'test'
                 });
-                stat.wyslane++;
+                if (wynikFcmPoprawny(wynik)) {
+                    logFcm(ctx, 'FCM TEST OK', wpis.token, wynik);
+                    stat.wyslane++;
+                } else {
+                    stat.bledy++;
+                    stat.kodBledu = 'FCM 2xx bez message_id' + (wynik && wynik.status ? ' (status ' + wynik.status + ')' : '');
+                    logFcm(ctx, 'FCM TEST WERYFIKACJA', wpis.token, wynik);
+                }
             } catch (e) {
                 stat.bledy++;
                 stat.kodBledu = String(e && (e.odpowiedz || e.code || e.message) || e).slice(0, 160);
+                ctx.log('Błąd testu ' + zadanie.id + ' token=' + maskToken(wpis.token) + ' status='
+                    + (e && e.status ? e.status : 'brak') + ': ' + stat.kodBledu);
                 if (czyWygasly(e)) {
                     stat.wygasle++;
                     try { await ctx.usun(TOKENY, wpis.id); }
                     catch (err) { ctx.log('Nie usunięto tokenu: ' + err.message); }
                 }
-                ctx.log('Blad testu ' + zadanie.id + ': ' + stat.kodBledu);
             }
         }
         const status = !tokeny.length ? 'brak tokenow' : (stat.wyslane > 0 ? 'wyslano' : 'blad');
