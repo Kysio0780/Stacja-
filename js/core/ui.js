@@ -38,6 +38,19 @@ function obsluzCofanie() {
         else oknoZoom.classList.add('hidden');
         return;
     }
+    // Okno czatu zamykamy jako pierwsze — wstecz nie ma przechodzić do menu w tle.
+    const menuZalacznika = document.getElementById('czat-zalacznik-menu');
+    if (menuZalacznika && !menuZalacznika.classList.contains('hidden')) {
+        if (typeof window.zamknijMenuZalacznikaCzatu === 'function') window.zamknijMenuZalacznikaCzatu();
+        else menuZalacznika.classList.add('hidden');
+        return;
+    }
+    const oknoCzatu = document.getElementById('modal-czat');
+    if (oknoCzatu && !oknoCzatu.classList.contains('hidden')) {
+        if (typeof window.zamknijCzat === 'function') window.zamknijCzat();
+        else oknoCzatu.classList.add('hidden');
+        return;
+    }
     const modals = [
         'modal-polka', 'modal-planogram-szczegoly', 
         'modal-zmien-haslo', 'modal-uniwersalna-misja', 'modal-szczegoly-pracownika', 

@@ -47,6 +47,10 @@ async function zapiszTokenWBazie(token, uid) {
 async function zarejestrujNatywnyPush(uid) {
     const p = natywnyPush();
     if (!p || natywnyPushZarejestrowany) return;
+    // Systemowy dialog zgody na powiadomienia wygląda dla WebView jak wyjście
+    // z aplikacji — oznaczamy go, żeby po powrocie nie pytać o biometrię.
+    const natywne = window.NativeApp;
+    if (natywne && typeof natywne.oznaczOknoSystemowe === 'function') natywne.oznaczOknoSystemowe();
     try {
         if (typeof p.addListener === 'function') {
             p.addListener('registration', async (zdarzenie) => {
@@ -70,6 +74,8 @@ async function zarejestrujNatywnyPush(uid) {
         natywnyPushZarejestrowany = true;
     } catch (e) {
         natywnyPushZarejestrowany = false;
+    } finally {
+        if (natywne && typeof natywne.zakonczOknoSystemowe === 'function') natywne.zakonczOknoSystemowe();
     }
 }
 

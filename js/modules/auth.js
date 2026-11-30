@@ -54,6 +54,10 @@ function rejestrujSluchaczeAplikacji() {
     // Wyjście na pulpit telefonu powoduje ponowne żądanie biometrii po powrocie.
     b.App.addListener('appStateChange', (stan) => {
         if (!stan || !stan.isActive) {
+            // Aparat, zgoda na powiadomienia i biometria też przełączają WebView
+            // w tło — po powrocie z nich nie prosimy o odblokowanie ponownie.
+            if (window.NativeApp && typeof window.NativeApp.czyTrwaOknoSystemowe === 'function'
+                && window.NativeApp.czyTrwaOknoSystemowe()) return;
             biometriaOdblokowana = false;
             return;
         }

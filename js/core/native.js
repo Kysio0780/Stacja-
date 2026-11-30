@@ -3,6 +3,13 @@
 // plik jest nieaktywny — aplikacja działa dokładnie tak samo jak dotąd.
 
 (function () {
+    // Aparat, zgoda na powiadomienia i okno biometrii to okna systemowe:
+    // Android przełącza wtedy aplikację w tło. Znacznik pozwala odróżnić taki
+    // powrót od prawdziwego wyjścia z aplikacji (i ponownego żądania biometrii).
+    let oknoSystemoweDo = 0;
+    const oznaczOknoSystemowe = () => { oknoSystemoweDo = Date.now() + 60000; };
+    const zakonczOknoSystemowe = () => { oknoSystemoweDo = Math.max(oknoSystemoweDo, Date.now() + 2000); };
+
     const bridge = () => {
         if (window.NativeBridge) return window.NativeBridge;
         const kap = window.Capacitor;
@@ -26,6 +33,10 @@
     window.NativeApp = {
         isNative: jestNatynie,
 
+        oznaczOknoSystemowe,
+        zakonczOknoSystemowe,
+        czyTrwaOknoSystemowe: () => Date.now() < oknoSystemoweDo,
+
         czyDostepnaBiometria: async function () {
             const b = bridge();
             if (!jestNatynie() || !b || !b.NativeBiometric || typeof b.NativeBiometric.isAvailable !== 'function') return false;
@@ -39,6 +50,7 @@
         zweryfikujBiometrie: async function (powod = 'Odblokuj aplikację') {
             const b = bridge();
             if (!jestNatynie() || !b || !b.NativeBiometric || typeof b.NativeBiometric.verifyIdentity !== 'function') return true;
+            oznaczOknoSystemowe();
             try {
                 await b.NativeBiometric.verifyIdentity({
                     reason: powod,
@@ -48,6 +60,7 @@
                 });
                 return true;
             } catch (e) { return false; }
+            finally { zakonczOknoSystemowe(); }
         },
 
         zamknij: async function () {
@@ -64,13 +77,16 @@
         takePicture: async function () {
             const b = bridge();
             if (!jestNatynie() || !b || !b.Camera) return null;
-            const photo = await b.Camera.getPhoto({
-                quality: 85,
-                resultType: b.CameraResultType ? b.CameraResultType.DataUrl : 'dataUrl',
-                source: b.CameraSource ? b.CameraSource.Camera : 'camera',
-                correctOrientation: true
-            });
-            return photo.dataUrl || null;
+            oznaczOknoSystemowe();
+            try {
+                const photo = await b.Camera.getPhoto({
+                    quality: 85,
+                    resultType: b.CameraResultType ? b.CameraResultType.DataUrl : 'dataUrl',
+                    source: b.CameraSource ? b.CameraSource.Camera : 'camera',
+                    correctOrientation: true
+                });
+                return photo.dataUrl || null;
+            } finally { zakonczOknoSystemowe(); }
         }
     };
 

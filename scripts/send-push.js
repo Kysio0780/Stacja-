@@ -1,5 +1,7 @@
 // Wysyłanie powiadomień FCM dla nieprzeczytanych wiadomości.
-// Uruchamiane przez .github/workflows/send-push.yml (cron co 5 min + workflow_dispatch).
+// Uruchamiane przez .github/workflows/send-push.yml (cron co 15 min w UTC + workflow_dispatch).
+// Harmonogram wysyła tylko w godzinach 07:00-22:59 czasu PL — okno jest liczone
+// przez Intl w Europe/Warsaw, więc samo obsługuje CET/CEST. Ręczny bieg wysyła zawsze.
 // Bez zależności npm: Firestore REST + FCM HTTP v1 przez wbudowany fetch i crypto.
 //
 // Sekret: FIREBASE_SERVICE_ACCOUNT (pełny JSON konta serwisowego).
@@ -14,6 +16,12 @@ const WYSYLKA_DLA = 'pushWysylki';
 const TOKENY = 'pushTokens';
 const OBECNOSC = 'pushObecnosc';
 const MAX_OBECNOSCI_MS = 120000;
+// FCM v1 nie ma pola notification.icon. Webpush przyjmuje URL ikony, a Android
+// bez android.notification.icon używa ikony launchera z manifestu — czyli tej samej.
+const IKONA_POWIADOMIENIA = 'https://kysio0780.github.io/Stacja-/icon-192.png';
+const STREFA_CZASU = 'Europe/Warsaw';
+const GODZINA_OD = 7;
+const GODZINA_DO = 23;
 const WIADOMOSCI = 'wiadomosci';
 const SCOPE = 'https://www.googleapis.com/auth/cloud-platform';
 const BLEDNE_TOKENY = new Set([
@@ -144,7 +152,7 @@ function utworzKontekstLive(projectId, accessToken) {
                     token: token,
                     notification: { title: ladunek.tytul, body: ladunek.tresc },
                     data: { typ: 'wiadomosc', watek: String(ladunek.watek || '') },
-                    webpush: { notification: { icon: 'icon-192.png', badge: 'icon-192.png' } }
+                    webpush: { notification: { icon: IKONA_POWIADOMIENIA, badge: IKONA_POWIADOMIENIA } }
                 }
             })
         });
@@ -300,8 +308,29 @@ async function wykonaj(ctx, opcje = {}) {
     return stat;
 }
 
+function godzinaWPolsce(data = new Date()) {
+    const tekst = new Intl.DateTimeFormat('en-GB', {
+        timeZone: STREFA_CZASU,
+        hour: '2-digit',
+        hour12: false
+    }).format(data);
+    const godzina = parseInt(tekst, 10);
+    // Niektóre implementacje Intl zwracają "24" dla północy.
+    return Number.isFinite(godzina) ? godzina % 24 : -1;
+}
+
 async function main() {
     const suchy = process.argv.includes('--dry-run');
+
+    // Tylko harmonogram — ręczny test (workflow_dispatch) i suchobieg wysyłają zawsze.
+    if (!suchy && String(process.env.GITHUB_EVENT_NAME || '') === 'schedule') {
+        const godzina = godzinaWPolsce();
+        if (godzina < GODZINA_OD || godzina >= GODZINA_DO) {
+            console.log('Poza oknem 7-23 PL (godzina ' + godzina + ') — pomijam wysyłkę.');
+            return;
+        }
+    }
+
     if (suchy) {
         console.log('TRYB SUCHOBIEGU — przykładowe dane, żadnych żądań sieciowych.');
         const ctx = utworzKontekstSuchy();

@@ -4,7 +4,9 @@ name: Send FCM push
 # nie trzyma połączenia — lokalne powiadomienia w otwartej karcie są w js/modules/wiadomosci.js.
 on:
   schedule:
-    - cron: '*/10 6-21 * * *'
+    # GitHub cron działa w UTC. Okno 07:00-22:59 czasu PL jest egzekwowane
+    # w scripts/send-push.js przez Intl w strefie Europe/Warsaw (DST-safe).
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 concurrency:
