@@ -5,6 +5,7 @@
 const PUSH_KOLEKCJA = 'pushTokens';
 const PUSH_ZAPISANY_TOKEN = 'spapp_push_token';
 const PUSH_ZAPISANY_UID = 'spapp_push_uid';
+let natywnyPushZarejestrowany = false;
 
 function pushDostepny() {
     return typeof Notification !== 'undefined'
@@ -22,10 +23,61 @@ function zapiszWLocalStorage(klucz, wartosc) {
     try { localStorage.setItem(klucz, wartosc); } catch (e) { /* brak pamięci — token nadal jest w Firestore */ }
 }
 
+// W APK WebView nie ma Web Push — używamy natywnego pluginu FCM.
+function natywnyPush() {
+    const natywny = window.NativeApp && typeof window.NativeApp.isNative === 'function' && window.NativeApp.isNative();
+    if (!natywny) return null;
+    const most = window.NativeBridge;
+    return most && most.PushNotifications ? most.PushNotifications : null;
+}
+
+async function zapiszTokenWBazie(token, uid) {
+    if (!token || !uid) return;
+    try {
+        await setDoc(doc(db, PUSH_KOLEKCJA, String(token)), {
+            token: String(token),
+            userId: String(uid),
+            data: new Date().toISOString()
+        }, { merge: true });
+    } catch (e) {
+        // Brak uprawnień lub offline — token zostaje w localStorage do kolejnej próby.
+    }
+}
+
+async function zarejestrujNatywnyPush(uid) {
+    const p = natywnyPush();
+    if (!p || natywnyPushZarejestrowany) return;
+    try {
+        if (typeof p.addListener === 'function') {
+            p.addListener('registration', async (zdarzenie) => {
+                const token = zdarzenie && zdarzenie.token;
+                if (!token) return;
+                zapiszWLocalStorage(PUSH_ZAPISANY_TOKEN, token);
+                zapiszWLocalStorage(PUSH_ZAPISANY_UID, String(uid));
+                await zapiszTokenWBazie(token, uid);
+            });
+            p.addListener('registrationError', () => {});
+        }
+        if (typeof p.checkPermissions === 'function') {
+            const stan = await p.checkPermissions();
+            if (stan && stan.receive === 'prompt' && typeof p.requestPermissions === 'function') {
+                await p.requestPermissions();
+            }
+        } else if (typeof p.requestPermissions === 'function') {
+            await p.requestPermissions();
+        }
+        if (typeof p.register === 'function') await p.register();
+        natywnyPushZarejestrowany = true;
+    } catch (e) {
+        natywnyPushZarejestrowany = false;
+    }
+}
+
 let oczywanieNaZgode = null;
 
 // Wywoływane synchronicznie w kliknięciu „Zaloguj", żeby zachować gest użytkownika.
 window.poprosOPowiadomieniaPush = function () {
+    if (natywnyPush()) return;
     if (!pushDostepny() || Notification.permission !== 'default') return;
     try {
         oczywanieNaZgode = Notification.requestPermission();
@@ -34,6 +86,19 @@ window.poprosOPowiadomieniaPush = function () {
         // WebView bez Notification.requestPermission — pomijamy.
     }
 };
+
+// Sesja może być już zalogowana z poprzedniego uruchomienia — wtedy nie ma
+// kliknięcia „Zaloguj". Zgoda jest wtedy pytana przy pierwszym dotknięciu ekranu.
+function poprosPrzyPierwszymGescie() {
+    const handler = () => {
+        const zgoda = typeof Notification !== 'undefined' ? Notification.permission : 'brak';
+        if (zgoda === 'default') window.poprosOPowiadomieniaPush();
+        if (zgoda !== 'default' || !pushDostepny()) document.removeEventListener('pointerdown', handler);
+    };
+    document.addEventListener('pointerdown', handler);
+}
+
+document.addEventListener('DOMContentLoaded', poprosPrzyPierwszymGescie);
 
 async function zapiszTokenPush(uid) {
     if (!pushDostepny() || !uid) return;
@@ -62,7 +127,7 @@ async function usunTokenPush() {
     const token = pobierzZLocalStorage(PUSH_ZAPISANY_TOKEN);
     if (!token) return;
     try {
-        if (pushDostepny()) await deleteToken(getMessaging());
+        if (!natywnyPush() && pushDostepny()) await deleteToken(getMessaging());
     } catch (e) { /* token i tak usuwamy z Firestore */ }
     try {
         await deleteDoc(doc(db, PUSH_KOLEKCJA, token));
@@ -80,6 +145,19 @@ window.wyczyscTokenPush = async function () {
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
         await usunTokenPush();
+        natywnyPushZarejestrowany = false;
+        const p = natywnyPush();
+        if (p && typeof p.removeAllListeners === 'function') {
+            try { await p.removeAllListeners(); } catch (e) { /* ignore */ }
+        }
+        return;
+    }
+    const p = natywnyPush();
+    if (p) {
+        const uid = String(user.uid || '');
+        await zarejestrujNatywnyPush(uid);
+        const zapisany = pobierzZLocalStorage(PUSH_ZAPISANY_TOKEN);
+        if (zapisany) await zapiszTokenWBazie(zapisany, uid);
         return;
     }
     if (!pushDostepny()) return;

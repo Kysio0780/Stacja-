@@ -7,6 +7,7 @@ import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { NativeBiometric } from '@capgo/capacitor-native-biometric';
+import { PushNotifications } from '@capacitor/push-notifications';
 
 window.NativeBridge = {
     Capacitor,
@@ -17,5 +18,6 @@ window.NativeBridge = {
     Filesystem,
     Directory,
     Share,
-    NativeBiometric
+    NativeBiometric,
+    PushNotifications
 };

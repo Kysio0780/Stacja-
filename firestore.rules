@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function zalogowany() {
+      return request.auth != null;
+    }
+
+    // Kolekcje aplikacji — dostęp dla każdego zalogowanego użytkownika,
+    // czyli dokładnie tak, jak w dotychczasowych regułach.
+    // Nie dodawaj tu wildcarda /{document=**}: reguły są OR-owane, więc
+    // taki wildcard nadpisze ograniczenia pushTokens i pushWysylki poniżej.
+    function kolekcjaAplikacji(kolekcja) {
+      return kolekcja in [
+        'uzytkownicy',
+        'preferencje_uzytkownika',
+        'wiadomosci',
+        'sprzedaz',
+        'plany_miesieczne',
+        'grafiki',
+        'misje',
+        'tpsy',
+        'planogramy',
+        'sprzatanie',
+        'liczenie',
+        'marketing',
+        'potwierdzenia_obecnosci',
+        'raporty_paliwa',
+        'raporty_liczniki',
+        'raporty_operacyjne',
+        'prosby_o_zmiany',
+        'premie_dodatkowe',
+        'premie_pule',
+        'premie_statusy',
+        'system_ustawienia',
+        'finanse_prognoza',
+        'finanse_rozliczenie',
+        'finanse_budzet',
+        'zdjecia'
+      ];
+    }
+
+    match /{kolekcja}/{dokument} {
+      allow read, write: if zalogowany() && kolekcjaAplikacji(kolekcja);
+    }
+
+    // Tokeny FCM: użytkownik zapisuje i usuwa wyłącznie swój token.
+    // Odczyt listy tokenów należy do backendu (service account omija reguły).
+    match /pushTokens/{tokenId} {
+      function daneTokenuPoprawne() {
+        return request.resource.data.token is string
+          && request.resource.data.userId is string
+          && request.resource.data.data is string
+          && request.resource.data.userId == request.auth.uid;
+      }
+
+      allow create: if zalogowany() && daneTokenuPoprawne();
+      allow update: if zalogowany()
+                    && resource.data.userId == request.auth.uid
+                    && daneTokenuPoprawne();
+      allow delete: if zalogowany() && resource.data.userId == request.auth.uid;
+      allow read: if false;
+    }
+
+    // Ewidencja wysyłek — wyłącznie backend (service account omija reguły).
+    match /pushWysylki/{wysylkaId} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -206,6 +206,7 @@ async function wykonaj(ctx, opcje = {}) {
 
     const wiadomosci = await ctx.lista(WIADOMOSCI);
     const tokeny = await ctx.lista(TOKENY);
+    ctx.log('Tokenów w pushTokens: ' + tokeny.length);
 
     for (const w of wiadomosci) {
         const statusy = w.odbiorcyStatus || {};
@@ -225,12 +226,14 @@ async function wykonaj(ctx, opcje = {}) {
             const kluczWysylki = String(w.id) + '_' + String(uid);
             if (await ctx.jeden(WYSYLKA_DLA, kluczWysylki)) {
                 stat.pominięte++;
+                ctx.log('Pominięto ' + String(w.id) + '/' + String(uid) + ': wysyłka już zapisana');
                 continue;
             }
 
             const mojeTokeny = tokeny.filter(t => t.userId === uid && t.token);
             if (!mojeTokeny.length) {
                 stat.pominięte++;
+                ctx.log('Pominięto ' + String(w.id) + '/' + String(uid) + ': brak tokenów dla tego użytkownika');
                 continue;
             }
 
