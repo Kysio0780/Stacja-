@@ -74,8 +74,9 @@ async function zarejestrujNatywnyPush(uid) {
     if (natywne && typeof natywne.oznaczOknoSystemowe === 'function') natywne.oznaczOknoSystemowe();
     try {
         if (typeof p.addListener === 'function') {
-            p.addListener('registration', async (zdarzenie) => {
-                const token = zdarzenie && zdarzenie.token;
+            // Capacitor 6 przesyła token w `value` (interfejs Token), starsze wersje w `token`.
+            await p.addListener('registration', async (zdarzenie) => {
+                const token = zdarzenie && (zdarzenie.value || zdarzenie.token);
                 if (!token) return;
                 // Nasłuchiwacz może pochodzić z poprzedniej sesji — uid bierzemy z auth.
                 const uidSesji = pobierzUidSesji();
@@ -84,7 +85,10 @@ async function zarejestrujNatywnyPush(uid) {
                 zapiszWLocalStorage(PUSH_ZAPISANY_UID, uidSesji);
                 await zapiszTokenWBazie(token, uidSesji);
             });
-            p.addListener('registrationError', () => {});
+            await p.addListener('registrationError', (bled) => {
+                const opis = bled && (bled.error || bled.message) ? (bled.error || bled.message) : bled;
+                console.warn('[push] registrationError FCM: ' + opis);
+            });
         }
         if (typeof p.checkPermissions === 'function') {
             const stan = await p.checkPermissions();
@@ -98,15 +102,8 @@ async function zarejestrujNatywnyPush(uid) {
 
         // Nie oznaczaj rejestracji jako gotowej bez tokenu — inaczej nie będzie
         // ponownej próby po zmianie uprawnień lub reloadzie.
-        let token = pobierzZLocalStorage(PUSH_ZAPISANY_TOKEN);
-        if (!token && typeof p.getToken === 'function') {
-            try {
-                const wynik = await p.getToken();
-                token = wynik && (wynik.token || wynik);
-            } catch (e) {
-                console.warn('[push] getToken nie zwrócił tokenu: ' + (e && e.message ? e.message : e));
-            }
-        }
+        // Plugin v6 nie ma getToken() — token przychodzi wyłącznie przez 'registration'.
+        const token = pobierzZLocalStorage(PUSH_ZAPISANY_TOKEN);
         if (!token) {
             natywnyPushZarejestrowany = false;
             console.warn('[push] Brak tokenu FCM — ponowię rejestrację przy kolejnej okazji.');
