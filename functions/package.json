@@ -1,0 +1,17 @@
+{
+  "name": "spapp-push-functions",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Firebase Functions v2: natychmiastowy FCM po zapisie wiadomości i misji",
+  "main": "src/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node src/testy.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "firebase-functions": "^6.3.0"
+  }
+}
