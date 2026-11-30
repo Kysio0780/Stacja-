@@ -217,13 +217,12 @@ async function wypelnijAdresatowDoCheckboxow(zaznaczeni = null) {
     container.innerHTML = '<div role="status">' + szkieletListy() + '</div>';
     try {
         const pracownicy = await pobierzListePracownikow();
-        const mojId = currentUserData ? (currentUserData.uid || currentUserData.id) : "";
         // Domyślnie zaznaczamy wszystkich — można odznaczyć część i zacząć wątek
-        // tylko z wybranymi osobami.
+        // tylko z wybranymi osobami. Na liście jest też sam nadawca, więc można
+        // wysłać wiadomość do siebie (np. jako notatkę).
         const zestaw = new Set(zaznaczeni === null ? [] : (zaznaczeni || []).filter(Boolean));
         let html = "";
         pracownicy.forEach(u => {
-            if (u.id === mojId) return;
             const domyslnie = zaznaczeni === null || zestaw.has(u.id) || zestaw.has(u.imie) || zestaw.has(u.imieKrotkie);
             const chk = domyslnie ? 'checked' : '';
             html += `<label style="display:flex; align-items:center; gap:8px; margin:5px 0; cursor:pointer; font-weight:normal;">
@@ -585,9 +584,16 @@ window.wyslijWiadomoscWWatku = async function(zdjecieBase64 = null) {
     if (!tresc && !zdjecieBase64) return;
     const mojId = currentUserData ? (currentUserData.uid || currentUserData.id) : "";
     const mojeImie = currentUserData ? currentUserData.imie : "Anonim";
-    const odbiorcy = (aktualnyCzatPartner.uczestnicy || []).filter(u =>
+    const wszyscy = aktualnyCzatPartner.uczestnicy || [];
+    let odbiorcy = wszyscy.filter(u =>
         String(u.id || u.imie) !== String(mojId) && u.imie !== mojeImie
     );
+    // Wątek z samym sobą (brak innych uczestników): odpowiedzi mają trafiać do mnie.
+    if (!odbiorcy.length) {
+        odbiorcy = wszyscy.filter(u =>
+            String(u.id || u.imie) === String(mojId) || u.imie === mojeImie
+        );
+    }
     if (!odbiorcy.length) return alert('Brak odbiorców tej rozmowy.');
     try {
         const odbiorcyIds = odbiorcy.map(u => String(u.id || u.imie));
