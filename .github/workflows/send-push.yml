@@ -8,6 +8,8 @@ on:
     # w scripts/send-push.js przez Intl w strefie Europe/Warsaw (DST-safe).
     - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
+  repository_dispatch:
+    types: [send-push]
 
 concurrency:
   group: send-push
