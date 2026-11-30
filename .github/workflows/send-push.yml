@@ -6,7 +6,7 @@ on:
   schedule:
     # GitHub cron działa w UTC. Okno 07:00-22:59 czasu PL jest egzekwowane
     # w scripts/send-push.js przez Intl w strefie Europe/Warsaw (DST-safe).
-    - cron: '*/15 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
 
 concurrency:
