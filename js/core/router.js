@@ -102,3 +102,35 @@ window.addEventListener("hashchange", () => {
 });
 
 window.otworzModul = (nazwa) => { window.location.hash = "#" + nazwa; };
+
+/* ---------- Wygląd menu głównego: Lista / 2 kolumny / Ikony ---------- */
+const MENU_WIDOK_KEY = 'sklep_menu_widok';
+function prawidlowyWidokMenu(widok) {
+    return ['lista', 'kol2', 'ikony'].includes(widok) ? widok : 'kol2';
+}
+function zastosujWidokMenu(widok) {
+    const menu = document.getElementById('menu-tiles');
+    if (menu) menu.dataset.widok = widok;
+    const select = document.getElementById('menu-widok-dd');
+    if (select) select.value = widok;
+}
+window.zmienWidokMenu = function (widok) {
+    const poprawny = prawidlowyWidokMenu(widok);
+    if (typeof localStorage !== 'undefined') localStorage.setItem(MENU_WIDOK_KEY, poprawny);
+    zastosujWidokMenu(poprawny);
+};
+
+// Domyślnie „2 kolumny”; zapamiętany wybór per urządzenie (localStorage) wygrywa po powrocie.
+zastosujWidokMenu(prawidlowyWidokMenu(typeof localStorage !== 'undefined' ? localStorage.getItem(MENU_WIDOK_KEY) : null));
+
+// Tooltip/aria-label z nazwy kafelka (widoczne w wariancie „Ikony” jako title).
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('#menu-tiles .tile').forEach(tile => {
+        const nazwa = Array.from(tile.children).find(s => s.tagName === 'SPAN'
+            && !s.classList.contains('tile-icon-chip') && !s.classList.contains('notification-badge'));
+        if (!nazwa) return;
+        const tekst = nazwa.textContent.trim();
+        if (tekst && !tile.getAttribute('title')) tile.setAttribute('title', tekst);
+        if (tekst && !tile.getAttribute('aria-label')) tile.setAttribute('aria-label', tekst);
+    });
+});

@@ -200,6 +200,13 @@
                     </select>
 
 
+                    <label for="menu-widok-dd" style="display:block; margin-top:10px;">Wygląd menu</label>
+                    <select id="menu-widok-dd" aria-label="Wygląd menu" onchange="window.zmienWidokMenu(this.value)">
+                        <option value="kol2">2 kolumny</option>
+                        <option value="lista">Lista</option>
+                        <option value="ikony">Ikony</option>
+                    </select>
+
                     <label for="biometria-dd" style="display:block; margin-top:10px;">Biometria</label>
                     <select id="biometria-dd" aria-label="Biometria — blokada po bezczynności" style="width:100%;">
                         <option value="off">Wyłączona</option>
@@ -217,7 +224,7 @@
         </div>
 
         <!-- MENU KAFELKOWE -->
-        <div id="menu-tiles">
+        <div id="menu-tiles" data-widok="kol2">
             <div class="tiles-grid">
                 <div class="tile tile-success" onclick="window.otworzModul('sprzedaz')">
                     <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-sprzedaz"/></svg></span>
