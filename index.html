@@ -3,18 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <!-- PeĹ‚ny ekran po dodaniu do ekranu gĹ‚Ăłwnego (PWA). -->
+    <!-- Pełny ekran po dodaniu do ekranu głównego (PWA). -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="mobile-web-app-capable" content="yes">
     <link rel="apple-touch-icon" href="icon-192.png">
-    <title>System ObsĹ‚ugi Sklepu</title>
+    <title>System Obsługi Sklepu</title>
     <link rel="manifest" href="manifest.json">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Lato:wght@400;700;900&family=Montserrat:wght@400;600;700&family=Open+Sans:wght@400;600;700&family=Poppins:wght@400;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <!-- Biblioteki do generowania PDF zawsze na jednej stronie (lokalnie, bez zaleĹĽnoĹ›ci od CDN). -->
+    <!-- Biblioteki do generowania PDF zawsze na jednej stronie (lokalnie, bez zależności od CDN). -->
     <script src="js/vendor/jspdf.umd.min.js"></script>
     <script src="js/vendor/html2canvas.min.js"></script>
     <link rel="stylesheet" href="css/00-variables-themes.css?v=20261129c">
@@ -30,7 +30,7 @@
     <link rel="stylesheet" href="css/10-responsive.css?v=20261131">
 </head>
 <body>
-    <!-- Stacja UI â€” sprite ikon przyciskĂłw -->
+    <!-- Stacja UI — sprite ikon przycisków -->
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="bi-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.2"/><path d="M11.2 12H21"/><path d="M17.5 12v3.2M20 12v2.2"/></symbol>
   <symbol id="bi-logout" viewBox="0 0 24 24"><path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8"/><path d="M17 8l4 4-4 4"/><path d="M21 12h-9"/></symbol>
@@ -66,7 +66,7 @@
 <symbol id="bi-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4"/><path d="M12 3.8c2.4 2.3 3.6 5.1 3.6 8.2s-1.2 5.9-3.6 8.2c-2.4-2.3-3.6-5.1-3.6-8.2S9.6 6.1 12 3.8z"/></symbol>
   <symbol id="bi-receipt" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8.5h6M9 12.5h6M9 16h3.5"/></symbol>
   </svg>
-    <!-- Stacja UI â€” sprite ikon kafli menu -->
+    <!-- Stacja UI — sprite ikon kafli menu -->
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
   <!-- Sprzedaz: slupki + strzalka w gore -->
   <symbol id="ti-sprzedaz" viewBox="0 0 24 24"><path d="M4 20h16"/><rect x="5.5" y="12" width="3.4" height="6" rx="1"/><rect x="10.3" y="8.5" width="3.4" height="9.5" rx="1"/><rect x="15.1" y="5" width="3.4" height="13" rx="1"/></symbol>
@@ -97,7 +97,7 @@
   <!-- Finanse: portfel z karta -->
   <symbol id="ti-finanse" viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="12.5" rx="2.4"/><path d="M3.5 10.5h17"/><path d="M15.8 14.6h2.4"/><path d="M6.5 6.5V5.2a1.4 1.4 0 0 1 1.7-1.4l8.6 1.9"/></symbol>
 </svg>
-    <!-- Stacja UI â€” sprite ikon SVG -->
+    <!-- Stacja UI — sprite ikon SVG -->
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 20h18"/><polyline points="4 16 9 10 13 14 20 6"/></symbol>
   <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></symbol>
@@ -118,43 +118,43 @@
 </svg>
 
 
-    <!-- Nawigacja klawiaturÄ…: pomija nagĹ‚Ăłwek i przechodzi do pierwszego widocznego moduĹ‚u. -->
-    <a href="#app-screen" id="skip-link" class="skip-link">PrzejdĹş do treĹ›ci</a>
+    <!-- Nawigacja klawiaturą: pomija nagłówek i przechodzi do pierwszego widocznego modułu. -->
+    <a href="#app-screen" id="skip-link" class="skip-link">Przejdź do treści</a>
     <div id="offline-banner" class="offline-banner hidden" role="status">
-        Brak poĹ‚Ä…czenia. Zmiany zapiszÄ… siÄ™ na urzÄ…dzeniu i wyĹ›lÄ… siÄ™ po powrocie sieci.
+        Brak połączenia. Zmiany zapiszą się na urządzeniu i wyślą się po powrocie sieci.
     </div>
     <div id="toast-host" class="toast-host" aria-live="polite"></div>
 
     <!-- EKRAN LOGOWANIA -->
     <div id="login-screen" class="card login-card">
-        <button class="info-btn close-app-btn corner-close-btn" onclick="window.zamknijAplikacje()" title="Zamknij aplikacjÄ™" aria-label="Zamknij aplikacjÄ™"><svg class="bi" aria-hidden="true"><use href="#bi-close"/></svg></button>
+        <button class="info-btn close-app-btn corner-close-btn" onclick="window.zamknijAplikacje()" title="Zamknij aplikację" aria-label="Zamknij aplikację"><svg class="bi" aria-hidden="true"><use href="#bi-close"/></svg></button>
         <img src="assets/icon.svg" width="72" height="72" alt="SP-App" style="display:block; margin:0 auto 12px;" onerror="this.onerror=null;this.src='icon-192.png';">
         <h2 style="text-align: center; margin-bottom: 20px;">SP-App</h2>
         <label for="login-input">Login</label>
         <input type="text" id="login-input" placeholder="Wpisz login" onkeydown="if(event.key==='Enter') window.zaloguj()">
-        <label for="password-input">HasĹ‚o</label>
-        <input type="password" id="password-input" placeholder="Wpisz hasĹ‚o" onkeydown="if(event.key==='Enter') window.zaloguj()">
-        <button onclick="window.zaloguj()" style="margin-top: 8px;">Zaloguj siÄ™</button>
+        <label for="password-input">Hasło</label>
+        <input type="password" id="password-input" placeholder="Wpisz hasło" onkeydown="if(event.key==='Enter') window.zaloguj()">
+        <button onclick="window.zaloguj()" style="margin-top: 8px;">Zaloguj się</button>
         <p id="error-msg" class="error" role="alert" aria-live="assertive" style="text-align: center;"></p>
     </div>
 
-    <!-- PANEL GĹĂ“WNY -->
+    <!-- PANEL GŁÓWNY -->
     <div id="app-screen" class="card hidden">
         
         <button class="info-btn floating-info-btn" onclick="window.otworzModalInfo()" title="Informacje o aplikacji" aria-label="Informacje o aplikacji">i</button>
 
         <div class="app-header-bar">
             <div style="display:flex; align-items:center; gap:8px;">
-                <button class="info-btn close-app-btn" onclick="window.zamknijAplikacje()" title="Zamknij aplikacjÄ™" aria-label="Zamknij aplikacjÄ™"><svg class="bi" aria-hidden="true"><use href="#bi-close"/></svg></button>
+                <button class="info-btn close-app-btn" onclick="window.zamknijAplikacje()" title="Zamknij aplikację" aria-label="Zamknij aplikację"><svg class="bi" aria-hidden="true"><use href="#bi-close"/></svg></button>
             </div>
             <div class="current-date-display" id="header-current-date"><div class="skeleton-line header-date-skeleton" aria-hidden="true"></div></div>
 
             <div class="storage-usage hidden" id="header-storage-usage"
                  role="button" tabindex="0"
-                 aria-label="Przelicz rozmiar zdjÄ™Ä‡ w bazie"
-                 title="Rozmiar zdjÄ™Ä‡ w bazie. Kliknij, aby przeliczyÄ‡."
+                 aria-label="Przelicz rozmiar zdjęć w bazie"
+                 title="Rozmiar zdjęć w bazie. Kliknij, aby przeliczyć."
                  onclick="window.odswiezRozmiarZdjec()">
-                <svg class="bi" aria-hidden="true"><use href="#bi-image"/></svg> <span id="header-storage-value">â€”</span>
+                <svg class="bi" aria-hidden="true"><use href="#bi-image"/></svg> <span id="header-storage-value">—</span>
             </div>
             
             <div class="user-profile-container">
@@ -167,29 +167,29 @@
                     <label for="wybor-motywu-dd">Motyw kolorystyczny:</label>
                     <select id="wybor-motywu-dd" onchange="window.zmienMotyw(this.value)">
                         <optgroup label="Jasne motywy">
-                            <option value="mint-light">MiÄ™towy (Pastelowy)</option>
-                            <option value="sky-light">BĹ‚Ä™kitny (Niebo)</option>
+                            <option value="mint-light">Miętowy (Pastelowy)</option>
+                            <option value="sky-light">Błękitny (Niebo)</option>
                             <option value="sepia-light">Sepia</option>
                             <option value="lavender-light">Lawendowy (Fioletowy)</option>
-                            <option value="gray-light">Odcienie szaroĹ›ci</option>
+                            <option value="gray-light">Odcienie szarości</option>
                         </optgroup>
                         <optgroup label="Ciemne motywy">
                             <option value="midnight-blue">Niebieski (Midnight)</option>
-                            <option value="forest-dark">LeĹ›ny (Zielony)</option>
+                            <option value="forest-dark">Leśny (Zielony)</option>
                             <option value="steel-dark">Stalowy (Ciemny)</option>
-                            <option value="plum-dark">Ĺšliwkowy (Fioletowy)</option>
+                            <option value="plum-dark">Śliwkowy (Fioletowy)</option>
                         </optgroup>
                     </select>
 
                     <label for="wybor-czcionki-dd">Rozmiar tekstu:</label>
                     <select id="wybor-czcionki-dd" onchange="window.zmienCzcionke(this.value)">
-                        <option value="small">MaĹ‚a</option>
+                        <option value="small">Mała</option>
                         <option value="normal">Standardowa</option>
-                        <option value="large">DuĹĽa</option>
-                        <option value="xlarge">Bardzo duĹĽa</option>
+                        <option value="large">Duża</option>
+                        <option value="xlarge">Bardzo duża</option>
                     </select>
 
-                    <label for="wybor-rodzaju-czcionki-dd">KrĂłj tekstu:</label>
+                    <label for="wybor-rodzaju-czcionki-dd">Krój tekstu:</label>
                     <select id="wybor-rodzaju-czcionki-dd" onchange="window.zmienRodzajCzcionki(this.value)">
                         <option value="inter">Inter</option>
                         <option value="roboto">Roboto</option>
@@ -201,17 +201,17 @@
 
 
                     <label for="biometria-dd" style="display:block; margin-top:10px;">Biometria</label>
-                    <select id="biometria-dd" aria-label="Biometria â€” blokada po bezczynnoĹ›ci" style="width:100%;">
-                        <option value="off">WyĹ‚Ä…czona</option>
+                    <select id="biometria-dd" aria-label="Biometria — blokada po bezczynności" style="width:100%;">
+                        <option value="off">Wyłączona</option>
                         <option value="1">Po 1 minucie</option>
                         <option value="3">Po 3 minutach</option>
                         <option value="5">Po 5 minutach</option>
                     </select>
-                    <p class="text-muted" style="font-size:0.78em; margin:4px 0 0 0;">DostÄ™pne w APK, gdy telefon ma skonfigurowany odcisk palca lub twarz.</p>
+                    <p class="text-muted" style="font-size:0.78em; margin:4px 0 0 0;">Dostępne w APK, gdy telefon ma skonfigurowany odcisk palca lub twarz.</p>
 
                     <hr style="margin: 12px 0; border: 0; border-top: 1px solid var(--border-color);">
-                    <button onclick="window.otworzModalZmianyHasla(); window.zamknijDropdownMenu();" class="btn-info" style="margin: 0 0 8px 0;"><svg class="bi" aria-hidden="true"><use href="#bi-key"/></svg>ZmieĹ„ hasĹ‚o</button>
-                    <button onclick="window.wyloguj(); window.zamknijDropdownMenu();" class="btn-danger" style="margin: 0;"><svg class="bi" aria-hidden="true"><use href="#bi-logout"/></svg>Wyloguj siÄ™</button>
+                    <button onclick="window.otworzModalZmianyHasla(); window.zamknijDropdownMenu();" class="btn-info" style="margin: 0 0 8px 0;"><svg class="bi" aria-hidden="true"><use href="#bi-key"/></svg>Zmień hasło</button>
+                    <button onclick="window.wyloguj(); window.zamknijDropdownMenu();" class="btn-danger" style="margin: 0;"><svg class="bi" aria-hidden="true"><use href="#bi-logout"/></svg>Wyloguj się</button>
                 </div>
             </div>
         </div>
@@ -221,7 +221,7 @@
             <div class="tiles-grid">
                 <div class="tile tile-success" onclick="window.otworzModul('sprzedaz')">
                     <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-sprzedaz"/></svg></span>
-                    <span>SprzedaĹĽ</span>
+                    <span>Sprzedaż</span>
                 </div>
                 <div class="tile tile-success" onclick="window.otworzModul('raporty')">
                     <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-raporty"/></svg></span>
@@ -230,12 +230,12 @@
                 </div>
                 <div class="tile tile-brown" onclick="window.otworzModul('sprzatanie')">
                     <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-sprzatanie"/></svg></span>
-                    <span>SprzÄ…tanie i PĂłĹ‚ki</span>
+                    <span>Sprzątanie i Półki</span>
                 </div>
                 <div class="tile tile-brown" onclick="window.otworzModul('tpsy')">
                     <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-tpsy"/></svg></span>
                     <span>TPSy</span>
-                    <span id="tpsy-badge" class="notification-badge warning hidden" title="Dzisiaj koĹ„czy siÄ™ TPS!">!</span>
+                    <span id="tpsy-badge" class="notification-badge warning hidden" title="Dzisiaj kończy się TPS!">!</span>
                 </div>
                 <div class="tile tile-brown" onclick="window.otworzModul('liczenie')">
                     <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-liczenie"/></svg></span>
@@ -252,11 +252,11 @@
                 <div class="tile tile-blue" onclick="window.otworzModul('grafik')">
                     <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-grafik"/></svg></span>
                     <span>Grafik</span>
-                    <span id="grafik-badge" class="notification-badge warning hidden" title="PotwierdĹş dzisiejszÄ… obecnoĹ›Ä‡">!</span>
+                    <span id="grafik-badge" class="notification-badge warning hidden" title="Potwierdź dzisiejszą obecność">!</span>
                 </div>
                 <div class="tile tile-blue" onclick="window.otworzModul('wiadomosci')">
                     <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-wiadomosci"/></svg></span>
-                    <span>WiadomoĹ›ci</span>
+                    <span>Wiadomości</span>
                     <span id="wiadomosci-badge" class="notification-badge hidden">0</span>
                 </div>
                 <div class="tile tile-blue" onclick="window.otworzModul('misje')">
@@ -267,12 +267,12 @@
                 <div class="tile tile-yellow" onclick="window.otworzModul('marketing')">
                     <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-marketing"/></svg></span>
                     <span>Marketing</span>
-                    <span id="marketing-badge" class="notification-badge warning hidden" title="DziĹ› start lub koniec promocji" aria-label="DziĹ› start lub koniec promocji">!</span>
+                    <span id="marketing-badge" class="notification-badge warning hidden" title="Dziś start lub koniec promocji" aria-label="Dziś start lub koniec promocji">!</span>
                 </div>
                 <div class="tile tile-gray admin-only-tile" onclick="window.otworzModul('pracownicy')" id="tile-pracownicy" style="display: none;">
                     <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-pracownicy"/></svg></span>
                     <span>Pracownicy</span>
-                    <span id="pracownicy-badge" class="notification-badge warning hidden" title="Wymagane odnowienie badaĹ„/BHP">!</span>
+                    <span id="pracownicy-badge" class="notification-badge warning hidden" title="Wymagane odnowienie badań/BHP">!</span>
                 </div>
                 <div class="tile tile-gray" onclick="window.otworzModul('statystyki')" id="tile-statystyki" style="display: none;">
                     <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-statystyki"/></svg></span>
@@ -285,10 +285,10 @@
             </div>
         </div>
 
-        <!-- MODUĹ TPSy -->
+        <!-- MODUŁ TPSy -->
         <div id="modul-tpsy" class="hidden">
             <div class="module-nav-bar">
-                <h3>âŹł Terminy PrzydatnoĹ›ci (TPSy)</h3>
+                <h3>⏳ Terminy Przydatności (TPSy)</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
             
@@ -312,7 +312,7 @@
                     </div>
                     
                     <div class="actions-row" style="margin-top: 14px; display: flex; gap: 8px; align-items: center;">
-                        <button type="button" id="tps-usun-btn" onclick="window.usunAktualnyTps()" class="btn-danger hidden" style="margin: 0;">UsuĹ„</button>
+                        <button type="button" id="tps-usun-btn" onclick="window.usunAktualnyTps()" class="btn-danger hidden" style="margin: 0;">Usuń</button>
                         <button type="button" onclick="window.toggleFormularzDodajTps(false)" class="btn-neutral" style="margin: 0;">Anuluj</button>
                         <button type="button" onclick="window.zapiszNowyTps()" class="btn-success" style="margin: 0 0 0 auto;">Zapisz towar</button>
                     </div>
@@ -327,21 +327,21 @@
             <div id="tpsy-lista-container"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
         </div>
         
-        <!-- MODUĹ SPRZEDAĹ»Y -->
+        <!-- MODUŁ SPRZEDAŻY -->
         <div id="modul-sprzedaz" class="hidden">
             <div id="view-monthly">
                 <div class="module-nav-bar">
-                    <h3>đź“Š Podsumowanie SprzedaĹĽy</h3>
+                    <h3>📊 Podsumowanie Sprzedaży</h3>
                     <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
                 </div>
 
-                <label for="wybrany-miesiac">Wybierz miesiÄ…c:</label>
+                <label for="wybrany-miesiac">Wybierz miesiąc:</label>
                 <input type="month" id="wybrany-miesiac" onchange="window.zaladujMiesiacTabela(); if (currentUserData?.rola === 'admin') pobierzRaportyDlaAdmina();">
                 
                 <div style="margin-top: 10px;">
                     <div class="collapsible-header" onclick="window.toggleCollapsible('plans-content', 'plans-arrow')">
-                        <span>đźŽŻ Analiza PlanĂłw MiesiÄ™cznych</span>
-                        <span id="plans-arrow">â–Ľ RozwiĹ„</span>
+                        <span>🎯 Analiza Planów Miesięcznych</span>
+                        <span id="plans-arrow">▼ Rozwiń</span>
                     </div>
                     <div id="plans-content" class="collapsible-content">
                         <div id="plans-container"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
@@ -352,8 +352,8 @@
                 
                 <div id="admin-daily-section" class="hidden" style="margin-top: 18px;">
                     <div class="collapsible-header info" onclick="window.toggleCollapsible('reports-daily-content', 'reports-daily-arrow')">
-                        <span>đź“‹ Ostatnie Raporty (Dziennik - bieĹĽÄ…cy okres)</span>
-                        <span id="reports-daily-arrow">â–Ľ RozwiĹ„</span>
+                        <span>📋 Ostatnie Raporty (Dziennik - bieżący okres)</span>
+                        <span id="reports-daily-arrow">▼ Rozwiń</span>
                     </div>
                     <div id="reports-daily-content" class="collapsible-content">
                         <div id="reports-list"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
@@ -363,15 +363,15 @@
 
             <div id="view-daily" class="hidden">
                 <div class="module-nav-bar">
-                    <h3 id="daily-title">đź“ť Raport Dzienny</h3>
-                    <button class="btn-back" onclick="window.otworzModul('sprzedaz')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>MiesiÄ…c</button>
+                    <h3 id="daily-title">📝 Raport Dzienny</h3>
+                    <button class="btn-back" onclick="window.otworzModul('sprzedaz')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Miesiąc</button>
                 </div>
                 
                 <label for="raport-data">Data raportu:</label>
                 <input type="date" id="raport-data" onchange="window.zmienDateWFormularzu()">
 
                 <div class="field-group">
-                    <label>đź‘Ą Sprzedawcy odpowiedzialni za wynik (z grafiku):</label>
+                    <label>👥 Sprzedawcy odpowiedzialni za wynik (z grafiku):</label>
                     <div id="sprzedawcy-info-container" style="background: var(--card-bg); padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
                         <div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div>
                     </div>
@@ -379,61 +379,61 @@
 
                 <div class="grid-2">
                     <div class="field-group">
-                        <label>â• KAWA</label>
-                        <input type="number" id="kawa-ilosc" placeholder="IloĹ›Ä‡ (szt.)">
-                        <input type="number" step="0.01" id="kawa-wartosc" placeholder="WartoĹ›Ä‡ (zĹ‚)" style="margin-bottom:0;">
+                        <label>☕ KAWA</label>
+                        <input type="number" id="kawa-ilosc" placeholder="Ilość (szt.)">
+                        <input type="number" step="0.01" id="kawa-wartosc" placeholder="Wartość (zł)" style="margin-bottom:0;">
                     </div>
 
                     <div class="field-group">
-                        <label>đźŚ­ HOT-DOG (HD)</label>
-                        <input type="number" id="hd-ilosc" placeholder="IloĹ›Ä‡ (szt.)">
-                        <input type="number" step="0.01" id="hd-wartosc" placeholder="WartoĹ›Ä‡ (zĹ‚)" style="margin-bottom:0;">
+                        <label>🌭 HOT-DOG (HD)</label>
+                        <input type="number" id="hd-ilosc" placeholder="Ilość (szt.)">
+                        <input type="number" step="0.01" id="hd-wartosc" placeholder="Wartość (zł)" style="margin-bottom:0;">
                     </div>
                 </div>
 
                 <div class="field-group">
-                    <label>đź›’ SKLEP</label>
-                    <input type="number" step="0.01" id="sklep-wartosc" placeholder="WartoĹ›Ä‡ caĹ‚kowita (zĹ‚)" style="margin-bottom:0;">
+                    <label>🛒 SKLEP</label>
+                    <input type="number" step="0.01" id="sklep-wartosc" placeholder="Wartość całkowita (zł)" style="margin-bottom:0;">
                 </div>
 
                 <button onclick="window.zapiszSprzedaz()" id="btn-zapisz-raport" class="btn-success"><svg class="bi" aria-hidden="true"><use href="#bi-save"/></svg>Zapisz / Aktualizuj Raport</button>
             </div>
         </div>
 
-        <!-- MODUĹ PREMIA -->
+        <!-- MODUŁ PREMIA -->
         <div id="modul-premia" class="hidden">
             <div class="module-nav-bar">
-                <h3>đź’° Kalkulator Premii</h3>
+                <h3>💰 Kalkulator Premii</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
 
-            <label for="premia-miesiac">Wybierz miesiÄ…c:</label>
+            <label for="premia-miesiac">Wybierz miesiąc:</label>
             <input type="month" id="premia-miesiac" onchange="window.zaladujModulPremia()">
 
             <div id="admin-premia-panel" class="field-group hidden" style="margin-top: 12px; border-style: dashed; border-color: var(--success);">
-                <h4 style="color: var(--success);">âš™ď¸Ź Panel Admina: Kwoty Bazowe i Warunki Premii</h4>
+                <h4 style="color: var(--success);">⚙️ Panel Admina: Kwoty Bazowe i Warunki Premii</h4>
                 <div class="grid-3">
                     <div>
-                        <label>â• Kawa (zĹ‚):</label>
+                        <label>☕ Kawa (zł):</label>
                         <input type="number" step="0.01" id="admin-pula-kawa" placeholder="0.00">
                     </div>
                     <div>
-                        <label>đźŚ­ HD (zĹ‚):</label>
+                        <label>🌭 HD (zł):</label>
                         <input type="number" step="0.01" id="admin-pula-hd" placeholder="0.00">
                     </div>
                     <div>
-                        <label>đź›’ Sklep (zĹ‚):</label>
+                        <label>🛒 Sklep (zł):</label>
                         <input type="number" step="0.01" id="admin-pula-sklep" placeholder="0.00">
                     </div>
                 </div>
 
                 <hr style="margin: 14px 0; border: 0; border-top: 1px solid var(--border-color);">
-                <h5 style="color: var(--success);">đź“‹ Warunki do speĹ‚nienia</h5>
+                <h5 style="color: var(--success);">📋 Warunki do spełnienia</h5>
                 <div id="admin-warunki-lista-container" style="margin-bottom: 10px;"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
                 
                 <div style="background: var(--card-bg); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
                     <label>Opis nowego warunku:</label>
-                    <input type="text" id="admin-nowy-warunek-opis" placeholder="np. Brak spĂłĹşnieĹ„ w miesiÄ…cu lub odpowiednia czystoĹ›Ä‡">
+                    <input type="text" id="admin-nowy-warunek-opis" placeholder="np. Brak spóźnień w miesiącu lub odpowiednia czystość">
                     <label>Dotyczy:</label>
                     <select id="admin-nowy-warunek-docelowo">
                         <option value="wszyscy">Wszyscy pracownicy</option>
@@ -441,36 +441,36 @@
                     <button onclick="window.dodajWarunekPremiaAdmin()" class="btn-info btn-sm"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj warunek</button>
                 </div>
 
-                <button onclick="window.zapiszPuleIPulaWarunkowAdmin()" class="btn-success" style="margin-top: 14px;"><svg class="bi" aria-hidden="true"><use href="#bi-save"/></svg>Zapisz konfiguracjÄ™ premii</button>
+                <button onclick="window.zapiszPuleIPulaWarunkowAdmin()" class="btn-success" style="margin-top: 14px;"><svg class="bi" aria-hidden="true"><use href="#bi-save"/></svg>Zapisz konfigurację premii</button>
             </div>
 
             <div id="admin-dodatkowa-premia-wrapper" class="hidden" style="margin-top: 14px;">
                 <div class="collapsible-header info" onclick="window.toggleCollapsible('admin-dp-content', 'admin-dp-arrow')">
-                    <span>âš™ď¸Ź Panel Admina: Dodatkowa Premia RÄ™czna</span>
-                    <span id="admin-dp-arrow">â–Ľ RozwiĹ„</span>
+                    <span>⚙️ Panel Admina: Dodatkowa Premia Ręczna</span>
+                    <span id="admin-dp-arrow">▼ Rozwiń</span>
                 </div>
                 <div id="admin-dp-content" class="collapsible-content" style="border-style: dashed; border-color: var(--info); background: var(--card-bg);">
                     <label>Pracownik:</label>
-                    <select id="admin-dp-pracownik"><option value="">WczytujÄ™ pracownikĂłw...</option></select>
-                    <label>Kwota (zĹ‚) (dodatnia lub ujemna, np. 150 lub -50):</label>
+                    <select id="admin-dp-pracownik"><option value="">Wczytuję pracowników...</option></select>
+                    <label>Kwota (zł) (dodatnia lub ujemna, np. 150 lub -50):</label>
                     <input type="number" step="0.01" id="admin-dp-kwota" placeholder="0.00">
-                    <label>Opis (za co / powĂłd):</label>
-                    <input type="text" id="admin-dp-opis" maxlength="200" placeholder="np. Za wzorowÄ… organizacjÄ™ inwentaryzacji">
-                    <button onclick="window.zapiszDodatkowaPremiaAdmin()" class="btn-info"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj / Aktualizuj premiÄ™ rÄ™cznÄ…</button>
+                    <label>Opis (za co / powód):</label>
+                    <input type="text" id="admin-dp-opis" maxlength="200" placeholder="np. Za wzorową organizację inwentaryzacji">
+                    <button onclick="window.zapiszDodatkowaPremiaAdmin()" class="btn-info"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj / Aktualizuj premię ręczną</button>
                 </div>
             </div>
 
             <div id="premia-wyniki-container" style="margin-top: 20px;"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
             
             <p class="text-muted" style="margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--border-color); text-align: center; font-style: italic;">
-                Ostateczna decyzja o wypĹ‚acie premii i jej wysokoĹ›ci naleĹĽy do pracodawcy.
+                Ostateczna decyzja o wypłacie premii i jej wysokości należy do pracodawcy.
             </p>
         </div>
 
-        <!-- MODAL WARUNKĂ“W PREMII -->
+        <!-- MODAL WARUNKÓW PREMII -->
         <div id="modal-premia-warunki" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 480px;">
-                <h4 id="modal-pw-tytul">đź“‹ Status warunkĂłw premii</h4>
+                <h4 id="modal-pw-tytul">📋 Status warunków premii</h4>
                 <div id="modal-pw-tresc"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
                 <div style="margin-top: 18px;">
                     <button onclick="window.zamknijModalPremiaWarunki()" class="btn-neutral" style="margin:0;">Zamknij</button>
@@ -478,29 +478,29 @@
             </div>
         </div>
 
-        <!-- MODUĹ WIADOMOĹšCI -->
+        <!-- MODUŁ WIADOMOŚCI -->
         <div id="modul-wiadomosci" class="hidden">
             <div class="module-nav-bar">
-                <h3>đź’¬ WewnÄ™trzna Poczta</h3>
+                <h3>💬 Wewnętrzna Poczta</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
             
-            <button onclick="window.otworzFormularzNowejWiadomosci()" class="btn-success"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Nowa wiadomoĹ›Ä‡</button>
+            <button onclick="window.otworzFormularzNowejWiadomosci()" class="btn-success"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Nowa wiadomość</button>
             
             <button class="msg-tab-btn hidden" id="tab-wszystkie" onclick="window.przelaczTabWiadomosci('wszystkie')"><svg class="bi" aria-hidden="true"><use href="#bi-globe"/></svg> Wszystkie (Admin)</button>
 
             <div id="wiadomosci-lista-container" style="margin-top: 14px;"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
         </div>
 
-        <!-- MODUĹ MARKETING -->
+        <!-- MODUŁ MARKETING -->
         <div id="modul-marketing" class="hidden">
             <div class="module-nav-bar">
-                <h3>đź“Ł Marketing â€” akcje i wydarzenia</h3>
+                <h3>📣 Marketing — akcje i wydarzenia</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
 
             <div id="marketing-admin-panel" class="hidden" style="margin-bottom:12px;">
-                <button onclick="window.otworzModalMarketing()" class="btn-success"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj promocjÄ™</button>
+                <button onclick="window.otworzModalMarketing()" class="btn-success"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj promocję</button>
             </div>
 
             <div id="marketing-lista-container"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
@@ -509,7 +509,7 @@
         <!-- MODAL DODAWANIA/EDYCJI PROMOCJI -->
         <div id="modal-marketing" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width:560px;">
-                <h4 id="modal-marketing-tytul">âž• Nowa promocja</h4>
+                <h4 id="modal-marketing-tytul">➕ Nowa promocja</h4>
                 <input type="hidden" id="marketing-id">
 
                 <label for="marketing-nazwa">Nazwa:</label>
@@ -517,22 +517,22 @@
 
                 <div class="grid-2">
                     <div>
-                        <label for="marketing-od">ObowiÄ…zuje od:</label>
+                        <label for="marketing-od">Obowiązuje od:</label>
                         <input type="date" id="marketing-od" style="margin-bottom:0;">
                     </div>
                     <div>
-                        <label for="marketing-do">ObowiÄ…zuje do:</label>
+                        <label for="marketing-do">Obowiązuje do:</label>
                         <input type="date" id="marketing-do" style="margin-bottom:0;">
                     </div>
                 </div>
 
-                <label for="marketing-opis" style="margin-top:10px;">KrĂłtki opis:</label>
+                <label for="marketing-opis" style="margin-top:10px;">Krótki opis:</label>
                 <textarea id="marketing-opis" maxlength="1000" rows="4" placeholder="Opis akcji promocyjnej lub wydarzenia..."></textarea>
 
-                <label>ZdjÄ™cie (opcjonalnie):</label>
+                <label>Zdjęcie (opcjonalnie):</label>
                 <input type="file" id="marketing-zdjecie-input" accept="image/*">
                 <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-                    <button type="button" onclick="window.dodajZdjecieMarketingAparatem()" class="btn-info" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>ZrĂłb zdjÄ™cie</button>
+                    <button type="button" onclick="window.dodajZdjecieMarketingAparatem()" class="btn-info" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>Zrób zdjęcie</button>
                 </div>
                 <div id="marketing-zdjecie-preview" style="margin-top:6px; text-align:center;"></div>
 
@@ -543,57 +543,57 @@
             </div>
         </div>
 
-        <!-- MODAL PODGLÄ„DU PROMOCJI -->
+        <!-- MODAL PODGLĄDU PROMOCJI -->
         <div id="modal-marketing-podglad" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width:640px;">
-                <h4 id="marketing-podglad-tytul">đź“Ł Promocja</h4>
+                <h4 id="marketing-podglad-tytul">📣 Promocja</h4>
                 <p id="marketing-podglad-okres" class="text-muted" style="margin:0 0 10px 0;"></p>
                 <div id="marketing-podglad-opis" style="white-space:pre-wrap; margin-bottom:12px;"></div>
                 <div id="marketing-podglad-zdjecie" style="text-align:center;"></div>
                 <div class="flex-row" style="margin-top:14px;">
                     <button id="marketing-podglad-edytuj" onclick="window.edytujMarketingZPodgladu()" class="btn-info hidden" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-edit"/></svg>Edytuj</button>
-                    <button id="marketing-podglad-usun" onclick="window.usunMarketingZPodgladu()" class="btn-danger hidden" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>UsuĹ„</button>
+                    <button id="marketing-podglad-usun" onclick="window.usunMarketingZPodgladu()" class="btn-danger hidden" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Usuń</button>
                     <button onclick="window.zamknijPodgladMarketing()" class="btn-neutral" style="margin:0 0 0 auto;">Zamknij</button>
                 </div>
             </div>
         </div>
 
-        <!-- MODAL NOWEJ WIADOMOĹšCI -->
+        <!-- MODAL NOWEJ WIADOMOŚCI -->
         <div id="modal-nowa-wiadomosc" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content">
-                <h4 id="modal-msg-tytul">âś‰ď¸Ź Nowa WiadomoĹ›Ä‡</h4>
+                <h4 id="modal-msg-tytul">✉️ Nowa Wiadomość</h4>
                 
                 <div class="field-group">
-                    <label>đź‘Ą Odbiorcy (Zaznacz adresatĂłw):</label>
+                    <label>👥 Odbiorcy (Zaznacz adresatów):</label>
                     <div id="msg-odbiorcy-checkboxes" style="max-height: 140px; overflow-y: auto; background: var(--card-bg); padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
                         <div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div>
                     </div>
                 </div>
 
-                <label for="msg-temat-input">Temat wiadomoĹ›ci:</label>
-                <input type="text" id="msg-temat-input" maxlength="150" placeholder="Wpisz temat wiadomoĹ›ci" style="margin-bottom:10px;">
+                <label for="msg-temat-input">Temat wiadomości:</label>
+                <input type="text" id="msg-temat-input" maxlength="150" placeholder="Wpisz temat wiadomości" style="margin-bottom:10px;">
 
-                <label>TreĹ›Ä‡ wiadomoĹ›ci:</label>
-                <textarea id="msg-tresc-input" maxlength="4000" rows="4" placeholder="Wpisz treĹ›Ä‡ wiadomoĹ›ci..."></textarea>
+                <label>Treść wiadomości:</label>
+                <textarea id="msg-tresc-input" maxlength="4000" rows="4" placeholder="Wpisz treść wiadomości..."></textarea>
 
-                <label>ZaĹ‚Ä…cz zdjÄ™cie (opcjonalnie):</label>
+                <label>Załącz zdjęcie (opcjonalnie):</label>
                 <input type="file" id="msg-zdjecie-input" accept="image/*">
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
-                    <button type="button" onclick="window.otworzAparatDlaWiadomosci()" class="btn-info" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>ZrĂłb zdjÄ™cie aparatem i wyĹ›lij</button>
+                    <button type="button" onclick="window.otworzAparatDlaWiadomosci()" class="btn-info" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>Zrób zdjęcie aparatem i wyślij</button>
                 </div>
                 <div id="msg-zdjecie-preview" style="margin-top: 5px; text-align: center;"></div>
 
                 <div class="field-group" style="background: var(--preview-bg);">
                     <label style="display:flex; align-items:center; gap:10px; cursor:pointer; margin:0;">
                         <input type="checkbox" id="msg-wazne-checkbox">
-                        <span><strong>â­ Oznacz jako waĹĽne (Wysoki priorytet)</strong></span>
+                        <span><strong>⭐ Oznacz jako ważne (Wysoki priorytet)</strong></span>
                     </label>
-                    <span class="text-muted" style="display:block; margin-top:4px; font-size:0.82em;">WiadomoĹ›Ä‡ wyrĂłĹĽni siÄ™ na liĹ›cie odbiorcĂłw.</span>
+                    <span class="text-muted" style="display:block; margin-top:4px; font-size:0.82em;">Wiadomość wyróżni się na liście odbiorców.</span>
                 </div>
 
                 <div class="actions-row" style="margin-top: 15px;">
                     <button onclick="window.zamknijModalNowejWiadomosci()" class="btn-neutral" style="margin:0;">Anuluj</button>
-                    <button onclick="window.wyslijWiadomosc()" class="btn-success" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-send"/></svg>WyĹ›lij</button>
+                    <button onclick="window.wyslijWiadomosc()" class="btn-success" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-send"/></svg>Wyślij</button>
                 </div>
             </div>
         </div>
@@ -610,67 +610,67 @@
                 </div>
                 <input type="file" id="czat-plik-input" accept="image/*" class="hidden">
                 <div class="czat-forma">
-                    <button type="button" onclick="window.otworzMenuZalacznikaCzatu()" class="czat-dodaj" title="Dodaj plik lub zdjÄ™cie" aria-label="Dodaj plik lub zdjÄ™cie">+</button>
-                    <textarea id="czat-tresc" class="czat-pole" placeholder="Napisz wiadomoĹ›Ä‡..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); window.wyslijWiadomoscWWatku();}"></textarea>
-                    <button onclick="window.wyslijWiadomoscWWatku()" class="czat-wyslij" title="WyĹ›lij" aria-label="WyĹ›lij"><svg class="bi" aria-hidden="true"><use href="#bi-send"/></svg></button>
+                    <button type="button" onclick="window.otworzMenuZalacznikaCzatu()" class="czat-dodaj" title="Dodaj plik lub zdjęcie" aria-label="Dodaj plik lub zdjęcie">+</button>
+                    <textarea id="czat-tresc" class="czat-pole" placeholder="Napisz wiadomość..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); window.wyslijWiadomoscWWatku();}"></textarea>
+                    <button onclick="window.wyslijWiadomoscWWatku()" class="czat-wyslij" title="Wyślij" aria-label="Wyślij"><svg class="bi" aria-hidden="true"><use href="#bi-send"/></svg></button>
                 </div>
                 <div class="flex-row" style="justify-content:space-between; margin-top:8px;">
-                    <button id="czat-usun" onclick="window.usunCzat()" class="btn-danger hidden" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>UsuĹ„ caĹ‚y czat</button>
+                    <button id="czat-usun" onclick="window.usunCzat()" class="btn-danger hidden" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Usuń cały czat</button>
                     <button onclick="window.zamknijCzat()" class="btn-neutral" style="margin:0 0 0 auto;">Zamknij</button>
                 </div>
             </div>
         </div>
 
-        <!-- MODAL PODGLÄ„DU WIADOMOĹšCI -->
+        <!-- MODAL PODGLĄDU WIADOMOŚCI -->
         <div id="modal-podglad-wiadomosci" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 640px;">
-                <h4>đź“© SzczegĂłĹ‚y WiadomoĹ›ci</h4>
+                <h4>📩 Szczegóły Wiadomości</h4>
                 <input type="hidden" id="podglad-msg-id">
                 
                 <div id="podglad-msg-naglowek" class="field-group"></div>
                 
                 <div class="field-group" style="background: var(--card-bg);">
-                    <label>TreĹ›Ä‡ wiadomoĹ›ci:</label>
+                    <label>Treść wiadomości:</label>
                     <p id="podglad-msg-tresc" style="white-space: pre-wrap; margin: 6px 0 0 0;"></p>
                 </div>
 
                 <div id="podglad-msg-zdjecie-container" style="text-align: center; margin-top: 10px;"></div>
 
                 <div class="field-group" style="margin-top: 14px;">
-                    <label>đź‘Ą Statusy odbiorcĂłw:</label>
+                    <label>👥 Statusy odbiorców:</label>
                     <div id="podglad-msg-odbiorcy-statusy" style="font-size: 0.9em;"></div>
                 </div>
 
                 <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 18px;">
                     <div class="flex-row">
-                        <button onclick="window.otworzOdpowiedzWiadomosc()" style="margin:0;">â†©ď¸Ź Odpowiedz</button>
-                        <button id="btn-usun-wiadomosc-admin" onclick="window.usunWiadomoscPrzezAdmina()" class="btn-danger" style="margin:0; display:none;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>UsuĹ„</button>
+                        <button onclick="window.otworzOdpowiedzWiadomosc()" style="margin:0;">↩️ Odpowiedz</button>
+                        <button id="btn-usun-wiadomosc-admin" onclick="window.usunWiadomoscPrzezAdmina()" class="btn-danger" style="margin:0; display:none;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Usuń</button>
                     </div>
                     <button onclick="window.zamknijModalPodgladuWiadomosci()" class="btn-neutral" style="margin:0;">Zamknij</button>
                 </div>
             </div>
         </div>
 
-        <!-- MODUĹ STATYSTYKI -->
+        <!-- MODUŁ STATYSTYKI -->
         <div id="modul-statystyki" class="hidden">
             <div class="module-nav-bar">
-                <h3>đź“ Dane i Statystyki Systemu</h3>
+                <h3>📈 Dane i Statystyki Systemu</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
-            <p class="text-muted">Generuj zaawansowane raporty i analizuj wyniki zespoĹ‚u.</p>
+            <p class="text-muted">Generuj zaawansowane raporty i analizuj wyniki zespołu.</p>
 
             <details class="field-group" id="statystyki-opcje-panel">
-                <summary style="cursor: pointer; color: var(--primary); font-weight: 700;">đź“Š Generowanie raportĂłw statystycznych (kliknij, aby rozwinÄ…Ä‡)</summary>
+                <summary style="cursor: pointer; color: var(--primary); font-weight: 700;">📊 Generowanie raportów statystycznych (kliknij, aby rozwinąć)</summary>
                 <div style="margin-top: 14px;">
                     <label>Wybierz zakres czasu:</label>
                     <select id="stats-okres-typ" onchange="window.toggleStatsCustomDates()">
-                        <option value="biezacy">BieĹĽÄ…cy miesiÄ…c</option>
-                        <option value="poprzedni">Poprzedni miesiÄ…c</option>
-                        <option value="biezacy_kwartal">BieĹĽÄ…cy kwartaĹ‚</option>
-                        <option value="poprzedni_kwartal">Poprzedni kwartaĹ‚</option>
+                        <option value="biezacy">Bieżący miesiąc</option>
+                        <option value="poprzedni">Poprzedni miesiąc</option>
+                        <option value="biezacy_kwartal">Bieżący kwartał</option>
+                        <option value="poprzedni_kwartal">Poprzedni kwartał</option>
                         <option value="ten_rok">Ten rok</option>
                         <option value="30dni">Ostatnie 30 dni</option>
-                        <option value="custom">WĹ‚asny zakres dat (od-do)</option>
+                        <option value="custom">Własny zakres dat (od-do)</option>
                     </select>
 
                     <div id="stats-custom-dates-box" class="grid-2 hidden">
@@ -686,69 +686,69 @@
 
                     <label style="margin-top: 6px;">Zaznacz statystyki do wygenerowania:</label>
                     <div style="display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 6px;">
-                        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer;"><input type="checkbox" id="chk-stat-sprzedaz-ogolna" checked> SprzedaĹĽ Ĺ‚Ä…cznie, Ĺ›rednia dzienna oraz Najlepszy/Najgorszy dzieĹ„</label>
-                        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer;"><input type="checkbox" id="chk-stat-sprzedaz-pracownicy" checked> SprzedaĹĽ w podziale na pracownikĂłw (proporcjonalnie)</label>
-                        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer;"><input type="checkbox" id="chk-stat-dni-tygodnia" checked> SprzedaĹĽ w podziale na dni tygodnia</label>
-                        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer;"><input type="checkbox" id="chk-stat-misje" checked> Misje: liczba zadaĹ„ i realizacja w okresie</label>
-                        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer;"><input type="checkbox" id="chk-stat-plany" checked> Realizacja planĂłw sprzedaĹĽowych</label>
-                        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer;"><input type="checkbox" id="chk-stat-sprzatanie" checked> SprzÄ…tanie: wykonane, niewykonane oraz udziaĹ‚ pracownikĂłw</label>
+                        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer;"><input type="checkbox" id="chk-stat-sprzedaz-ogolna" checked> Sprzedaż łącznie, średnia dzienna oraz Najlepszy/Najgorszy dzień</label>
+                        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer;"><input type="checkbox" id="chk-stat-sprzedaz-pracownicy" checked> Sprzedaż w podziale na pracowników (proporcjonalnie)</label>
+                        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer;"><input type="checkbox" id="chk-stat-dni-tygodnia" checked> Sprzedaż w podziale na dni tygodnia</label>
+                        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer;"><input type="checkbox" id="chk-stat-misje" checked> Misje: liczba zadań i realizacja w okresie</label>
+                        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer;"><input type="checkbox" id="chk-stat-plany" checked> Realizacja planów sprzedażowych</label>
+                        <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer;"><input type="checkbox" id="chk-stat-sprzatanie" checked> Sprzątanie: wykonane, niewykonane oraz udział pracowników</label>
                     </div>
 
-                    <button onclick="window.przeliczIWygenerujStatystyki()" class="btn-success" style="margin-top: 14px;"><svg class="bi" aria-hidden="true"><use href="#bi-chart"/></svg>Oblicz i pokaĹĽ raport</button>
+                    <button onclick="window.przeliczIWygenerujStatystyki()" class="btn-success" style="margin-top: 14px;"><svg class="bi" aria-hidden="true"><use href="#bi-chart"/></svg>Oblicz i pokaż raport</button>
                 </div>
             </details>
 
-            <div id="statystyki-wynik-box" style="margin-top: 14px;">Kliknij przycisk powyĹĽej, aby skonfigurowaÄ‡ i wygenerowaÄ‡ raport.</div>
+            <div id="statystyki-wynik-box" style="margin-top: 14px;">Kliknij przycisk powyżej, aby skonfigurować i wygenerować raport.</div>
 
             <div style="margin-top: 20px;">
                 <div class="collapsible-header danger" onclick="window.toggleCollapsible('cleanup-content', 'cleanup-arrow')">
-                    <span>đź—‘ď¸Ź Czyszczenie archiwum danych serwera</span>
-                    <span id="cleanup-arrow">â–Ľ RozwiĹ„</span>
+                    <span>🗑️ Czyszczenie archiwum danych serwera</span>
+                    <span id="cleanup-arrow">▼ Rozwiń</span>
                 </div>
                 <div id="cleanup-content" class="collapsible-content" style="border-style: dashed; border-color: var(--danger); background: var(--card-bg);">
-                    <p class="val-red" style="font-size: 0.88em; margin-top: 0;">Usuwanie archiwalnych danych pozwala zwolniÄ‡ miejsce na serwerze i przyspieszyÄ‡ dziaĹ‚anie aplikacji.</p>
-                    <label>UsuĹ„ wszystkie dane starsze niĹĽ:</label>
+                    <p class="val-red" style="font-size: 0.88em; margin-top: 0;">Usuwanie archiwalnych danych pozwala zwolnić miejsce na serwerze i przyspieszyć działanie aplikacji.</p>
+                    <label>Usuń wszystkie dane starsze niż:</label>
                     <select id="cleanup-zakres" onchange="window.toggleCleanupCustomDate()">
-                        <option value="6">6 miesiÄ™cy</option>
-                        <option value="12">12 miesiÄ™cy</option>
-                        <option value="24">24 miesiÄ™cy</option>
-                        <option value="custom">WĹ‚asny zakres (Wybierz datÄ™ granicznÄ…)</option>
+                        <option value="6">6 miesięcy</option>
+                        <option value="12">12 miesięcy</option>
+                        <option value="24">24 miesięcy</option>
+                        <option value="custom">Własny zakres (Wybierz datę graniczną)</option>
                     </select>
 
                     <div id="cleanup-custom-box" class="hidden">
-                        <label>Wybierz datÄ™ granicznÄ…:</label>
+                        <label>Wybierz datę graniczną:</label>
                         <input type="date" id="cleanup-custom-date">
                     </div>
 
-                    <button onclick="window.uruchomProcedureUsuwaniaDanych()" class="btn-danger" style="margin-top: 10px;"><svg class="bi" aria-hidden="true"><use href="#bi-alert"/></svg>Wykonaj procedurÄ™ usuwania danych</button>
+                    <button onclick="window.uruchomProcedureUsuwaniaDanych()" class="btn-danger" style="margin-top: 10px;"><svg class="bi" aria-hidden="true"><use href="#bi-alert"/></svg>Wykonaj procedurę usuwania danych</button>
                 </div>
             </div>
         </div>
 
-        <!-- MODUĹ MISJE -->
+        <!-- MODUŁ MISJE -->
         <div id="modul-misje" class="hidden">
             <div class="module-nav-bar">
-                <h3>đźŽŻ Misje i Zadania</h3>
+                <h3>🎯 Misje i Zadania</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
             
             <div id="admin-misje-wrapper" class="hidden" style="margin-bottom: 18px;">
                 <div class="collapsible-header success" onclick="window.toggleCollapsible('admin-misje-content', 'admin-misje-arrow')">
-                    <span>âš™ď¸Ź Panel Admina: Wyznacz nowe zadanie</span>
-                    <span id="admin-misje-arrow">â–Ľ RozwiĹ„</span>
+                    <span>⚙️ Panel Admina: Wyznacz nowe zadanie</span>
+                    <span id="admin-misje-arrow">▼ Rozwiń</span>
                 </div>
                 <div id="admin-misje-content" class="collapsible-content" style="border-style: dashed; border-color: var(--success); background: var(--card-bg);">
-                    <label>Pracownicy (moĹĽna zaznaczyÄ‡ kilku):</label>
-                    <div id="misja-pracownicy-checkboxy" style="display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 10px;">WczytujÄ™ pracownikĂłw...</div>
+                    <label>Pracownicy (można zaznaczyć kilku):</label>
+                    <div id="misja-pracownicy-checkboxy" style="display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 10px;">Wczytuję pracowników...</div>
                     <button type="button" onclick="window.zaznaczWszystkichPracownikowMisji()" class="btn-neutral btn-sm" style="margin: 0 0 12px 0;"><svg class="bi" aria-hidden="true"><use href="#bi-check-square"/></svg>Zaznacz / odznacz wszystkich</button>
 
                     <label>Zadanie:</label>
-                    <textarea id="misja-tresc" maxlength="1000" rows="2" placeholder="Wpisz treĹ›Ä‡ zadania..."></textarea>
+                    <textarea id="misja-tresc" maxlength="1000" rows="2" placeholder="Wpisz treść zadania..."></textarea>
 
                     <label>Do kiedy:</label>
                     <input type="date" id="misja-termin">
 
-                    <button onclick="window.dodajMisje()" class="btn-success"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>UtwĂłrz i wyĹ›lij misjÄ™</button>
+                    <button onclick="window.dodajMisje()" class="btn-success"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Utwórz i wyślij misję</button>
                 </div>
             </div>
 
@@ -759,14 +759,14 @@
         <!-- MODAL MISJI -->
         <div id="modal-uniwersalna-misja" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 480px;">
-                <h4 id="modal-misja-tytul">đźŽŻ SzczegegĂłĹ‚y Zadania</h4>
+                <h4 id="modal-misja-tytul">🎯 Szczegegóły Zadania</h4>
                 <input type="hidden" id="m-edit-misja-id">
 
                 <div id="admin-edit-misja-sekcja" class="hidden">
                     <label>Pracownik:</label>
-                    <select id="m-edit-misja-pracownik"><option value="">WczytujÄ™...</option></select>
+                    <select id="m-edit-misja-pracownik"><option value="">Wczytuję...</option></select>
 
-                    <label>TreĹ›Ä‡ zadania:</label>
+                    <label>Treść zadania:</label>
                     <textarea id="m-edit-misja-tresc-admin" rows="2"></textarea>
 
                     <label>Termin wykonania (Do kiedy):</label>
@@ -775,7 +775,7 @@
 
                 <div id="pracownik-view-misja-sekcja">
                     <div class="field-group">
-                        <label>TreĹ›Ä‡ zadania:</label>
+                        <label>Treść zadania:</label>
                         <p id="m-edit-misja-tresc-pracownik" style="margin: 0; font-weight: 700;"></p>
                     </div>
                     <div class="field-group">
@@ -790,7 +790,7 @@
                     <option value="odebrane">odebrane</option>
                     <option value="zrobione">zrobione</option>
                     <option value="zaliczone">zaliczone</option>
-                    <option value="do wyjaĹ›nienia">do wyjaĹ›nienia</option>
+                    <option value="do wyjaśnienia">do wyjaśnienia</option>
                 </select>
 
                 <label>Uwagi / Komentarz:</label>
@@ -798,40 +798,40 @@
 
                 <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 15px;">
                     <button onclick="window.zapiszUniwersalnaMisja()" class="btn-success" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-save"/></svg>Zapisz zmiany</button>
-                    <button id="btn-usun-misja-admin" onclick="window.usunMisjeZModala()" class="btn-danger" style="margin:0; display:none;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>UsuĹ„ to zadanie</button>
+                    <button id="btn-usun-misja-admin" onclick="window.usunMisjeZModala()" class="btn-danger" style="margin:0; display:none;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Usuń to zadanie</button>
                     <button onclick="window.zamknijModalUniwersalnaMisja()" class="btn-neutral" style="margin:0;">Zamknij</button>
                 </div>
             </div>
         </div>
 
-        <!-- ==================== MODUĹ GRAFIK (INTERAKTYWNY) ==================== -->
+        <!-- ==================== MODUŁ GRAFIK (INTERAKTYWNY) ==================== -->
         <div id="modul-grafik" class="hidden">
             <div class="module-nav-bar">
-                <h3>đź“… Grafik Pracy</h3>
+                <h3>📅 Grafik Pracy</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
             
             <div style="margin-bottom: 10px;">
-                <label for="grafik-miesiac">Wybierz miesiÄ…c:</label>
+                <label for="grafik-miesiac">Wybierz miesiąc:</label>
                 <input type="month" id="grafik-miesiac" onchange="window.zaladujGrafikInteraktywny()" style="margin-bottom:0;">
             </div>
 
             <!-- PANEL KIEROWNIKA (ADMINA) -->
             <div id="admin-grafik-panel" class="field-group hidden" style="border-style: dashed; border-color: var(--primary);">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-                    <h4 style="margin:0; color: var(--primary);">âš™ď¸Ź Panel Kierownika: Edycja Grafiku</h4>
+                    <h4 style="margin:0; color: var(--primary);">⚙️ Panel Kierownika: Edycja Grafiku</h4>
                     <div class="flex-row" style="gap:6px; flex-wrap:wrap;">
                         <button onclick="window.zapiszGrafikInteraktywny(false)" class="btn-info btn-sm"><svg class="bi" aria-hidden="true"><use href="#bi-save"/></svg>Zapisz roboczy</button>
-                        <button id="btn-publikacja-grafiku" onclick="window.przelaczPublikacjeGrafiku()" class="btn-success btn-sm"><svg class="bi" aria-hidden="true"><use href="#bi-megaphone"/></svg>Opublikuj dla pracownikĂłw</button>
+                        <button id="btn-publikacja-grafiku" onclick="window.przelaczPublikacjeGrafiku()" class="btn-success btn-sm"><svg class="bi" aria-hidden="true"><use href="#bi-megaphone"/></svg>Opublikuj dla pracowników</button>
                         <button onclick="window.otworzModalDrukuGrafiku()" class="btn-neutral btn-sm"><svg class="bi" aria-hidden="true"><use href="#bi-printer"/></svg>Drukuj / PDF</button>
                     </div>
                 </div>
 
-                <!-- Dodawanie / Usuwanie pracownikĂłw w grafiku -->
+                <!-- Dodawanie / Usuwanie pracowników w grafiku -->
                 <div style="background: var(--card-bg); padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
                     <div class="collapsible-header" onclick="window.toggleCollapsible('grafik-pracownicy-content', 'grafik-pracownicy-arrow')" style="padding: 8px 10px; font-size: 0.9em;">
-                        <span>đź‘Ą Pracownicy w grafiku (kolejnoĹ›Ä‡ kolumn)</span>
-                        <span id="grafik-pracownicy-arrow">â–Ľ RozwiĹ„</span>
+                        <span>👥 Pracownicy w grafiku (kolejność kolumn)</span>
+                        <span id="grafik-pracownicy-arrow">▼ Rozwiń</span>
                     </div>
                     <div id="grafik-pracownicy-content" class="collapsible-content" style="padding-top:10px;">
                         <div id="grafik-pracownicy-chips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
@@ -841,7 +841,7 @@
                                 <option value="">-- Wybierz pracownika z bazy --</option>
                             </select>
                             <button onclick="window.dodajPracownikaDoGrafikuZSelecta()" class="btn-success btn-auto btn-sm" style="padding:8px 12px;"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj do grafiku</button>
-                            <button onclick="window.przeniesUrlopyNaKolejnyMiesiac()" class="btn-info btn-auto btn-sm" style="padding:8px 12px;" title="Przenosi pozostaĹ‚y urlop z tego miesiÄ…ca na nastÄ™pny"><svg class="bi" aria-hidden="true"><use href="#bi-skip"/></svg>PrzenieĹ› urlopy na nast. m-c</button>
+                            <button onclick="window.przeniesUrlopyNaKolejnyMiesiac()" class="btn-info btn-auto btn-sm" style="padding:8px 12px;" title="Przenosi pozostały urlop z tego miesiąca na następny"><svg class="bi" aria-hidden="true"><use href="#bi-skip"/></svg>Przenieś urlopy na nast. m-c</button>
                         </div>
                     </div>
                 </div>
@@ -854,32 +854,32 @@
                     <button id="btn-grafik-legenda-pracownik" onclick="window.toggleGrafikLegenda()" class="btn-neutral btn-sm hidden" style="margin:0; flex:1;"><svg class="bi" aria-hidden="true"><use href="#bi-search"/></svg>Legenda</button>
                     <button onclick="window.otworzModalDrukuGrafiku()" class="btn-neutral btn-sm" style="margin:0; flex:1;"><svg class="bi" aria-hidden="true"><use href="#bi-printer"/></svg>Drukuj / PDF</button>
                 </div>
-                <button onclick="window.otworzModalObecnosciGrafiku()" class="btn-success" style="margin:0; width:100%; min-height:48px; font-size:1.05em; font-weight:700;"><svg class="bi" aria-hidden="true"><use href="#bi-check"/></svg>PotwierdĹş obecnoĹ›Ä‡</button>
+                <button onclick="window.otworzModalObecnosciGrafiku()" class="btn-success" style="margin:0; width:100%; min-height:48px; font-size:1.05em; font-weight:700;"><svg class="bi" aria-hidden="true"><use href="#bi-check"/></svg>Potwierdź obecność</button>
             </div>
 
             <!-- Alerty walidacji obsady -->
             <div id="grafik-walidacja-box" class="hidden" style="margin-bottom: 10px;"></div>
 
-            <!-- Legenda (domyĹ›lnie zwiniÄ™ta â€” pokazuje jÄ… przycisk) -->
+            <!-- Legenda (domyślnie zwinięta — pokazuje ją przycisk) -->
             <div style="margin: 8px 0 0 0;">
                 <button id="btn-grafik-legenda" onclick="window.toggleGrafikLegenda()" class="btn-neutral btn-sm hidden"><svg class="bi" aria-hidden="true"><use href="#bi-search"/></svg>Legenda</button>
             </div>
             <div id="grafik-legenda-bar" class="grafik-legend hidden">
-                <span class="legend-item"><span class="legend-swatch" style="background: var(--grafik-holiday-bg);"></span> Niedziela / ĹšwiÄ™to (1 zm. Rano)</span>
-                <span class="legend-item"><span class="legend-swatch" style="background: var(--preview-bg); color: var(--text-color); font-weight:900; font-size:0.72em; line-height:14px; text-align:center;">X</span> NiedostÄ™pny (X)</span>
+                <span class="legend-item"><span class="legend-swatch" style="background: var(--grafik-holiday-bg);"></span> Niedziela / Święto (1 zm. Rano)</span>
+                <span class="legend-item"><span class="legend-swatch" style="background: var(--preview-bg); color: var(--text-color); font-weight:900; font-size:0.72em; line-height:14px; text-align:center;">X</span> Niedostępny (X)</span>
                 <span class="legend-item"><span class="legend-swatch" style="background: var(--grafik-leave-bg);"></span> Urlop (U)</span>
                 <span class="legend-item"><span class="legend-swatch" style="background: var(--grafik-l4-bg);"></span> Chorobowe (L4)</span>
                 <span class="text-muted" id="grafik-click-hint"></span>
             </div>
 
-            <!-- GĹ‚Ăłwna tabela grafiku -->
+            <!-- Główna tabela grafiku -->
             <div id="grafik-tabela-wrapper"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
 
             <!-- Podsumowanie statystyczne (tylko administrator) -->
             <div id="grafik-podsumowanie-admin" class="hidden" style="margin-top:16px;">
                 <div class="collapsible-header" onclick="window.toggleCollapsible('grafik-podsumowanie-content', 'grafik-podsumowanie-arrow')" style="padding:8px 10px; font-size:0.9em;">
-                    <span>đź“Š Podsumowanie statystyczne pracownikĂłw</span>
-                    <span id="grafik-podsumowanie-arrow">â–˛ ZwiĹ„</span>
+                    <span>📊 Podsumowanie statystyczne pracowników</span>
+                    <span id="grafik-podsumowanie-arrow">▲ Zwiń</span>
                 </div>
                 <div id="grafik-podsumowanie-content" class="collapsible-content open" style="padding-top:10px;">
                     <div id="grafik-podsumowanie-tabela"></div>
@@ -887,10 +887,10 @@
             </div>
         </div>
 
-        <!-- MODAL EDYCJI KOMĂ“RKI GRAFIKU (ADMIN) -->
+        <!-- MODAL EDYCJI KOMÓRKI GRAFIKU (ADMIN) -->
         <div id="modal-grafik-komorka" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 480px;">
-                <h4 id="modal-gk-tytul">âśŹď¸Ź Edycja dnia w grafiku</h4>
+                <h4 id="modal-gk-tytul">✏️ Edycja dnia w grafiku</h4>
                 <input type="hidden" id="gk-emp-id">
                 <input type="hidden" id="gk-day">
                 <input type="hidden" id="gk-shift">
@@ -898,11 +898,11 @@
                 <div class="field-group">
                     <label>Rodzaj wpisu:</label>
                     <select id="gk-typ" onchange="window.zmienTypKomorkiGrafiku()">
-                        <option value="praca">đź•’ Godziny pracy</option>
-                        <option value="urlop">đźŚ´ Urlop wypoczynkowy (wlicza do bilansu)</option>
-                        <option value="l4">đźŹĄ L4 / Zwolnienie lekarskie (wlicza do bilansu)</option>
-                        <option value="niedostepny">đźš« NiedostÄ™pny (X) â€” pracownik nie moĹĽe pracowaÄ‡</option>
-                        <option value="puste">đź§ą WyczyĹ›Ä‡ komĂłrkÄ™</option>
+                        <option value="praca">🕒 Godziny pracy</option>
+                        <option value="urlop">🌴 Urlop wypoczynkowy (wlicza do bilansu)</option>
+                        <option value="l4">🏥 L4 / Zwolnienie lekarskie (wlicza do bilansu)</option>
+                        <option value="niedostepny">🚫 Niedostępny (X) — pracownik nie może pracować</option>
+                        <option value="puste">🧹 Wyczyść komórkę</option>
                     </select>
 
                     <div id="gk-godziny-box" style="margin-top: 8px;">
@@ -918,11 +918,11 @@
                 </div>
 
                 <div class="field-group" style="background: var(--preview-bg);">
-                    <p class="text-muted" style="margin:0; font-size:0.86em;">đź’ˇ Wybierz â€žNiedostÄ™pny (X)â€ť, aby w kratce pojawiĹ‚ siÄ™ znak X â€” bez zmiany koloru.</p>
+                    <p class="text-muted" style="margin:0; font-size:0.86em;">💡 Wybierz „Niedostępny (X)”, aby w kratce pojawił się znak X — bez zmiany koloru.</p>
                 </div>
 
                 <div class="field-group" style="border-style: dashed; border-color: var(--info); background: var(--card-bg);">
-                    <label style="color: var(--info); margin-bottom: 6px;">âś… Potwierdzenie obecnoĹ›ci (dzieĹ„ wybranej komĂłrki)</label>
+                    <label style="color: var(--info); margin-bottom: 6px;">✅ Potwierdzenie obecności (dzień wybranej komórki)</label>
                     <div class="grid-2">
                         <div>
                             <label for="gk-obecnosc-od">Od:</label>
@@ -936,7 +936,7 @@
                     <p id="gk-obecnosc-info" class="text-muted" style="font-size:0.82em; margin:6px 0;"></p>
                     <div class="flex-row" style="gap:6px; flex-wrap:wrap;">
                         <button type="button" onclick="window.zapiszObecnoscZKomorkiGrafiku()" class="btn-info btn-sm" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-save"/></svg>Zapisz potwierdzenie</button>
-                        <button type="button" onclick="window.usunObecnoscZKomorkiGrafiku()" class="btn-neutral btn-sm" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>UsuĹ„ potwierdzenie</button>
+                        <button type="button" onclick="window.usunObecnoscZKomorkiGrafiku()" class="btn-neutral btn-sm" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Usuń potwierdzenie</button>
                     </div>
                 </div>
 
@@ -947,14 +947,14 @@
             </div>
         </div>
 
-        <!-- MODAL POTWIERDZENIA OBECNOĹšCI (PRACOWNIK) -->
+        <!-- MODAL POTWIERDZENIA OBECNOŚCI (PRACOWNIK) -->
         <div id="modal-obecnosc-grafik" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 480px;">
-                <h4>âś… Potwierdzenie obecnoĹ›ci</h4>
-                <p class="text-muted" style="font-size:0.86em; margin-top:0;">PotwierdĹş tylko swojÄ… obecnoĹ›Ä‡. Nie moĹĽna wprowadzaÄ‡ danych dla przyszĹ‚ych dni.</p>
+                <h4>✅ Potwierdzenie obecności</h4>
+                <p class="text-muted" style="font-size:0.86em; margin-top:0;">Potwierdź tylko swoją obecność. Nie można wprowadzać danych dla przyszłych dni.</p>
 
                 <div class="field-group">
-                    <label for="obecnosc-data">DzieĹ„:</label>
+                    <label for="obecnosc-data">Dzień:</label>
                     <input type="date" id="obecnosc-data" onchange="window.ustawDomyslneGodzinyObecnosci()">
 
                     <div class="grid-2">
@@ -972,27 +972,27 @@
 
                 <div class="actions-row" style="margin-top: 14px;">
                     <button onclick="window.zamknijModalObecnosciGrafiku()" class="btn-neutral" style="margin:0;">Anuluj</button>
-                    <button onclick="window.zatwierdzObecnoscPracownikaGrafiku()" class="btn-success" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-check"/></svg>ZatwierdĹş</button>
+                    <button onclick="window.zatwierdzObecnoscPracownikaGrafiku()" class="btn-success" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-check"/></svg>Zatwierdź</button>
                 </div>
             </div>
         </div>
 
-        <!-- MODAL DRUKU / PDF LISTY OBECNOĹšCI -->
+        <!-- MODAL DRUKU / PDF LISTY OBECNOŚCI -->
         <div id="modal-grafik-druk" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 480px;">
-                <h4 id="modal-grafik-druk-tytul">đź“Ą Generuj PDF Listy ObecnoĹ›ci</h4>
-                <p id="modal-grafik-druk-opis" class="text-muted">Wybierz pracownikĂłw, ktĂłrzy majÄ… znaleĹşÄ‡ siÄ™ w pliku PDF (z kolumnami Godziny, OD, DO, Podpis). DomyĹ›lnie pominiÄ™to Umowy Zlecenie.</p>
+                <h4 id="modal-grafik-druk-tytul">📥 Generuj PDF Listy Obecności</h4>
+                <p id="modal-grafik-druk-opis" class="text-muted">Wybierz pracowników, którzy mają znaleźć się w pliku PDF (z kolumnami Godziny, OD, DO, Podpis). Domyślnie pominięto Umowy Zlecenie.</p>
 
                 <div class="field-group">
                     <label style="font-weight:700;">Rodzaj wydruku:</label>
                     <div style="display:flex; gap:18px; flex-wrap:wrap;">
                         <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:normal; margin:0;">
                             <input type="radio" name="druk-tryb" value="pelny" checked onchange="window.ustawTrybModaluDruku()">
-                            <span>đź“‹ Lista obecnoĹ›ci</span>
+                            <span>📋 Lista obecności</span>
                         </label>
                         <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:normal; margin:0;">
                             <input type="radio" name="druk-tryb" value="godziny" onchange="window.ustawTrybModaluDruku()">
-                            <span>đź“„ Grafik godzinowy</span>
+                            <span>📄 Grafik godzinowy</span>
                         </label>
                     </div>
                 </div>
@@ -1005,7 +1005,7 @@
                 <div id="druk-statystyki-box" class="field-group hidden">
                     <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin:0;">
                         <input type="checkbox" id="druk-statystyki-chk">
-                        <span>đź“Š DoĹ‚Ä…cz podsumowanie statystyk na koĹ„cu</span>
+                        <span>📊 Dołącz podsumowanie statystyk na końcu</span>
                     </label>
                 </div>
 
@@ -1016,22 +1016,22 @@
             </div>
         </div>
 
-        <!-- MODUĹ PLANOGRAMY -->
+        <!-- MODUŁ PLANOGRAMY -->
         <div id="modul-planogram" class="hidden">
             <div class="module-nav-bar">
-                <h3>đź“‹ Planogramy Towaru</h3>
+                <h3>📋 Planogramy Towaru</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
             
             <div id="admin-planogram-kategoria-panel" class="field-group hidden" style="background: var(--card-bg); border-style: dashed; border-color: var(--primary);">
-                <h4 style="color: var(--primary);">âš™ď¸Ź Panel Admina: ZarzÄ…dzaj listÄ… pĂłĹ‚ek/stref</h4>
+                <h4 style="color: var(--primary);">⚙️ Panel Admina: Zarządzaj listą półek/stref</h4>
                 <div class="flex-row flex-row-mobile-col">
-                    <input type="text" id="nowa-polka-nazwa" maxlength="60" placeholder="Nazwa nowej pĂłĹ‚ki / strefy" style="margin:0;">
-                    <button onclick="window.dodajNowaPolkeDoListy()" class="btn-success btn-auto" style="margin:0; white-space: nowrap;"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj pĂłĹ‚kÄ™</button>
+                    <input type="text" id="nowa-polka-nazwa" maxlength="60" placeholder="Nazwa nowej półki / strefy" style="margin:0;">
+                    <button onclick="window.dodajNowaPolkeDoListy()" class="btn-success btn-auto" style="margin:0; white-space: nowrap;"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj półkę</button>
                 </div>
             </div>
 
-            <p class="text-muted">Wybierz pĂłĹ‚kÄ™/strefÄ™ z listy poniĹĽej, aby zobaczyÄ‡ aktualny planogram.</p>
+            <p class="text-muted">Wybierz półkę/strefę z listy poniżej, aby zobaczyć aktualny planogram.</p>
             <div id="planogramy-lista-container"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
         </div>
 
@@ -1042,12 +1042,12 @@
                 <div id="modal-planogram-tresc"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
                 
                 <div id="admin-planogram-edycja" class="field-group hidden" style="margin-top: 16px;">
-                    <h5 style="color: var(--success);">âš™ď¸Ź Panel Administratora (Dodaj zdjÄ™cia)</h5>
-                    <label>Wybierz jedno lub wiÄ™cej zdjÄ™Ä‡ z galerii:</label>
+                    <h5 style="color: var(--success);">⚙️ Panel Administratora (Dodaj zdjęcia)</h5>
+                    <label>Wybierz jedno lub więcej zdjęć z galerii:</label>
                     <input type="file" id="admin-planogram-file" accept="image/*" multiple>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;">
-                        <button onclick="window.dodajZdjeciaDoPlanogramu()" class="btn-success" style="margin: 0;"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj wybrane zdjÄ™cia</button>
-                        <button onclick="window.otworzAparatDlaPlanogramu()" class="btn-info" style="margin: 0;"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>ZrĂłb zdjÄ™cie aparatem</button>
+                        <button onclick="window.dodajZdjeciaDoPlanogramu()" class="btn-success" style="margin: 0;"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj wybrane zdjęcia</button>
+                        <button onclick="window.otworzAparatDlaPlanogramu()" class="btn-info" style="margin: 0;"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>Zrób zdjęcie aparatem</button>
                     </div>
                 </div>
 
@@ -1057,10 +1057,10 @@
             </div>
         </div>
 
-        <!-- MODAL APARATU (zdjÄ™cie planogramu) -->
+        <!-- MODAL APARATU (zdjęcie planogramu) -->
         <div id="modal-aparat" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 480px;">
-                <h4>đź“· Aparat â€” nowe zdjÄ™cie planogramu</h4>
+                <h4>📷 Aparat — nowe zdjęcie planogramu</h4>
                 <div id="aparat-blad" class="error hidden" style="margin-bottom: 10px;"></div>
                 <div style="position: relative; background: #000; border-radius: 8px; overflow: hidden;">
                     <video id="aparat-video" autoplay playsinline muted style="width: 100%; display: block;"></video>
@@ -1068,30 +1068,30 @@
                 </div>
                 <div style="margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap;">
                     <button id="aparat-btn-anuluj" onclick="window.zamknijAparat()" class="btn-neutral" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-close"/></svg>Anuluj</button>
-                    <button id="aparat-btn-zrob" onclick="window.zrobZdjecieAparatem()" class="btn-success" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>ZrĂłb zdjÄ™cie</button>
-                    <button id="aparat-btn-zatwierdz" onclick="window.zatwierdzZdjecieAparatem()" class="btn-success hidden" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-check"/></svg>ZatwierdĹş</button>
-                    <button id="aparat-btn-nowe" onclick="window.zrobNoweZdjecieAparatem()" class="btn-info hidden" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-refresh"/></svg>ZrĂłb nowe</button>
+                    <button id="aparat-btn-zrob" onclick="window.zrobZdjecieAparatem()" class="btn-success" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>Zrób zdjęcie</button>
+                    <button id="aparat-btn-zatwierdz" onclick="window.zatwierdzZdjecieAparatem()" class="btn-success hidden" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-check"/></svg>Zatwierdź</button>
+                    <button id="aparat-btn-nowe" onclick="window.zrobNoweZdjecieAparatem()" class="btn-info hidden" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-refresh"/></svg>Zrób nowe</button>
                 </div>
             </div>
         </div>
 
-        <!-- MODUĹ SPRZÄ„TANIE -->
+        <!-- MODUŁ SPRZĄTANIE -->
         <div id="modul-sprzatanie" class="hidden">
             <div class="module-nav-bar">
-                <h3>đź§ą Kontrola PĂłĹ‚ek i CzystoĹ›ci</h3>
+                <h3>🧹 Kontrola Półek i Czystości</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
             
             <div class="field-group grid-2">
                 <div>
-                    <label for="sprzatanie-miesiac">Wybierz miesiÄ…c:</label>
+                    <label for="sprzatanie-miesiac">Wybierz miesiąc:</label>
                     <input type="month" id="sprzatanie-miesiac" onchange="window.zaladujSprzatanie()" style="margin-bottom:0;">
                 </div>
                 <div>
                     <label for="sprzatanie-okres">Okres:</label>
                     <select id="sprzatanie-okres" onchange="window.zaladujSprzatanie()" style="margin-bottom:0;">
-                        <option value="1-15">Od 1 do 15 dnia miesiÄ…ca</option>
-                        <option value="16-koniec">Od 16 do koĹ„ca miesiÄ…ca</option>
+                        <option value="1-15">Od 1 do 15 dnia miesiąca</option>
+                        <option value="16-koniec">Od 16 do końca miesiąca</option>
                     </select>
                 </div>
             </div>
@@ -1100,70 +1100,70 @@
             <div id="sprzatanie-container"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
         </div>
 
-        <!-- MODAL PĂ“ĹKI -->
+        <!-- MODAL PÓŁKI -->
         <div id="modal-polka" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content">
-                <h4 id="modal-polka-tytuĹ‚">SzczegĂłĹ‚y PĂłĹ‚ki</h4>
+                <h4 id="modal-polka-tytuł">Szczegóły Półki</h4>
                 <input type="hidden" id="modal-polka-index">
                 <input type="hidden" id="modal-polka-nazwa">
 
                 <div class="field-group">
                     <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin-bottom: 10px;">
-                        <input type="checkbox" id="m-czystosc"> <span><strong>CzystoĹ›Ä‡</strong> (Umyte / uporzÄ…dkowane)</span>
+                        <input type="checkbox" id="m-czystosc"> <span><strong>Czystość</strong> (Umyte / uporządkowane)</span>
                     </label>
                     <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin-bottom: 10px;">
-                        <input type="checkbox" id="m-daty"> <span><strong>Daty waĹĽnoĹ›ci</strong> (Sprawdzone)</span>
+                        <input type="checkbox" id="m-daty"> <span><strong>Daty ważności</strong> (Sprawdzone)</span>
                     </label>
                     <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin-bottom: 0;">
-                        <input type="checkbox" id="m-planogram"> <span><strong>Planogram</strong> (Zgodny z ukĹ‚adem)</span>
+                        <input type="checkbox" id="m-planogram"> <span><strong>Planogram</strong> (Zgodny z układem)</span>
                     </label>
                 </div>
 
                 <label>Komentarz / Uwagi:</label>
                 <textarea id="m-komentarz" rows="3" placeholder="Wpisz uwagi..."></textarea>
 
-                <label>ZdjÄ™cie kontrolne (opcjonalnie):</label>
+                <label>Zdjęcie kontrolne (opcjonalnie):</label>
                 <input type="file" id="m-zdjecie" accept="image/*">
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
-                    <button type="button" onclick="window.otworzAparatDlaSprzatania()" class="btn-info" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>ZrĂłb zdjÄ™cie aparatem</button>
+                    <button type="button" onclick="window.otworzAparatDlaSprzatania()" class="btn-info" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>Zrób zdjęcie aparatem</button>
                 </div>
                 <div id="m-zdjecie-preview" style="margin-top: 8px; text-align: center;"></div>
 
                 <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 18px;" id="modal-buttons-container">
                     <button onclick="window.zapiszSzczegolyPolki()" class="btn-success" style="margin:0;" id="btn-zapisz-polka"><svg class="bi" aria-hidden="true"><use href="#bi-save"/></svg>Zapisz</button>
-                    <button onclick="window.usunPotwierdzeniePolki()" class="btn-danger" style="margin:0; display:none;" id="btn-usun-polka"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>UsuĹ„ potwierdzenie (Reset)</button>
-                    <button onclick="window.zamknijModalPolki()" class="btn-neutral" style="margin:0;">Zamknij / PowrĂłt</button>
+                    <button onclick="window.usunPotwierdzeniePolki()" class="btn-danger" style="margin:0; display:none;" id="btn-usun-polka"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Usuń potwierdzenie (Reset)</button>
+                    <button onclick="window.zamknijModalPolki()" class="btn-neutral" style="margin:0;">Zamknij / Powrót</button>
                 </div>
             </div>
         </div>
 
-        <!-- MODAL ZOOM ZDJÄCIA -->
-        <div id="modal-zoom-zdjecia" class="modal-image-overlay hidden" role="dialog" aria-modal="true" aria-label="PodglÄ…d zdjÄ™cia">
-            <button class="close-zoom-btn" onclick="window.zamknijZoomZdjecia()" aria-label="Zamknij podglÄ…d zdjÄ™cia"><svg class="bi" aria-hidden="true"><use href="#bi-close"/></svg></button>
+        <!-- MODAL ZOOM ZDJĘCIA -->
+        <div id="modal-zoom-zdjecia" class="modal-image-overlay hidden" role="dialog" aria-modal="true" aria-label="Podgląd zdjęcia">
+            <button class="close-zoom-btn" onclick="window.zamknijZoomZdjecia()" aria-label="Zamknij podgląd zdjęcia"><svg class="bi" aria-hidden="true"><use href="#bi-close"/></svg></button>
             <div class="zoomable-image-container" id="zoom-container">
-                <img id="zoom-image-element" src="" alt="PowiÄ™kszone zdjÄ™cie">
+                <img id="zoom-image-element" src="" alt="Powiększone zdjęcie">
             </div>
         </div>
 
-        <!-- MODAL ZMIANY HASĹA -->
+        <!-- MODAL ZMIANY HASŁA -->
         <div id="modal-zmien-haslo" class="modal-overlay hidden" role="dialog" aria-modal="true" style="z-index: 1500;">
             <div class="modal-content" style="max-width: 480px;">
-                <h4>đź”‘ Zmiana HasĹ‚a</h4>
+                <h4>🔑 Zmiana Hasła</h4>
                 
-                <label>Aktualne hasĹ‚o:</label>
-                <input type="password" id="stare-haslo" placeholder="Wpisz obecne hasĹ‚o">
+                <label>Aktualne hasło:</label>
+                <input type="password" id="stare-haslo" placeholder="Wpisz obecne hasło">
                 
-                <label>Nowe hasĹ‚o:</label>
-                <input type="password" id="nowe-haslo-1" placeholder="Wpisz nowe hasĹ‚o (min. 6 znakĂłw)">
+                <label>Nowe hasło:</label>
+                <input type="password" id="nowe-haslo-1" placeholder="Wpisz nowe hasło (min. 6 znaków)">
 
-                <label>PowtĂłrz nowe hasĹ‚o:</label>
-                <input type="password" id="nowe-haslo-2" placeholder="Wpisz ponownie nowe hasĹ‚o">
+                <label>Powtórz nowe hasło:</label>
+                <input type="password" id="nowe-haslo-2" placeholder="Wpisz ponownie nowe hasło">
                 
                 <p id="haslo-msg" class="error" style="text-align: center; margin-top: 8px;"></p>
 
                 <div class="actions-row" style="margin-top: 12px;">
                     <button onclick="window.zamknijModalZmianyHasla()" class="btn-neutral" style="margin:0;">Anuluj</button>
-                    <button onclick="window.zmienWlasneHasloPotwierdz()" class="btn-success" style="margin:0 0 0 auto;">Zapisz nowe hasĹ‚o</button>
+                    <button onclick="window.zmienWlasneHasloPotwierdz()" class="btn-success" style="margin:0 0 0 auto;">Zapisz nowe hasło</button>
                 </div>
             </div>
         </div>
@@ -1171,44 +1171,44 @@
         <!-- MODAL INFO -->
         <div id="modal-info-app" class="modal-overlay hidden" role="dialog" aria-modal="true" style="z-index: 1500;">
             <div class="modal-content" style="max-width: 480px;">
-                <h4>â„ąď¸Ź Instrukcja obsĹ‚ugi aplikacji</h4>
-                <p class="text-muted">Witamy w systemie obsĹ‚ugi sklepu. Podsumowanie dostÄ™pnych moduĹ‚Ăłw:</p>
+                <h4>ℹ️ Instrukcja obsługi aplikacji</h4>
+                <p class="text-muted">Witamy w systemie obsługi sklepu. Podsumowanie dostępnych modułów:</p>
                 <ul style="font-size: 0.92em; line-height: 1.6; padding-left: 20px;">
-                    <li><strong>đź“Š SprzedaĹĽ:</strong> Raporty dzienne (Kawa, HD, Sklep) i plany miesiÄ™czne.</li>
-                    <li><strong>đź’° Premia:</strong> Kalkulator premii, warunki i premie dodatkowe.</li>
-                    <li><strong>đź“Ł Marketing:</strong> Akcje promocyjne i wydarzenia z opisem i opcjonalnym zdjÄ™ciem. Wpisy dodaje, edytuje i usuwa administrator.</li>
-                    <li><strong>đź’¬ WiadomoĹ›ci:</strong> WewnÄ™trzna poczta z wÄ…tkami, priorytetami i zaĹ‚Ä…cznikami.</li>
-                    <li><strong>đźŽŻ Misje:</strong> Zadania dla pracownikĂłw przypisywane przez kierownika.</li>
-                    <li><strong>âŹł TPSy:</strong> Kontrola terminĂłw przydatnoĹ›ci do spoĹĽycia.</li>
-                    <li><strong>đź§ą SprzÄ…tanie:</strong> CzystoĹ›Ä‡, daty waĹĽnoĹ›ci i zgodnoĹ›Ä‡ z planogramem.</li>
-                    <li><strong>đź“‹ Planogramy:</strong> ZdjÄ™cia uĹ‚oĹĽenia towaru na pĂłĹ‚kach.</li>
-                    <li><strong>đź§® Liczenie:</strong> Stany faktyczne i historia liczeĹ„.</li>
-                    <li><strong>â›˝ Raporty:</strong> Paliwo i liczniki.</li>
-                    <li><strong>đź“… Grafik:</strong> Grafik miesiÄ™czny, bilans godzin, urlopy i wydruk obecnoĹ›ci.</li>
+                    <li><strong>📊 Sprzedaż:</strong> Raporty dzienne (Kawa, HD, Sklep) i plany miesięczne.</li>
+                    <li><strong>💰 Premia:</strong> Kalkulator premii, warunki i premie dodatkowe.</li>
+                    <li><strong>📣 Marketing:</strong> Akcje promocyjne i wydarzenia z opisem i opcjonalnym zdjęciem. Wpisy dodaje, edytuje i usuwa administrator.</li>
+                    <li><strong>💬 Wiadomości:</strong> Wewnętrzna poczta z wątkami, priorytetami i załącznikami.</li>
+                    <li><strong>🎯 Misje:</strong> Zadania dla pracowników przypisywane przez kierownika.</li>
+                    <li><strong>⏳ TPSy:</strong> Kontrola terminów przydatności do spożycia.</li>
+                    <li><strong>🧹 Sprzątanie:</strong> Czystość, daty ważności i zgodność z planogramem.</li>
+                    <li><strong>📋 Planogramy:</strong> Zdjęcia ułożenia towaru na półkach.</li>
+                    <li><strong>🧮 Liczenie:</strong> Stany faktyczne i historia liczeń.</li>
+                    <li><strong>⛽ Raporty:</strong> Paliwo i liczniki.</li>
+                    <li><strong>📅 Grafik:</strong> Grafik miesięczny, bilans godzin, urlopy i wydruk obecności.</li>
                 </ul>
-                <p class="text-muted" style="margin:10px 0 0 0; font-size:0.85em;">DostÄ™p do aplikacji moĹĽna dodatkowo zabezpieczyÄ‡ odciskiem palca lub twarzÄ… (blokada biometryczna).</p>
+                <p class="text-muted" style="margin:10px 0 0 0; font-size:0.85em;">Dostęp do aplikacji można dodatkowo zabezpieczyć odciskiem palca lub twarzą (blokada biometryczna).</p>
                 <div style="margin-top: 18px;">
                     <button onclick="window.zamknijModalInfo()" class="btn-neutral" style="margin:0;">Rozumiem</button>
                 </div>
             </div>
         </div>
 
-        <!-- PANEL PRACOWNIKĂ“W -->
+        <!-- PANEL PRACOWNIKÓW -->
         <div id="modul-pracownicy" class="hidden">
             <div class="module-nav-bar">
-                <h3>đź‘Ą ZarzÄ…dzanie Pracownikami</h3>
+                <h3>👥 Zarządzanie Pracownikami</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
             
             <div style="margin-bottom: 20px;">
                 <div class="collapsible-header success" onclick="window.toggleCollapsible('add-pracownik-content', 'add-pracownik-arrow')">
-                    <span>âž• Dodaj nowego pracownika</span>
-                    <span id="add-pracownik-arrow">â–Ľ RozwiĹ„</span>
+                    <span>➕ Dodaj nowego pracownika</span>
+                    <span id="add-pracownik-arrow">▼ Rozwiń</span>
                 </div>
                 <div id="add-pracownik-content" class="collapsible-content" style="border-style: dashed; border-color: var(--success); background: var(--card-bg);">
                     <div class="grid-2">
                         <div>
-                            <label>ImiÄ™ i nazwisko:</label>
+                            <label>Imię i nazwisko:</label>
                             <input type="text" id="new-p-imie" placeholder="np. Jan Kowalski">
                         </div>
                         <div>
@@ -1218,8 +1218,8 @@
                     </div>
                     <div class="grid-2">
                         <div>
-                            <label>HasĹ‚o poczÄ…tkowe:</label>
-                            <input type="password" id="new-p-haslo" placeholder="Min. 6 znakĂłw">
+                            <label>Hasło początkowe:</label>
+                            <input type="password" id="new-p-haslo" placeholder="Min. 6 znaków">
                         </div>
                         <div>
                             <label>Rola w systemie:</label>
@@ -1232,7 +1232,7 @@
                     
                     <label>Forma zatrudnienia:</label>
                     <select id="new-p-umowa" onchange="window.toggleEtatPole('new')">
-                        <option value="UoP">Umowa o pracÄ™ (UoP)</option>
+                        <option value="UoP">Umowa o pracę (UoP)</option>
                         <option value="Zlecenie">Umowa Zlecenie</option>
                         <option value="">Brak umowy (administrator)</option>
                     </select>
@@ -1240,11 +1240,11 @@
                     <div id="new-etat-box">
                         <label>Wymiar etatu:</label>
                         <select id="new-p-etat" onchange="window.checkEtatCustom('new')">
-                            <option value="1/1">1/1 (PeĹ‚ny etat)</option>
+                            <option value="1/1">1/1 (Pełny etat)</option>
                             <option value="3/4">3/4 etatu</option>
                             <option value="1/2">1/2 etatu</option>
                             <option value="1/4">1/4 etatu</option>
-                            <option value="inny">Inny (wpisz rÄ™cznie)</option>
+                            <option value="inny">Inny (wpisz ręcznie)</option>
                         </select>
                         <input type="text" id="new-p-etat-custom" class="hidden" placeholder="Wpisz etat np. 3/5">
                     </div>
@@ -1255,7 +1255,7 @@
                             <input type="date" id="new-p-umowa-do" style="margin-bottom:4px;">
                             <label class="flex-row" style="margin:0; font-size:0.85em;">
                                 <input type="checkbox" id="new-p-umowa-bezterminu" onchange="window.toggleDaneUmowy('new')" style="margin:0;">
-                                na czas nieokreĹ›lony
+                                na czas nieokreślony
                             </label>
                         </div>
                         <div>
@@ -1287,15 +1287,15 @@
 
                     <div class="field-group grid-3" style="background: var(--preview-bg); margin-top: 8px;">
                         <div>
-                            <label>đź©ş Badania lekarskie:</label>
+                            <label>🩺 Badania lekarskie:</label>
                             <input type="date" id="new-p-badania" style="margin-bottom:0;">
                         </div>
                         <div>
-                            <label>đź¦  Sanepid:</label>
+                            <label>🦠 Sanepid:</label>
                             <input type="date" id="new-p-sanepid" style="margin-bottom:0;">
                         </div>
                         <div>
-                            <label>đź›ˇď¸Ź Szkolenie BHP:</label>
+                            <label>🛡️ Szkolenie BHP:</label>
                             <input type="date" id="new-p-bhp" style="margin-bottom:0;">
                         </div>
                     </div>
@@ -1304,20 +1304,20 @@
                 </div>
             </div>
 
-            <h4>Aktualna lista pracownikĂłw</h4>
+            <h4>Aktualna lista pracowników</h4>
             <div id="pracownicy-list-container"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
         </div>
 
         <!-- MODAL EDYCJI PRACOWNIKA -->
         <div id="modal-szczegoly-pracownika" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content">
-                <h4>âśŹď¸Ź Edycja Pracownika</h4>
+                <h4>✏️ Edycja Pracownika</h4>
                 <input type="hidden" id="edit-p-id">
                 <input type="hidden" id="edit-p-uid">
                 
                 <div class="grid-2">
                     <div>
-                        <label>ImiÄ™ i nazwisko:</label>
+                        <label>Imię i nazwisko:</label>
                         <input type="text" id="edit-p-imie">
                     </div>
                     <div>
@@ -1327,8 +1327,8 @@
                 </div>
 
                 <div class="field-group" style="border-style: dashed; border-color: var(--info);">
-                    <label style="color: var(--info);">đź”‘ Zmiana hasĹ‚a pracownika (Opcjonalnie)</label>
-                    <input type="password" id="edit-p-nowe-haslo" placeholder="Wpisz nowe hasĹ‚o (zostaw puste, jeĹ›li bez zmian)" style="margin-bottom:0;">
+                    <label style="color: var(--info);">🔑 Zmiana hasła pracownika (Opcjonalnie)</label>
+                    <input type="password" id="edit-p-nowe-haslo" placeholder="Wpisz nowe hasło (zostaw puste, jeśli bez zmian)" style="margin-bottom:0;">
                 </div>
                 
                 <div class="grid-2">
@@ -1342,7 +1342,7 @@
                     <div>
                         <label>Forma zatrudnienia:</label>
                         <select id="edit-p-umowa" onchange="window.toggleEtatPole('edit')">
-                            <option value="UoP">Umowa o pracÄ™ (UoP)</option>
+                            <option value="UoP">Umowa o pracę (UoP)</option>
                             <option value="Zlecenie">Umowa Zlecenie</option>
                             <option value="">Brak umowy (administrator)</option>
                         </select>
@@ -1352,11 +1352,11 @@
                 <div id="edit-etat-box">
                     <label>Wymiar etatu:</label>
                     <select id="edit-p-etat" onchange="window.checkEtatCustom('edit')">
-                        <option value="1/1">1/1 (PeĹ‚ny etat)</option>
+                        <option value="1/1">1/1 (Pełny etat)</option>
                         <option value="3/4">3/4 etatu</option>
                         <option value="1/2">1/2 etatu</option>
                         <option value="1/4">1/4 etatu</option>
-                        <option value="inny">Inny (wpisz rÄ™cznie)</option>
+                        <option value="inny">Inny (wpisz ręcznie)</option>
                     </select>
                     <input type="text" id="edit-p-etat-custom" class="hidden" placeholder="Wpisz etat np. 3/5">
                 </div>
@@ -1367,7 +1367,7 @@
                         <input type="date" id="edit-p-umowa-do" style="margin-bottom:4px;">
                         <label class="flex-row" style="margin:0; font-size:0.85em;">
                             <input type="checkbox" id="edit-p-umowa-bezterminu" onchange="window.toggleDaneUmowy('edit')" style="margin:0;">
-                            na czas nieokreĹ›lony
+                            na czas nieokreślony
                         </label>
                     </div>
                     <div>
@@ -1399,15 +1399,15 @@
 
                 <div class="field-group grid-3" style="background: var(--preview-bg);">
                     <div>
-                        <label>đź©ş Badania lekarskie:</label>
+                        <label>🩺 Badania lekarskie:</label>
                         <input type="date" id="edit-p-badania" style="margin-bottom:0;">
                     </div>
                     <div>
-                        <label>đź¦  Sanepid:</label>
+                        <label>🦠 Sanepid:</label>
                         <input type="date" id="edit-p-sanepid" style="margin-bottom:0;">
                     </div>
                     <div>
-                        <label>đź›ˇď¸Ź Szkolenie BHP:</label>
+                        <label>🛡️ Szkolenie BHP:</label>
                         <input type="date" id="edit-p-bhp" style="margin-bottom:0;">
                     </div>
                 </div>
@@ -1417,24 +1417,24 @@
                         <button onclick="window.zamknijEdycjePracownika()" class="btn-neutral" style="margin:0;">Anuluj</button>
                         <button onclick="window.zapiszEdycjePracownika()" class="btn-success" style="margin:0 0 0 auto;">Zapisz zmiany</button>
                     </div>
-                    <button onclick="window.usunPracownikaZModala()" class="btn-danger" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>UsuĹ„ pracownika z systemu</button>
+                    <button onclick="window.usunPracownikaZModala()" class="btn-danger" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Usuń pracownika z systemu</button>
                 </div>
             </div>
         </div>
 
-        <!-- MODUĹ LICZENIE (dostÄ™pny dla wszystkich) -->
+        <!-- MODUŁ LICZENIE (dostępny dla wszystkich) -->
         <div id="modul-liczenie" class="hidden">
             <div class="module-nav-bar">
-                <h3>đź§® Liczenie stanu faktycznego</h3>
+                <h3>🧮 Liczenie stanu faktycznego</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
 
             <details id="admin-liczenie-kategorie-panel" class="field-group hidden" style="background: var(--card-bg); border-style: dashed; border-color: var(--primary);">
-                <summary style="cursor: pointer; color: var(--primary); font-weight: 700;">âš™ď¸Ź Panel Admina: Kategorie towarowe (kliknij, aby rozwinÄ…Ä‡)</summary>
+                <summary style="cursor: pointer; color: var(--primary); font-weight: 700;">⚙️ Panel Admina: Kategorie towarowe (kliknij, aby rozwinąć)</summary>
                 <div style="margin-top: 12px;">
                     <div class="flex-row flex-row-mobile-col">
                         <input type="text" id="nowa-kategoria-liczenie" placeholder="Nazwa nowej kategorii" style="margin:0;">
-                        <button onclick="window.dodajKategorieLiczenia()" class="btn-success btn-auto" style="margin:0; white-space: nowrap;"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj kategoriÄ™</button>
+                        <button onclick="window.dodajKategorieLiczenia()" class="btn-success btn-auto" style="margin:0; white-space: nowrap;"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj kategorię</button>
                     </div>
                     <div id="liczenie-kategorie-lista" style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px;"></div>
                 </div>
@@ -1479,7 +1479,7 @@
 
                 <div style="margin-top: 18px; display: flex; gap: 8px; flex-wrap: wrap;">
                     <button onclick="window.zapiszLiczenie()" id="liczenie-btn-zapisz" class="btn-success" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-save"/></svg>Zapisz liczenie</button>
-                    <button onclick="window.usunLiczenieZModalu()" id="liczenie-btn-usun" class="btn-danger hidden" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>UsuĹ„ wpis</button>
+                    <button onclick="window.usunLiczenieZModalu()" id="liczenie-btn-usun" class="btn-danger hidden" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Usuń wpis</button>
                     <button onclick="window.otworzHistorieLiczenia()" id="liczenie-btn-historia" class="btn-info" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-scroll"/></svg>Historia</button>
                     <button onclick="window.zamknijModalLiczenia()" class="btn-neutral" style="margin:0;">Zamknij</button>
                 </div>
@@ -1488,30 +1488,30 @@
             </div>
         </div>
 
-        <!-- MODUĹ RAPORTY (dostÄ™pny dla wszystkich) -->
+        <!-- MODUŁ RAPORTY (dostępny dla wszystkich) -->
         <div id="modul-raporty" class="hidden">
             <div class="module-nav-bar">
-                <h3>đź“‘ Raporty operacyjne</h3>
+                <h3>📑 Raporty operacyjne</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
 
             <div class="field-group" style="display: flex; justify-content: flex-end; gap:8px; flex-wrap:wrap; margin-bottom: 12px;">
-                <button onclick="window.otworzModalRaportu(null, false, 'paliwa')" class="btn-success" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-fuel"/></svg>WypeĹ‚nij raport paliw</button>
-                <button onclick="window.otworzModalRaportu(null, false, 'liczniki')" class="btn-success" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-hash"/></svg>WypeĹ‚nij raport licznikĂłw</button>
+                <button onclick="window.otworzModalRaportu(null, false, 'paliwa')" class="btn-success" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-fuel"/></svg>Wypełnij raport paliw</button>
+                <button onclick="window.otworzModalRaportu(null, false, 'liczniki')" class="btn-success" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-hash"/></svg>Wypełnij raport liczników</button>
             </div>
 
             <div id="raporty-info"></div>
 
             <div class="field-group">
-                <h4 style="margin-top:0;">đź“Š Podsumowanie licznikĂłw</h4>
+                <h4 style="margin-top:0;">📊 Podsumowanie liczników</h4>
                 <div class="flex-row flex-row-mobile-col" style="margin-bottom: 12px;">
                     <div>
                         <label for="raporty-stat-zakres">Zakres:</label>
                         <select id="raporty-stat-zakres" onchange="window.odswiezZakresStatystykRaportow()" style="margin-bottom:0;">
-                            <option value="current-month">BieĹĽÄ…cy miesiÄ…c</option>
-                            <option value="previous-month">Poprzedni miesiÄ…c</option>
-                            <option value="current-quarter">BieĹĽÄ…cy kwartaĹ‚</option>
-                            <option value="custom">WĹ‚asny (odâ€“do)</option>
+                            <option value="current-month">Bieżący miesiąc</option>
+                            <option value="previous-month">Poprzedni miesiąc</option>
+                            <option value="current-quarter">Bieżący kwartał</option>
+                            <option value="custom">Własny (od–do)</option>
                         </select>
                     </div>
                     <div id="raporty-stat-custom-box" class="hidden flex-row flex-row-mobile-col" style="gap:8px;">
@@ -1530,7 +1530,7 @@
 
             <div id="raporty-admin-panel" class="hidden">
                 <details class="field-group" style="border-style: dashed; border-color: var(--primary);">
-                    <summary style="cursor: pointer; color: var(--primary); font-weight: 700;">â›˝ Minimalne iloĹ›ci paliw (kliknij, aby rozwinÄ…Ä‡)</summary>
+                    <summary style="cursor: pointer; color: var(--primary); font-weight: 700;">⛽ Minimalne ilości paliw (kliknij, aby rozwinąć)</summary>
                     <div style="margin-top: 12px;">
                         <div class="grid-2">
                             <div><label for="raport-prog-p95">95 (L):</label><input type="number" id="raport-prog-p95" min="0" step="1" style="margin-bottom:0;"></div>
@@ -1543,49 +1543,49 @@
                 </details>
 
                 <details class="field-group" style="margin-top: 18px; border-style: dashed; border-color: var(--danger);">
-                    <summary style="cursor: pointer; color: var(--danger); font-weight: 700;">đź—‘ď¸Ź Usuwanie danych raportĂłw (kliknij, aby rozwinÄ…Ä‡)</summary>
+                    <summary style="cursor: pointer; color: var(--danger); font-weight: 700;">🗑️ Usuwanie danych raportów (kliknij, aby rozwinąć)</summary>
                     <div style="margin-top: 12px;">
-                        <p class="val-red" style="font-size: 0.88em; margin-top: 0;">Usuwanie archiwalnych raportĂłw pozwala zwolniÄ‡ miejsce na serwerze.</p>
-                        <label>UsuĹ„ raporty starsze niĹĽ:</label>
+                        <p class="val-red" style="font-size: 0.88em; margin-top: 0;">Usuwanie archiwalnych raportów pozwala zwolnić miejsce na serwerze.</p>
+                        <label>Usuń raporty starsze niż:</label>
                         <select id="raporty-cleanup-zakres" onchange="window.odswiezZakresCzyszczeniaRaportow()">
-                            <option value="6">6 miesiÄ™cy</option>
-                            <option value="12">12 miesiÄ™cy</option>
-                            <option value="24">24 miesiÄ™cy</option>
-                            <option value="custom">WĹ‚asny zakres (data graniczna)</option>
+                            <option value="6">6 miesięcy</option>
+                            <option value="12">12 miesięcy</option>
+                            <option value="24">24 miesięcy</option>
+                            <option value="custom">Własny zakres (data graniczna)</option>
                         </select>
                         <div id="raporty-cleanup-custom-box" class="hidden">
-                            <label>Wybierz datÄ™ granicznÄ…:</label>
+                            <label>Wybierz datę graniczną:</label>
                             <input type="date" id="raporty-cleanup-custom-date">
                         </div>
-                        <button onclick="window.usunDaneRaportow()" class="btn-danger" style="margin-top: 10px;"><svg class="bi" aria-hidden="true"><use href="#bi-alert"/></svg>UsuĹ„ stare raporty</button>
+                        <button onclick="window.usunDaneRaportow()" class="btn-danger" style="margin-top: 10px;"><svg class="bi" aria-hidden="true"><use href="#bi-alert"/></svg>Usuń stare raporty</button>
                     </div>
                 </details>
             </div>
 
-            <h4>Historia raportĂłw</h4>
+            <h4>Historia raportów</h4>
             <div id="raporty-historia"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
         </div>
 
         <!-- MODAL RAPORTU OPERACYJNEGO -->
         <div id="modal-raport" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 640px;">
-                <h4 id="modal-raport-tytul">đź“ť Raport operacyjny</h4>
+                <h4 id="modal-raport-tytul">📝 Raport operacyjny</h4>
                 <input type="hidden" id="raport-data">
                 <p id="raport-tryb-info" class="text-muted hidden" style="margin: 0 0 12px 0;"></p>
 
                 <fieldset id="raport-sekcja-paliwa" class="raport-sekcja" style="border: 2px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 14px;">
-                    <legend style="font-weight: 700;">â›˝ Paliwa</legend>
+                    <legend style="font-weight: 700;">⛽ Paliwa</legend>
                     <div class="table-responsive">
                         <table class="standard-table">
-                            <tr><th>Paliwo</th><th>PojemnoĹ›Ä‡ przekracza / Stan OK</th><th>Dostawa</th></tr>
+                            <tr><th>Paliwo</th><th>Pojemność przekracza / Stan OK</th><th>Dostawa</th></tr>
                             <tbody id="raport-paliwa-wiersze"></tbody>
                         </table>
                     </div>
-                    <div id="raport-stockout-msg" class="error hidden" style="margin-top: 10px; font-weight: 700;">ZgĹ‚oĹ› ryzyko StockOut</div>
+                    <div id="raport-stockout-msg" class="error hidden" style="margin-top: 10px; font-weight: 700;">Zgłoś ryzyko StockOut</div>
                 </fieldset>
 
                 <fieldset id="raport-sekcja-liczniki" class="raport-sekcja" style="border: 2px solid var(--border-color); border-radius: 8px; padding: 12px;">
-                    <legend style="font-weight: 700;">đź”˘ Liczniki</legend>
+                    <legend style="font-weight: 700;">🔢 Liczniki</legend>
                     <div id="raport-liczniki-wiersze"></div>
                 </fieldset>
 
@@ -1593,23 +1593,23 @@
                     <button onclick="window.zapiszRaportPaliw()" id="raport-btn-zapisz-paliwa" class="btn-success" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-save"/></svg>Zapisz paliwa</button>
                     <button onclick="window.zapiszRaportLicznikow()" id="raport-btn-zapisz-liczniki" class="btn-success" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-save"/></svg>Zapisz liczniki</button>
                     <button onclick="window.edytujRaportZPodgladu()" id="raport-btn-edytuj" class="btn-info hidden" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-edit"/></svg>Edytuj raport</button>
-                    <button onclick="window.usunRaportZPodgladu()" id="raport-btn-usun" class="btn-danger hidden" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>UsuĹ„ oba raporty z dnia</button>
+                    <button onclick="window.usunRaportZPodgladu()" id="raport-btn-usun" class="btn-danger hidden" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Usuń oba raporty z dnia</button>
                     <button onclick="window.zamknijModalRaportu()" class="btn-neutral" style="margin:0;">Zamknij</button>
                 </div>
             </div>
         </div>
 
-        <!-- MODUĹ FINANSE (tylko administrator) -->
+        <!-- MODUŁ FINANSE (tylko administrator) -->
         <div id="modul-finanse" class="hidden">
             <div class="module-nav-bar">
-                <h3>đź’ą Finanse</h3>
+                <h3>💹 Finanse</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
 
             <div class="finanse-tabs">
                 <button id="finanse-tab-prognoza" class="finanse-tab-btn active" onclick="window.przelaczTabFinanse('prognoza')"><svg class="bi" aria-hidden="true"><use href="#bi-chart"/></svg> Prognoza premii</button>
-                <button id="finanse-tab-rozliczenie" class="finanse-tab-btn" onclick="window.przelaczTabFinanse('rozliczenie')"><svg class="bi" aria-hidden="true"><use href="#bi-receipt"/></svg> Rozliczenie wynagrodzeĹ„</button>
-                <button id="finanse-tab-budzet" class="finanse-tab-btn" onclick="window.przelaczTabFinanse('budzet')"><svg class="bi" aria-hidden="true"><use href="#bi-coins"/></svg> Analiza budĹĽetu</button>
+                <button id="finanse-tab-rozliczenie" class="finanse-tab-btn" onclick="window.przelaczTabFinanse('rozliczenie')"><svg class="bi" aria-hidden="true"><use href="#bi-receipt"/></svg> Rozliczenie wynagrodzeń</button>
+                <button id="finanse-tab-budzet" class="finanse-tab-btn" onclick="window.przelaczTabFinanse('budzet')"><svg class="bi" aria-hidden="true"><use href="#bi-coins"/></svg> Analiza budżetu</button>
             </div>
 
             <div id="finanse-view-prognoza" class="finanse-view">
@@ -1629,16 +1629,16 @@
         </div>
     </div>
 
-    <!-- MODAL: nowa kolumna w analizie budĹĽetu -->
+    <!-- MODAL: nowa kolumna w analizie budżetu -->
     <div id="modal-fin-kolumny" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-fin-kolumny-tytul">
         <div class="modal-content" style="max-width:480px;">
-            <h4 id="modal-fin-kolumny-tytul">âž• Nowa kolumna budĹĽetu</h4>
+            <h4 id="modal-fin-kolumny-tytul">➕ Nowa kolumna budżetu</h4>
             <label for="fin-nowa-nazwa">Nazwa kolumny:</label>
             <input type="text" id="fin-nowa-nazwa" maxlength="40" placeholder="np. Dotacje">
 
             <label for="fin-nowa-rodzaj" style="margin-top:10px;">Rodzaj:</label>
             <select id="fin-nowa-rodzaj">
-                <option value="przychody">PrzychĂłd</option>
+                <option value="przychody">Przychód</option>
                 <option value="koszty">Koszt</option>
             </select>
 
@@ -1653,7 +1653,7 @@
     <!-- Konfiguracja Firebase -->
     <script defer src="js/config.js?v=20261130a"></script>
 
-    <!-- Jedyny moduĹ‚ ES: importy Firebase z CDN (inline, wiÄ™c dziaĹ‚a teĹĽ z file:// i w WebView). -->
+    <!-- Jedyny moduł ES: importy Firebase z CDN (inline, więc działa też z file:// i w WebView). -->
     <script type="module">
         import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword, EmailAuthProvider, reauthenticateWithCredential, deleteUser } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
@@ -1669,10 +1669,10 @@
         };
     </script>
 
-    <!-- Skrypty aplikacji: KOLEJNOĹšÄ† MA ZNACZENIE (defer zachowuje kolejnoĹ›Ä‡ z dokumentu). auth.js zawsze na koĹ„cu. -->
+    <!-- Skrypty aplikacji: KOLEJNOŚĆ MA ZNACZENIE (defer zachowuje kolejność z dokumentu). auth.js zawsze na końcu. -->
     <script defer src="js/core/firebase.js?v=20261129e"></script>
     <script defer src="js/core/state.js"></script>
-    <!-- Most do natywnych pluginĂłw Capacitora â€” w zwykĹ‚ej przeglÄ…darce plik nie istnieje i jest ignorowany. -->
+    <!-- Most do natywnych pluginów Capacitora — w zwykłej przeglądarce plik nie istnieje i jest ignorowany. -->
     <script defer src="js/vendor/capacitor-native.js"></script>
     <script defer src="js/core/native.js?v=20261130a"></script>
 
@@ -1703,24 +1703,24 @@
     <script defer src="js/core/czas-blokady.js?v=20261201"></script>
     <script defer src="js/modules/auth.js?v=20261201a"></script>
 
-    <!-- Offline: service worker cache'uje powĹ‚okÄ™ aplikacji. Pomijany przy otwarciu z pliku. -->
+    <!-- Offline: service worker cache'uje powłokę aplikacji. Pomijany przy otwarciu z pliku. -->
     <script>
         if ('serviceWorker' in navigator && location.protocol !== 'file:') {
             window.addEventListener('load', function () {
                 navigator.serviceWorker.register('./sw.js').catch(function (err) {
-                    console.warn('Service worker nie zostaĹ‚ zarejestrowany:', err);
+                    console.warn('Service worker nie został zarejestrowany:', err);
                 });
             });
         }
     </script>
 
-    <!-- BLOKADA BIOMETRYCZNA (tylko w APK, gdy wĹ‚Ä…czona w opcjach uĹĽytkownika).
-         Poziom body: ustawienie inert na #app-screen nie moĹĽe obejmowaÄ‡ samej nakĹ‚adki. -->
+    <!-- BLOKADA BIOMETRYCZNA (tylko w APK, gdy włączona w opcjach użytkownika).
+         Poziom body: ustawienie inert na #app-screen nie może obejmować samej nakładki. -->
     <div id="blokada-biometryczna" class="hidden" role="dialog" aria-modal="true" aria-label="Aplikacja zablokowana" style="position:fixed; inset:0; z-index:3000; background:var(--bg-color); display:flex; align-items:center; justify-content:center; padding:20px;">
-        <button class="info-btn close-app-btn corner-close-btn" onclick="window.zamknijAplikacje()" title="Zamknij aplikacjÄ™" aria-label="Zamknij aplikacjÄ™"><svg class="bi" aria-hidden="true"><use href="#bi-close"/></svg></button>
+        <button class="info-btn close-app-btn corner-close-btn" onclick="window.zamknijAplikacje()" title="Zamknij aplikację" aria-label="Zamknij aplikację"><svg class="bi" aria-hidden="true"><use href="#bi-close"/></svg></button>
         <div class="card" style="max-width:380px; width:100%; text-align:center;">
-            <h3 style="justify-content:center;">đź”’ Zablokowane</h3>
-            <p class="text-muted">PotwierdĹş odciskiem palca lub twarzÄ…, aby otworzyÄ‡ aplikacjÄ™.</p>
+            <h3 style="justify-content:center;">🔒 Zablokowane</h3>
+            <p class="text-muted">Potwierdź odciskiem palca lub twarzą, aby otworzyć aplikację.</p>
             <div id="biometria-blad" class="error hidden" role="alert" aria-live="polite" style="margin:8px 0;"></div>
             <div class="actions-row" style="justify-content:center; margin-top:14px;">
                 <button onclick="window.wyloguj()" class="btn-neutral" style="margin:0;">Wyloguj</button>
