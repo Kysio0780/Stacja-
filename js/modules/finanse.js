@@ -390,7 +390,6 @@ window.zapiszFinansePrognoza = async function(kat, miesiac, pole, wartosc) {
         await setDoc(doc(db, FIN_KOLEKCJA_PROGNOZA, String(rok)), {
             [kat]: { [String(miesiac)]: { [pole]: liczba } }
         }, { merge: true });
-        await window.zaladujFinansePrognoza();
     } catch (e) { alert('Błąd zapisu prognozy: ' + e.message); }
 };
 
@@ -401,7 +400,6 @@ window.zapiszFinanseParametr = async function(kat, pole, wartosc) {
         await setDoc(doc(db, FIN_KOLEKCJA_PROGNOZA, String(rok)), {
             parametry: { [kat]: { [pole]: liczba } }
         }, { merge: true });
-        await window.zaladujFinansePrognoza();
     } catch (e) { alert('Błąd zapisu parametrów: ' + e.message); }
 };
 
@@ -411,7 +409,6 @@ window.zapiszFinanseProwizjePodstawowa = async function(wartosc) {
         await setDoc(doc(db, FIN_KOLEKCJA_PROGNOZA, String(rok)), {
             parametry: { prowizjaPodstawowa: Math.max(0, finLiczba(wartosc)) }
         }, { merge: true });
-        await window.zaladujFinansePrognoza();
     } catch (e) { alert('Błąd zapisu prowizji podstawowej: ' + e.message); }
 };
 
@@ -604,7 +601,6 @@ window.zapiszFinanseRozliczenie = async function(miesiac, pracownikId, pole, war
         await setDoc(doc(db, FIN_KOLEKCJA_ROZLICZENIE, id), {
             pracownicy: { [pracownikId]: { [pole]: Math.max(0, finLiczba(wartosc)) } }
         }, { merge: true });
-        await window.zaladujFinanseRozliczenie();
     } catch (e) { alert('Błąd zapisu rozliczenia: ' + e.message); }
 };
 
@@ -857,7 +853,6 @@ window.zapiszFinanseBudzet = async function(miesiac, pole, wartosc, rodzaj) {
     const dane = rodzaj === 'przychod' ? { przychody: { [pole]: liczba } } : { koszty: { [pole]: liczba } };
     try {
         await setDoc(doc(db, FIN_KOLEKCJA_BUDZET, `${rok}-${finMiesiacStr(miesiac)}`), dane, { merge: true });
-        await window.zaladujFinanseBudzet();
     } catch (e) { alert('Błąd zapisu budżetu: ' + e.message); }
 };
 

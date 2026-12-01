@@ -127,6 +127,7 @@
 
     <!-- EKRAN LOGOWANIA -->
     <div id="login-screen" class="card login-card">
+        <button class="info-btn close-app-btn corner-close-btn" onclick="window.zamknijAplikacje()" title="Zamknij aplikację" aria-label="Zamknij aplikację"><svg class="bi" aria-hidden="true"><use href="#bi-close"/></svg></button>
         <img src="assets/icon.svg" width="72" height="72" alt="" style="display:block; margin:0 auto 12px;">
         <h2 style="text-align: center; margin-bottom: 20px;">SP-App</h2>
         <label for="login-input">Login</label>
@@ -1671,7 +1672,7 @@
     <script defer src="js/modules/pracownicy.js?v=20261129c"></script>
     <script defer src="js/modules/wiadomosci.js?v=20261130"></script>
     <script defer src="js/modules/marketing.js?v=20261129b"></script>
-    <script defer src="js/modules/finanse.js?v=20261129g"></script>
+    <script defer src="js/modules/finanse.js?v=20261201b"></script>
     <script defer src="js/modules/statystyki.js?v=20261130"></script>
     <script defer src="js/modules/misje.js?v=20261129c"></script>
     <script defer src="js/modules/planogramy.js?v=20261129c"></script>
@@ -1698,6 +1699,7 @@
     <!-- BLOKADA BIOMETRYCZNA (tylko w APK, gdy włączona w opcjach użytkownika).
          Poziom body: ustawienie inert na #app-screen nie może obejmować samej nakładki. -->
     <div id="blokada-biometryczna" class="hidden" role="dialog" aria-modal="true" aria-label="Aplikacja zablokowana" style="position:fixed; inset:0; z-index:3000; background:var(--bg-color); display:flex; align-items:center; justify-content:center; padding:20px;">
+        <button class="info-btn close-app-btn corner-close-btn" onclick="window.zamknijAplikacje()" title="Zamknij aplikację" aria-label="Zamknij aplikację"><svg class="bi" aria-hidden="true"><use href="#bi-close"/></svg></button>
         <div class="card" style="max-width:380px; width:100%; text-align:center;">
             <h3 style="justify-content:center;">🔒 Zablokowane</h3>
             <p class="text-muted">Potwierdź odciskiem palca lub twarzą, aby otworzyć aplikację.</p>
