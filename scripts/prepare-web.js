@@ -25,6 +25,11 @@ for (const item of ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png
 }
 copyDir(path.join(root, 'css'), path.join(www, 'css'));
 copyDir(path.join(root, 'js'), path.join(www, 'js'));
+// Ikona logowania (assets/icon.svg) i pozostałe assety muszą trafić do www —
+// bez tego Capacitor nie ładuje obrazka na ekranie logowania.
+if (fs.existsSync(path.join(root, 'assets'))) {
+    copyDir(path.join(root, 'assets'), path.join(www, 'assets'));
+}
 
 build({
     entryPoints: [path.join(root, 'js', 'native-entry.js')],

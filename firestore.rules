@@ -6,10 +6,19 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Wzorzec roli z aplikacji: profil w uzytkownicy/{uid}, pole rola === 'admin'
+    // (auth.js ładuje doc(db, "uzytkownicy", user.uid) i sprawdza currentUserData.rola).
+    function jestAdminem() {
+      return zalogowany()
+        && exists(/databases/$(database)/documents/uzytkownicy/$(request.auth.uid))
+        && get(/databases/$(database)/documents/uzytkownicy/$(request.auth.uid)).data.rola == 'admin';
+    }
+
     // Kolekcje aplikacji — dostęp dla każdego zalogowanego użytkownika,
     // czyli dokładnie tak, jak w dotychczasowych regułach.
     // Nie dodawaj tu wildcarda /{document=**}: reguły są OR-owane, więc
     // taki wildcard nadpisze ograniczenia pushTokens i pushWysylki poniżej.
+    // 'tpsy' jest poza listą — ma osobny match z ograniczeniem delete do admina.
     function kolekcjaAplikacji(kolekcja) {
       return kolekcja in [
         'uzytkownicy',
@@ -19,7 +28,6 @@ service cloud.firestore {
         'plany_miesieczne',
         'grafiki',
         'misje',
-        'tpsy',
         'planogramy',
         'sprzatanie',
         'liczenie',
@@ -38,6 +46,13 @@ service cloud.firestore {
         'finanse_budzet',
         'zdjecia'
       ];
+    }
+
+    // TPS: zalogowani czytają/tworzą/edytują; delete tylko admin (rola w uzytkownicy/{uid}).
+    match /tpsy/{dokument} {
+      allow read: if zalogowany();
+      allow create, update: if zalogowany();
+      allow delete: if jestAdminem();
     }
 
     match /{kolekcja}/{dokument} {

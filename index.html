@@ -128,7 +128,7 @@
     <!-- EKRAN LOGOWANIA -->
     <div id="login-screen" class="card login-card">
         <button class="info-btn close-app-btn corner-close-btn" onclick="window.zamknijAplikacje()" title="Zamknij aplikację" aria-label="Zamknij aplikację"><svg class="bi" aria-hidden="true"><use href="#bi-close"/></svg></button>
-        <img src="assets/icon.svg" width="72" height="72" alt="" style="display:block; margin:0 auto 12px;">
+        <img src="assets/icon.svg" width="72" height="72" alt="SP-App" style="display:block; margin:0 auto 12px;" onerror="this.onerror=null;this.src='icon-192.png';">
         <h2 style="text-align: center; margin-bottom: 20px;">SP-App</h2>
         <label for="login-input">Login</label>
         <input type="text" id="login-input" placeholder="Wpisz login" onkeydown="if(event.key==='Enter') window.zaloguj()">
@@ -200,17 +200,14 @@
                     </select>
 
 
-                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 10px;">
-                        <input type="checkbox" id="biometria-dd">
-                        <span>🔒 Odblokuj aplikację biometrią</span>
-                    </label>
-                    <p class="text-muted" style="font-size:0.78em; margin:4px 0 0 0;">Dostępne w APK, gdy telefon ma skonfigurowany odcisk palca lub twarz.</p>
-                    <label for="biometria-czas-dd" class="text-muted" style="display:block; font-size:0.82em; margin:8px 0 4px 0;">Blokuj po bezczynności</label>
-                    <select id="biometria-czas-dd" aria-label="Czas bezczynności przed blokadą biometryczną" onchange="window.ustawCzasBiometriiUzytkownika(this.value, true)" style="width:100%;">
-                        <option value="1">1 minuta</option>
-                        <option value="5">5 minut</option>
-                        <option value="15">15 minut</option>
+                    <label for="biometria-dd" style="display:block; margin-top:10px;">Biometria</label>
+                    <select id="biometria-dd" aria-label="Biometria — blokada po bezczynności" style="width:100%;">
+                        <option value="off">Wyłączona</option>
+                        <option value="1">Po 1 minucie</option>
+                        <option value="3">Po 3 minutach</option>
+                        <option value="5">Po 5 minutach</option>
                     </select>
+                    <p class="text-muted" style="font-size:0.78em; margin:4px 0 0 0;">Dostępne w APK, gdy telefon ma skonfigurowany odcisk palca lub twarz.</p>
 
                     <hr style="margin: 12px 0; border: 0; border-top: 1px solid var(--border-color);">
                     <button onclick="window.otworzModalZmianyHasla(); window.zamknijDropdownMenu();" class="btn-info" style="margin: 0 0 8px 0;"><svg class="bi" aria-hidden="true"><use href="#bi-key"/></svg>Zmień hasło</button>
@@ -270,6 +267,7 @@
                 <div class="tile tile-yellow" onclick="window.otworzModul('marketing')">
                     <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-marketing"/></svg></span>
                     <span>Marketing</span>
+                    <span id="marketing-badge" class="notification-badge info hidden" title="Dziś start lub koniec promocji" aria-label="Dziś start lub koniec promocji">i</span>
                 </div>
                 <div class="tile tile-gray admin-only-tile" onclick="window.otworzModul('pracownicy')" id="tile-pracownicy" style="display: none;">
                     <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-pracownicy"/></svg></span>
@@ -310,7 +308,7 @@
             </div>
 
             <div class="field-group" style="display: flex; align-items: center; gap: 10px;">
-                <input type="checkbox" id="tpsy-filtr-ukryj-przeterminowane" onchange="window.renderujListeTps()">
+                <input type="checkbox" id="tpsy-filtr-ukryj-przeterminowane" onchange="window.ustawFiltrTpsUkryjPrzeterminowane(this.checked)">
                 <label for="tpsy-filtr-ukryj-przeterminowane" style="margin: 0; cursor: pointer;">Ukryj towary z przekroczonym TPS</label>
             </div>
 

@@ -10,10 +10,12 @@
     }
 })(typeof window !== 'undefined' ? window : null, function () {
     const DOMYSLNY_PROG_MINUT = 1;
-    const DOZWOLONE_PROGI = [1, 5, 15];
+    const DOZWOLONE_PROGI = [1, 3, 5];
 
     function prawidlowyProg(minuty) {
         const liczba = Number(minuty);
+        // Stary próg 15 min (sprzed scalenia UI) mapujemy na 5 min.
+        if (liczba === 15) return 5;
         return DOZWOLONE_PROGI.includes(liczba) ? liczba : DOMYSLNY_PROG_MINUT;
     }
 

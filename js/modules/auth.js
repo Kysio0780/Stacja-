@@ -264,19 +264,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function bindPrzelacznikaBiometrii() {
     const pole = document.getElementById('biometria-dd');
-    if (pole && pole.dataset.bound !== '1') {
-        pole.dataset.bound = '1';
-        pole.addEventListener('click', () => {
-            setTimeout(() => window.ustawBiometrieUzytkownika(pole.checked), 0);
-        });
+    if (!pole || pole.dataset.bound === '1') return;
+    pole.dataset.bound = '1';
+    // Jedno pole: Wyłączona / Po 1 / 3 / 5 minutach — zachowuje flagę + czas.
+    if (typeof window.pobierzBiometrieUzytkownika === 'function'
+        && typeof window.pobierzCzasBiometriiUzytkownika === 'function') {
+        const wlaczona = window.pobierzBiometrieUzytkownika();
+        pole.value = wlaczona ? String(window.pobierzCzasBiometriiUzytkownika()) : 'off';
     }
-    const czas = document.getElementById('biometria-czas-dd');
-    if (czas && czas.dataset.bound !== '1') {
-        czas.dataset.bound = '1';
-        if (typeof window.pobierzCzasBiometriiUzytkownika === 'function') {
-            czas.value = String(window.pobierzCzasBiometriiUzytkownika());
+    pole.addEventListener('change', () => {
+        const wartosc = pole.value;
+        if (wartosc === 'off') {
+            window.ustawBiometrieUzytkownika(false);
+            return;
         }
-    }
+        if (typeof window.ustawCzasBiometriiUzytkownika === 'function') {
+            window.ustawCzasBiometriiUzytkownika(wartosc, false);
+        }
+        window.ustawBiometrieUzytkownika(true);
+    });
 }
 bindPrzelacznikaBiometrii();
 document.addEventListener('DOMContentLoaded', bindPrzelacznikaBiometrii);
@@ -284,12 +290,14 @@ document.addEventListener('DOMContentLoaded', bindPrzelacznikaBiometrii);
 window.ustawBiometrieUzytkownika = async function (wlaczony) {
     const zalaczone = !!wlaczony;
     const wAPK = window.NativeApp && typeof window.NativeApp.isNative === 'function' && window.NativeApp.isNative();
+    const czas = typeof window.pobierzCzasBiometriiUzytkownika === 'function'
+        ? window.pobierzCzasBiometriiUzytkownika() : 1;
 
     if (!zalaczone) {
         if (!currentUserData) return;
         try {
             await setDoc(doc(db, 'preferencje_uzytkownika', currentUserData.uid), {
-                biometria: false, updatedAt: new Date().toISOString()
+                biometria: false, czasBiometrii: czas, updatedAt: new Date().toISOString()
             }, { merge: true });
             window.ustawFlageBiometrii?.(false);
             anulujTimerBezczynnosci();
@@ -317,11 +325,15 @@ window.ustawBiometrieUzytkownika = async function (wlaczony) {
     if (!currentUserData) return;
     try {
         await setDoc(doc(db, 'preferencje_uzytkownika', currentUserData.uid), {
-            biometria: true, updatedAt: new Date().toISOString()
+            biometria: true, czasBiometrii: czas, updatedAt: new Date().toISOString()
         }, { merge: true });
         window.ustawFlageBiometrii?.(true);
+        if (typeof window.ustawCzasBiometriiUzytkownika === 'function') {
+            window.ustawCzasBiometriiUzytkownika(czas, false);
+        }
         biometriaOdblokowana = true;
         odswiezZnacznikAktywnosci();
+        zaplanujTimerBezczynnosci();
         alert('Biometria włączona. Kolejne uruchomienie APK poprosi o odblokowanie.');
     } catch (e) {
         window.ustawFlageBiometrii?.(false);
@@ -443,6 +455,7 @@ onAuthStateChanged(auth, async (user) => {
             sprawdzPowiadomieniaWiadomosci(user.uid, currentUserData.imie);
             sprawdzPowiadomieniaPracownicyGlobal();
             sprawdzPowiadomieniaTpsGlobal();
+            if (typeof window.sprawdzPowiadomieniaMarketingGlobal === 'function') window.sprawdzPowiadomieniaMarketingGlobal();
 
             const wAPK = window.NativeApp && typeof window.NativeApp.isNative === 'function' && window.NativeApp.isNative();
             const biometriaWlaczona = typeof window.pobierzBiometrieUzytkownika === 'function'

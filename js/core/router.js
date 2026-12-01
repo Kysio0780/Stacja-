@@ -22,6 +22,7 @@ window.addEventListener("hashchange", () => {
             sprawdzPowiadomieniaWiadomosci(currentUserData.uid, currentUserData.imie);
             sprawdzPowiadomieniaPracownicyGlobal();
             sprawdzPowiadomieniaTpsGlobal();
+            if (typeof window.sprawdzPowiadomieniaMarketingGlobal === 'function') window.sprawdzPowiadomieniaMarketingGlobal();
             if (typeof window.sprawdzObecnoscGrafikuGlobal === 'function') window.sprawdzObecnoscGrafikuGlobal();
             if (typeof window.sprawdzBadgeRaportu === 'function') window.sprawdzBadgeRaportu();
         }

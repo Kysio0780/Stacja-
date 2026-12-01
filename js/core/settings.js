@@ -31,21 +31,27 @@ let biometriaUzytkownika = false;
 /* Próg bezczynności (minuty) — tylko doświadczenie użytkownika. Nie jest to
    warunek bezpieczeństwa: znacznik czasu w localStorage może być zmanipulowany. */
 const DOMYSLNY_CZAS_BIOMETRII = 1;
-const DOZWOLONE_CZASY_BIOMETRII = [1, 5, 15];
+const DOZWOLONE_CZASY_BIOMETRII = [1, 3, 5];
 let czasBiometriiUzytkownika = DOMYSLNY_CZAS_BIOMETRII;
 
 function prawidlowyCzasBiometrii(minuty) {
     if (typeof window.prawidlowyProg === 'function') return window.prawidlowyProg(minuty);
     const liczba = Number(minuty);
+    if (liczba === 15) return 5;
     return DOZWOLONE_CZASY_BIOMETRII.includes(liczba) ? liczba : DOMYSLNY_CZAS_BIOMETRII;
+}
+
+function odswiezPoleBiometrii() {
+    const pole = document.getElementById('biometria-dd');
+    if (!pole) return;
+    pole.value = biometriaUzytkownika ? String(czasBiometriiUzytkownika) : 'off';
 }
 
 window.pobierzCzasBiometriiUzytkownika = function () { return czasBiometriiUzytkownika; };
 window.ustawCzasBiometriiUzytkownika = function (minuty, zapisz = false) {
     czasBiometriiUzytkownika = prawidlowyCzasBiometrii(minuty);
     localStorage.setItem('sklep_biometria_czas', String(czasBiometriiUzytkownika));
-    const pole = document.getElementById('biometria-czas-dd');
-    if (pole) pole.value = String(czasBiometriiUzytkownika);
+    odswiezPoleBiometrii();
     if (zapisz) zapiszPreferencjeDoFirestore();
 };
 czasBiometriiUzytkownika = prawidlowyCzasBiometrii(localStorage.getItem('sklep_biometria_czas'));
@@ -54,8 +60,7 @@ window.pobierzBiometrieUzytkownika = function () { return !!biometriaUzytkownika
 window.ustawFlageBiometrii = function (wlaczone) {
     biometriaUzytkownika = !!wlaczone;
     if (typeof localStorage !== 'undefined') localStorage.setItem('sklep_biometria', String(biometriaUzytkownika));
-    const pole = document.getElementById('biometria-dd');
-    if (pole) pole.checked = biometriaUzytkownika;
+    odswiezPoleBiometrii();
 };
 
 /* Podpowiedź z cache przed wczytaniem preferencji z Firestore — tylko do decyzji,

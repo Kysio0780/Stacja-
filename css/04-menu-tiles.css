@@ -68,6 +68,14 @@
             color: var(--warning-text);
             border-color: var(--warning);
         }
+        .notification-badge.info {
+            background: var(--success-soft);
+            color: var(--success);
+            border-color: var(--success);
+            font-style: italic;
+            min-width: 1.4em;
+            text-align: center;
+        }
 
         /* Stacja UI — ikony zamiast emoji na kafelkach */
         .tile-icon-chip {

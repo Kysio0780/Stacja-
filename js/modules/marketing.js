@@ -26,6 +26,34 @@ function pokazPodgladZdjeciaMarketing(base64) {
         onclick="window.otworzZoomZdjecia('${ucieczkaJs(src)}')" title="Kliknij, aby powiększyć">`;
 }
 
+function znacznikDniaMarketingu(dataOd, dataDo, dzisiajStr) {
+    const start = dataOd === dzisiajStr;
+    const koniec = dataDo === dzisiajStr;
+    if (!start && !koniec) return '';
+    const opis = start && koniec
+        ? 'Dziś start i koniec promocji'
+        : (start ? 'Dziś rozpoczęcie promocji' : 'Dziś zakończenie promocji');
+    return `<span class="marketing-day-mark" title="${ucieczkaHtml(opis)}" aria-label="${ucieczkaHtml(opis)}">(i)</span>`;
+}
+
+async function sprawdzPowiadomieniaMarketingGlobal() {
+    try {
+        const dzisiajStr = pobierzDzisiejszaDateStr();
+        const snap = await getDocs(collection(db, MARKETING_KOLEKCJA));
+        let pokaz = false;
+        snap.forEach(d => {
+            const w = d.data();
+            if (w.dataOd === dzisiajStr || w.dataDo === dzisiajStr) pokaz = true;
+        });
+        const badge = document.getElementById('marketing-badge');
+        if (badge) {
+            badge.classList.toggle('hidden', !pokaz);
+            badge.setAttribute('aria-hidden', pokaz ? 'false' : 'true');
+        }
+    } catch (e) { console.error(e); }
+}
+window.sprawdzPowiadomieniaMarketingGlobal = sprawdzPowiadomieniaMarketingGlobal;
+
 window.zaladujMarketing = async function() {
     const kontener = document.getElementById('marketing-lista-container');
     if (!kontener) return;
@@ -33,6 +61,7 @@ window.zaladujMarketing = async function() {
     kontener.innerHTML = szkieletListy();
 
     try {
+        const dzisiajStr = pobierzDzisiejszaDateStr();
         const snap = await getDocs(collection(db, MARKETING_KOLEKCJA));
         const wpisy = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => {
             const dataA = String(a.dataOd || '');
@@ -40,6 +69,8 @@ window.zaladujMarketing = async function() {
             if (dataA !== dataB) return dataB.localeCompare(dataA);
             return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
         });
+
+        sprawdzPowiadomieniaMarketingGlobal();
 
         if (!wpisy.length) {
             kontener.innerHTML = '<p class="text-muted" style="text-align:center; padding:20px;">Brak aktualnych akcji marketingowych.</p>';
@@ -54,8 +85,9 @@ window.zaladujMarketing = async function() {
                     ? `<img src="${ucieczkaHtml(miniaturaSrc)}" class="marketing-mini" style="max-width:64px; max-height:44px; border-radius:4px; cursor:pointer;"
                             onclick="event.stopPropagation(); window.otworzZoomZdjecia('${ucieczkaJs(miniaturaSrc)}')" title="Kliknij, aby powiększyć">`
                     : '<span class="text-muted">—</span>';
+                const znacznik = znacznikDniaMarketingu(w.dataOd, w.dataDo, dzisiajStr);
                 return `<tr class="cleaning-row" onclick="window.otworzPodgladMarketing('${ucieczkaHtml(ucieczkaJs(w.id))}')">
-                    <td style="text-align:left;"><strong>${ucieczkaHtml(w.nazwa || '—')}</strong></td>
+                    <td style="text-align:left;">${znacznik}<strong>${ucieczkaHtml(w.nazwa || '—')}</strong></td>
                     <td>${formatujDateBezpiecznie(w.dataOd)}</td>
                     <td>${formatujDateBezpiecznie(w.dataDo)}</td>
                     <td>${miniatura}</td>

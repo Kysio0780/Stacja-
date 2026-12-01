@@ -28,6 +28,19 @@
         .badge-pending { background: var(--warning-bg); color: var(--warning-text); border: 1px solid var(--warning); }
         .badge-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
         .badge-info { background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary); }
+        .marketing-day-mark {
+            display: inline-block;
+            margin-right: 6px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: var(--success-soft);
+            color: var(--success);
+            border: 1px solid var(--success);
+            font-weight: 700;
+            font-size: 0.85em;
+            line-height: 1.4;
+            vertical-align: middle;
+        }
 
         /* Sekcje rozwijane */
         .collapsible-header {

@@ -50,14 +50,16 @@ function testyCzasuBlokady() {
         'blokada: 59 s bezczynności nie przekracza progu 1 min');
     assert(czyMinelaBezczynnosc(1000, 1000 + minuta, 1) === true,
         'blokada: 60 s bezczynności przekracza próg 1 min');
-    assert(czyMinelaBezczynnosc(1000, 1000 + 5 * minuta - 1, 5) === false,
-        'blokada: próg 5 min nie został osiągnięty');
-    assert(czyMinelaBezczynnosc(1000, 1000 + 15 * minuta, 15) === true,
-        'blokada: próg 15 min został osiągnięty');
+    assert(czyMinelaBezczynnosc(1000, 1000 + 3 * minuta - 1, 3) === false,
+        'blokada: próg 3 min nie został osiągnięty');
+    assert(czyMinelaBezczynnosc(1000, 1000 + 5 * minuta, 5) === true,
+        'blokada: próg 5 min został osiągnięty');
     assert(czyMinelaBezczynnosc(1000, 1000 + minuta, 0) === true,
         'blokada: nieprawidłowy próg sprowadza się do 1 min');
-    assert(prawidlowyProg(5) === 5 && prawidlowyProg(99) === 1,
-        'blokada: tylko 1/5/15 minut są akceptowane');
+    assert(prawidlowyProg(3) === 3 && prawidlowyProg(5) === 5 && prawidlowyProg(99) === 1,
+        'blokada: tylko 1/3/5 minut są akceptowane');
+    assert(prawidlowyProg(15) === 5,
+        'blokada: stary próg 15 min mapuje się na 5');
     assert(czyMinelaBezczynnosc(NaN, Date.now(), 1) === false,
         'blokada: brak znacznika aktywności nie blokuje');
 }
