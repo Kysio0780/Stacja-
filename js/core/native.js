@@ -7,8 +7,12 @@
     // Android przełącza wtedy aplikację w tło. Znacznik pozwala odróżnić taki
     // powrót od prawdziwego wyjścia z aplikacji (i ponownego żądania biometrii).
     let oknoSystemoweDo = 0;
-    const oznaczOknoSystemowe = () => { oknoSystemoweDo = Date.now() + 60000; };
+    // Czy od ostatniego „consumpcji” istniało okno systemowe (aparat/biometria/push).
+    // Pozwala rozróżnić powrót z okna systemowego od powrotu z prawdziwego tła.
+    let oknoSystemoweAktywne = false;
+    const oznaczOknoSystemowe = () => { oknoSystemoweDo = Date.now() + 60000; oknoSystemoweAktywne = true; };
     const zakonczOknoSystemowe = () => { oknoSystemoweDo = Math.max(oknoSystemoweDo, Date.now() + 2000); };
+    const skonsumujOknoSystemowe = () => { oknoSystemoweAktywne = false; };
 
     const bridge = () => {
         if (window.NativeBridge) return window.NativeBridge;
@@ -36,6 +40,10 @@
         oznaczOknoSystemowe,
         zakonczOknoSystemowe,
         czyTrwaOknoSystemowe: () => Date.now() < oknoSystemoweDo,
+
+        czyByloOknoSystemowe: () => oknoSystemoweAktywne,
+
+        skonsumujOknoSystemowe: () => { oknoSystemoweAktywne = false; },
 
         czyDostepnaBiometria: async function () {
             const b = bridge();

@@ -204,6 +204,12 @@
                         <span>🔒 Odblokuj aplikację biometrią</span>
                     </label>
                     <p class="text-muted" style="font-size:0.78em; margin:4px 0 0 0;">Dostępne w APK, gdy telefon ma skonfigurowany odcisk palca lub twarz.</p>
+                    <label for="biometria-czas-dd" class="text-muted" style="display:block; font-size:0.82em; margin:8px 0 4px 0;">Blokuj po bezczynności</label>
+                    <select id="biometria-czas-dd" aria-label="Czas bezczynności przed blokadą biometryczną" onchange="window.ustawCzasBiometriiUzytkownika(this.value, true)" style="width:100%;">
+                        <option value="1">1 minuta</option>
+                        <option value="5">5 minut</option>
+                        <option value="15">15 minut</option>
+                    </select>
 
                     <hr style="margin: 12px 0; border: 0; border-top: 1px solid var(--border-color);">
                     <button onclick="window.otworzModalZmianyHasla(); window.zamknijDropdownMenu();" class="btn-info" style="margin: 0 0 8px 0;"><svg class="bi" aria-hidden="true"><use href="#bi-key"/></svg>Zmień hasło</button>
@@ -1151,19 +1157,6 @@
             </div>
         </div>
 
-        <!-- BLOKADA BIOMETRYCZNA (tylko w APK, gdy włączona w opcjach użytkownika) -->
-        <div id="blokada-biometryczna" class="hidden" style="position:fixed; inset:0; z-index:3000; background:var(--bg-color); display:flex; align-items:center; justify-content:center; padding:20px;">
-            <div class="card" style="max-width:380px; width:100%; text-align:center;">
-                <h3 style="justify-content:center;">🔒 Zablokowane</h3>
-                <p class="text-muted">Potwierdź odciskiem palca lub twarzą, aby otworzyć aplikację.</p>
-                <div id="biometria-blad" class="error hidden" role="alert" aria-live="polite" style="margin:8px 0;"></div>
-                <div class="actions-row" style="justify-content:center; margin-top:14px;">
-                    <button onclick="window.wyloguj()" class="btn-neutral" style="margin:0;">Wyloguj</button>
-                    <button onclick="window.odblokujBiometria()" class="btn-success" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-unlock"/></svg>Odblokuj</button>
-                </div>
-            </div>
-        </div>
-
         <!-- MODAL INFO -->
         <div id="modal-info-app" class="modal-overlay hidden" role="dialog" aria-modal="true" style="z-index: 1500;">
             <div class="modal-content" style="max-width: 480px;">
@@ -1668,7 +1661,7 @@
     <script defer src="js/core/storage-stats.js"></script>
     <script defer src="js/core/ui.js?v=20261130b"></script>
     <script defer src="js/core/zoom.js"></script>
-    <script defer src="js/core/settings.js?v=20261130a"></script>
+    <script defer src="js/core/settings.js?v=20261201a"></script>
     <script defer src="js/core/router.js?v=20261129d"></script>
     <script defer src="js/modules/grafik.js?v=20261129d"></script>
     <script defer src="js/modules/grafik-druk.js?v=20261129a"></script>
@@ -1688,7 +1681,8 @@
     <script defer src="js/modules/raporty.js?v=20261125"></script>
     <script defer src="js/modules/sprzedaz.js?v=20261129b"></script>
     <script defer src="js/modules/push.js?v=20261130c"></script>
-    <script defer src="js/modules/auth.js?v=20261130a"></script>
+    <script defer src="js/core/czas-blokady.js?v=20261201"></script>
+    <script defer src="js/modules/auth.js?v=20261201a"></script>
 
     <!-- Offline: service worker cache'uje powłokę aplikacji. Pomijany przy otwarciu z pliku. -->
     <script>
@@ -1700,5 +1694,19 @@
             });
         }
     </script>
+
+    <!-- BLOKADA BIOMETRYCZNA (tylko w APK, gdy włączona w opcjach użytkownika).
+         Poziom body: ustawienie inert na #app-screen nie może obejmować samej nakładki. -->
+    <div id="blokada-biometryczna" class="hidden" role="dialog" aria-modal="true" aria-label="Aplikacja zablokowana" style="position:fixed; inset:0; z-index:3000; background:var(--bg-color); display:flex; align-items:center; justify-content:center; padding:20px;">
+        <div class="card" style="max-width:380px; width:100%; text-align:center;">
+            <h3 style="justify-content:center;">🔒 Zablokowane</h3>
+            <p class="text-muted">Potwierdź odciskiem palca lub twarzą, aby otworzyć aplikację.</p>
+            <div id="biometria-blad" class="error hidden" role="alert" aria-live="polite" style="margin:8px 0;"></div>
+            <div class="actions-row" style="justify-content:center; margin-top:14px;">
+                <button onclick="window.wyloguj()" class="btn-neutral" style="margin:0;">Wyloguj</button>
+                <button id="biometria-odblokuj" onclick="window.odblokujBiometria()" class="btn-success" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-unlock"/></svg>Odblokuj</button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

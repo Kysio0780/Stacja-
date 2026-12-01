@@ -28,11 +28,42 @@ const RODZAJE_CZCIONEK = ['inter', 'roboto', 'opensans', 'lato', 'montserrat', '
 let ladowaniePreferencji = false;
 let biometriaUzytkownika = false;
 
+/* Próg bezczynności (minuty) — tylko doświadczenie użytkownika. Nie jest to
+   warunek bezpieczeństwa: znacznik czasu w localStorage może być zmanipulowany. */
+const DOMYSLNY_CZAS_BIOMETRII = 1;
+const DOZWOLONE_CZASY_BIOMETRII = [1, 5, 15];
+let czasBiometriiUzytkownika = DOMYSLNY_CZAS_BIOMETRII;
+
+function prawidlowyCzasBiometrii(minuty) {
+    if (typeof window.prawidlowyProg === 'function') return window.prawidlowyProg(minuty);
+    const liczba = Number(minuty);
+    return DOZWOLONE_CZASY_BIOMETRII.includes(liczba) ? liczba : DOMYSLNY_CZAS_BIOMETRII;
+}
+
+window.pobierzCzasBiometriiUzytkownika = function () { return czasBiometriiUzytkownika; };
+window.ustawCzasBiometriiUzytkownika = function (minuty, zapisz = false) {
+    czasBiometriiUzytkownika = prawidlowyCzasBiometrii(minuty);
+    localStorage.setItem('sklep_biometria_czas', String(czasBiometriiUzytkownika));
+    const pole = document.getElementById('biometria-czas-dd');
+    if (pole) pole.value = String(czasBiometriiUzytkownika);
+    if (zapisz) zapiszPreferencjeDoFirestore();
+};
+czasBiometriiUzytkownika = prawidlowyCzasBiometrii(localStorage.getItem('sklep_biometria_czas'));
+
 window.pobierzBiometrieUzytkownika = function () { return !!biometriaUzytkownika; };
 window.ustawFlageBiometrii = function (wlaczone) {
     biometriaUzytkownika = !!wlaczone;
+    if (typeof localStorage !== 'undefined') localStorage.setItem('sklep_biometria', String(biometriaUzytkownika));
     const pole = document.getElementById('biometria-dd');
     if (pole) pole.checked = biometriaUzytkownika;
+};
+
+/* Podpowiedź z cache przed wczytaniem preferencji z Firestore — tylko do decyzji,
+   czy natychmiast nałożyć nakładkę. Prawdziwy stan zawsze przychodzi z Firestore. */
+window.pobierzBiometrieZCache = function () {
+    const zapisane = localStorage.getItem('sklep_biometria');
+    if (zapisane === null) return null;
+    return zapisane === 'true' || zapisane === '1';
 };
 
 function prawidlowyRodzajCzcionki(rodzaj) {
@@ -54,6 +85,7 @@ async function zapiszPreferencjeDoFirestore() {
             czcionka: localStorage.getItem("sklep_czcionka") || "normal",
             rodzajCzcionki: prawidlowyRodzajCzcionki(localStorage.getItem("sklep_rodzaj_czcionki")),
             biometria: window.pobierzBiometrieUzytkownika ? window.pobierzBiometrieUzytkownika() : false,
+            czasBiometrii: czasBiometriiUzytkownika,
             updatedAt: new Date().toISOString()
         }, { merge: true });
     } catch (e) {
@@ -79,7 +111,12 @@ window.wczytajPreferencjeUzytkownika = async function() {
             const rodzaj = prawidlowyRodzajCzcionki(dane.rodzajCzcionki);
             localStorage.setItem("sklep_rodzaj_czcionki", rodzaj);
             zastosujRodzajCzcionki(rodzaj);
-            if (typeof window.ustawFlageBiometrii === 'function') window.ustawFlageBiometrii(!!dane.biometria);
+            const wlaczona = !!dane.biometria;
+            if (typeof window.ustawFlageBiometrii === 'function') window.ustawFlageBiometrii(wlaczona);
+            localStorage.setItem('sklep_biometria', String(wlaczona));
+            if (typeof window.ustawCzasBiometriiUzytkownika === 'function') {
+                window.ustawCzasBiometriiUzytkownika(dane.czasBiometrii);
+            }
             ladowaniePreferencji = false;
         } else {
             // Pierwsze logowanie — ustawienia dotychczas używane na tym urządzeniu

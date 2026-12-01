@@ -60,6 +60,12 @@
             --grafik-l4-bg: #ffedd5;
             --grafik-l4-text: #9a3412;
 
+            /* Nagłówki tabeli grafiku (jasne motywy i :root) */
+            --grafik-head-bg: #dbeafe;
+            --grafik-head-text: #0f172a;
+            --grafik-subhead-bg: #f1f5f9;
+            --grafik-subhead-text: #0f172a;
+
             /* Potwierdzenia obecności w grafiku */
             --obecnosc-ok: #166534;
             --obecnosc-zalegla: #991b1b;
@@ -169,6 +175,10 @@
             --primary: #38bdf8;
             --primary-hover: #0284c7;
             --primary-soft: rgba(56, 189, 248, 0.15);
+            --grafik-head-bg: #1e3a5f;
+            --grafik-head-text: #e2e8f0;
+            --grafik-subhead-bg: #16243a;
+            --grafik-subhead-text: #cbd5e1;
         }
 
         /* Leśny — głęboka zieleń, bardzo mało światła, oczy nie męczą się w nocy */
@@ -186,6 +196,10 @@
             --primary: #34d399;
             --primary-hover: #10b981;
             --primary-soft: rgba(52, 211, 153, 0.15);
+            --grafik-head-bg: #143028;
+            --grafik-head-text: #e7f3ec;
+            --grafik-subhead-bg: #0f241c;
+            --grafik-subhead-text: #b8d4c5;
         }
 
         /* Stalowy ciemny — neutralna szarość z chłodnym, niebieskawym akcentem */
@@ -203,6 +217,10 @@
             --primary: #60a5fa;
             --primary-hover: #3b82f6;
             --primary-soft: rgba(96, 165, 250, 0.15);
+            --grafik-head-bg: #243044;
+            --grafik-head-text: #e6edf3;
+            --grafik-subhead-bg: #1c2633;
+            --grafik-subhead-text: #c3ced9;
         }
 
         /* Śliwkowy — ciemny fiolet, wyraźny kontrast dla tekstu i przycisków */
@@ -220,6 +238,10 @@
             --primary: #c084fc;
             --primary-hover: #a855f7;
             --primary-soft: rgba(192, 132, 252, 0.15);
+            --grafik-head-bg: #3a2454;
+            --grafik-head-text: #f2eaf9;
+            --grafik-subhead-bg: #2a1a3d;
+            --grafik-subhead-text: #d6c5e6;
         }
 
         /* Wspólne ustawienia dla motywów ciemnych (ostrzeżenia i grafik). */

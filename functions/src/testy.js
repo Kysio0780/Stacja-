@@ -40,7 +40,30 @@ function assert(warunek, opis) {
     console.log('PASS ' + opis);
 }
 
+// Czysta logika progu bezczynności blokady biometrycznej (js/core/czas-blokady.js).
+const czasPath = require.resolve('../../js/core/czas-blokady.js');
+const { czyMinelaBezczynnosc, prawidlowyProg } = require(czasPath);
+
+function testyCzasuBlokady() {
+    const minuta = 60 * 1000;
+    assert(czyMinelaBezczynnosc(1000, 1000 + minuta - 1, 1) === false,
+        'blokada: 59 s bezczynności nie przekracza progu 1 min');
+    assert(czyMinelaBezczynnosc(1000, 1000 + minuta, 1) === true,
+        'blokada: 60 s bezczynności przekracza próg 1 min');
+    assert(czyMinelaBezczynnosc(1000, 1000 + 5 * minuta - 1, 5) === false,
+        'blokada: próg 5 min nie został osiągnięty');
+    assert(czyMinelaBezczynnosc(1000, 1000 + 15 * minuta, 15) === true,
+        'blokada: próg 15 min został osiągnięty');
+    assert(czyMinelaBezczynnosc(1000, 1000 + minuta, 0) === true,
+        'blokada: nieprawidłowy próg sprowadza się do 1 min');
+    assert(prawidlowyProg(5) === 5 && prawidlowyProg(99) === 1,
+        'blokada: tylko 1/5/15 minut są akceptowane');
+    assert(czyMinelaBezczynnosc(NaN, Date.now(), 1) === false,
+        'blokada: brak znacznika aktywności nie blokuje');
+}
+
 (async () => {
+    testyCzasuBlokady();
     const ctx = nowyCtx({
         obecnosci: { u1: { aktywny: true, updatedAt: Date.now() } },
         tokeny: {
