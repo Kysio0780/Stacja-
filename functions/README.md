@@ -15,7 +15,7 @@ GitHub Actions (`send-push.yml`) został usunięty lokalnie — Functions jest j
 
 - `src/logika.js` — czysta logika bez importów Firebase (testowalna).
 - `src/kontekst.js` — adapter na Firebase Admin SDK (Firestore + Messaging).
-- `src/index.js` — dwa `onDocumentCreated` v2 w regionie `europe-west1`.
+- `src/index.js` — dwa `onDocumentCreated` v2 w regionie `europe-central2`.
 - `src/testy.js` — testy jednostkowe z mockami.
 - `../firebase.json` — `functions.source = functions`, runtime `nodejs22`.
 

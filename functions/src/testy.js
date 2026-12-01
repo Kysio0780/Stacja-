@@ -114,5 +114,24 @@ function assert(warunek, opis) {
     assert(mieszany.rezerwacje.has('m4_u6') === true, 'per-uid: rezerwacja wysłanego zachowana');
     assert(mieszany.rezerwacje.has('m4_u7') === false, 'per-uid: rezerwacja nieudanego zwolniona');
 
+    // P0: eksporty z index.js musza miec poprawny handler (2 argumenty onDocumentCreated) i region europe-central2
+    const idx = require('./index');
+    for (const [nazwa, wzorzec, przyklad] of [
+        ['wyslijNowaWiadomosc', 'wiadomosci/{docId}', 'wiadomosci/test1'],
+        ['wyslijNowaMisje', 'misje/{docId}', 'misje/test1']
+    ]) {
+        const fn = idx[nazwa];
+        assert(typeof fn === 'function' && typeof fn.run === 'function',
+            nazwa + ': eksport i handler.run sa funkcjami');
+        assert(Array.isArray(fn.__endpoint && fn.__endpoint.region) && fn.__endpoint.region.includes('europe-central2'),
+            nazwa + ': region europe-central2 w endpoint');
+        assert(fn.__endpoint && fn.__endpoint.eventTrigger &&
+            fn.__endpoint.eventTrigger.eventFilterPathPatterns &&
+            fn.__endpoint.eventTrigger.eventFilterPathPatterns.document === wzorzec,
+            nazwa + ': wzorzec dokumentu ' + wzorzec);
+        await fn({ document: przyklad });
+        assert(true, nazwa + ': wywolanie handlera nie rzuca TypeError');
+    }
+
     console.log('QA_FUNCTIONS_OK');
 })().catch(e => { console.error(e.message); process.exit(1); });

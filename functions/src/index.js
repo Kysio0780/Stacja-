@@ -13,13 +13,13 @@ if (!getApps().length) initializeApp();
 const db = getFirestore();
 
 const OPCJE = {
-    region: 'europe-west1',
+    region: 'europe-central2',
     timeoutSeconds: 60,
     memory: '256MiB'
 };
 const IKONA = process.env.PUSH_ICON_URL || 'https://kysio0780.github.io/Stacja-/icon-192.png';
 
-exports.wyslijNowaWiadomosc = onDocumentCreated('wiadomosci/{docId}', OPCJE, async (event) => {
+exports.wyslijNowaWiadomosc = onDocumentCreated({ document: 'wiadomosci/{docId}', ...OPCJE }, async (event) => {
     const dane = event.data && event.data.data();
     if (!dane) return;
     const ctx = await utworzKontekst(db);
@@ -34,7 +34,7 @@ exports.wyslijNowaWiadomosc = onDocumentCreated('wiadomosci/{docId}', OPCJE, asy
     });
 });
 
-exports.wyslijNowaMisje = onDocumentCreated('misje/{docId}', OPCJE, async (event) => {
+exports.wyslijNowaMisje = onDocumentCreated({ document: 'misje/{docId}', ...OPCJE }, async (event) => {
     const dane = event.data && event.data.data();
     if (!dane || dane.status && dane.status !== 'nowe') return;
     if (!dane.pracownikId) return;
