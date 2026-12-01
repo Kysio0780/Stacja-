@@ -551,11 +551,16 @@ window.zaladujFinanseRozliczenie = async function() {
             const sumaPremiiUz = suma(wierszeUz, 'premia');
             const sumaUz = suma(wierszeUz, 'suma');
 
-            // Bilans: prowizja podstawowa + premia uzyskana − wypłacona premia (UoP z kosztami pracodawcy).
+            // Premia suma — porównanie premii uzyskanej z podziałem P1/P2 (UoP z kosztami pracodawcy + UZ).
+            const premiaP1 = sumaP1Uop * FIN_KOSZTY_PRACODAWCY + sumaP1Uz;
+            const premiaP2 = sumaP2Uop * FIN_KOSZTY_PRACODAWCY + sumaP2Uz;
+            const roznicaPremii = premiaPrognozy - (premiaP1 + premiaP2);
+
+            // Bilans (wariant 2): prowizja podstawowa + premia uzyskana − (wynagrodzenia bez premii + P1 + P2).
             const uopZKosztami = sumaUop * FIN_KOSZTY_PRACODAWCY;
             const total = uopZKosztami + sumaUz;
-            const premiaWplacona = sumaPremiiUop * FIN_KOSZTY_PRACODAWCY + sumaPremiiUz;
-            const bilans = (prowizjaPodstawowa + premiaPrognozy) - premiaWplacona;
+            const wynagrodzeniaBezPremii = (sumaUop - sumaPremiiUop) * FIN_KOSZTY_PRACODAWCY + (sumaUz - sumaPremiiUz);
+            const bilans = (prowizjaPodstawowa + premiaPrognozy) - (wynagrodzeniaBezPremii + premiaP1 + premiaP2);
 
             html += `<h4 style="margin:18px 0 4px 0;">Miesiąc ${miesiac} / ${rok} — bilans ${finKwota(bilans)} zł</h4>`;
 
@@ -605,10 +610,7 @@ window.zaladujFinanseRozliczenie = async function() {
                 </tr>
             </table></div>`;
 
-            // Premia suma — porównanie premii uzyskanej z podziałem P1/P2 (UoP z kosztami pracodawcy + UZ).
-            const premiaP1 = sumaP1Uop * FIN_KOSZTY_PRACODAWCY + sumaP1Uz;
-            const premiaP2 = sumaP2Uop * FIN_KOSZTY_PRACODAWCY + sumaP2Uz;
-            const roznicaPremii = premiaPrognozy - (premiaP1 + premiaP2);
+            // Premia suma — tabela z P1/P2/Różnicą (wartości policzone wyżej, przed bilansem).
             html += `<h4 style="margin:14px 0 4px 0;">💰 Premia suma — miesiąc ${miesiac}</h4>
             <div class="table-responsive"><table class="month-table">
                 <tr><th>Premia uzyskana</th><th>P1</th><th>P2</th><th>Różnica</th></tr>
