@@ -126,4 +126,9 @@ async function wyslijDoOdbiorcow(ctx, opcje) {
     return stat;
 }
 
-module.exports = { wyslijDoOdbiorcow, maskToken, czasMili, czyWygasly };
+// Treść powiadomienia o nowej misji jest stała — nie zależy od treści zadania.
+const TRESC_NOWEJ_MISJI = 'Masz nowe zadanie';
+
+module.exports = {
+    wyslijDoOdbiorcow, maskToken, czasMili, czyWygasly, TRESC_NOWEJ_MISJI
+};

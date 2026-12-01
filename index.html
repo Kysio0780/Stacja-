@@ -127,7 +127,8 @@
 
     <!-- EKRAN LOGOWANIA -->
     <div id="login-screen" class="card login-card">
-        <h2 style="text-align: center; margin-bottom: 20px;">🏪 System Obsługi Sklepu</h2>
+        <img src="assets/icon.svg" width="72" height="72" alt="" style="display:block; margin:0 auto 12px;">
+        <h2 style="text-align: center; margin-bottom: 20px;">SP-App</h2>
         <label for="login-input">Login</label>
         <input type="text" id="login-input" placeholder="Wpisz login" onkeydown="if(event.key==='Enter') window.zaloguj()">
         <label for="password-input">Hasło</label>
@@ -145,22 +146,22 @@
             <div style="display:flex; align-items:center; gap:8px;">
                 <button class="info-btn close-app-btn" onclick="window.zamknijAplikacje()" title="Zamknij aplikację" aria-label="Zamknij aplikację"><svg class="bi" aria-hidden="true"><use href="#bi-close"/></svg></button>
             </div>
-            <div class="current-date-display" id="header-current-date"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
+            <div class="current-date-display" id="header-current-date"><div class="skeleton-line header-date-skeleton" aria-hidden="true"></div></div>
 
             <div class="storage-usage hidden" id="header-storage-usage"
                  role="button" tabindex="0"
                  aria-label="Przelicz rozmiar zdjęć w bazie"
                  title="Rozmiar zdjęć w bazie. Kliknij, aby przeliczyć."
                  onclick="window.odswiezRozmiarZdjec()">
-                💾 <span id="header-storage-value">—</span>
+                <svg class="bi" aria-hidden="true"><use href="#bi-image"/></svg> <span id="header-storage-value">—</span>
             </div>
             
             <div class="user-profile-container">
                 <button class="user-profile-btn" id="user-profile-btn" onclick="window.toggleDropdownMenu(event)">
-                    <span>👤</span> <span id="profile-btn-label">Zaloguj</span>
+                    <svg class="bi" aria-hidden="true"><use href="#bi-users"/></svg> <span id="profile-btn-label">Zaloguj</span>
                 </button>
                 <div id="user-dropdown-menu" class="dropdown-menu hidden" onclick="event.stopPropagation()">
-                    <h5>⚙️ Ustawienia konta</h5>
+                    <h5>Ustawienia konta</h5>
                     
                     <label for="wybor-motywu-dd">Motyw kolorystyczny:</label>
                     <select id="wybor-motywu-dd" onchange="window.zmienMotyw(this.value)">
@@ -203,11 +204,6 @@
                         <span>🔒 Odblokuj aplikację biometrią</span>
                     </label>
                     <p class="text-muted" style="font-size:0.78em; margin:4px 0 0 0;">Dostępne w APK, gdy telefon ma skonfigurowany odcisk palca lub twarz.</p>
-
-                    <div id="admin-test-powiadomienie" class="hidden" style="margin-top:10px;">
-                        <button onclick="window.wyslijLokalnePowiadomienieTestowe()" class="btn-info" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-send"/></svg>Wyślij powiadomienie testowe (lokalnie)</button>
-                        <div id="admin-test-powiadomienie-status" class="text-muted" style="font-size:0.78em; margin-top:4px;"></div>
-                    </div>
 
                     <hr style="margin: 12px 0; border: 0; border-top: 1px solid var(--border-color);">
                     <button onclick="window.otworzModalZmianyHasla(); window.zamknijDropdownMenu();" class="btn-info" style="margin: 0 0 8px 0;"><svg class="bi" aria-hidden="true"><use href="#bi-key"/></svg>Zmień hasło</button>
@@ -300,7 +296,7 @@
                 <label for="tps-nowy-data">Data TPS:</label>
                 <input type="date" id="tps-nowy-data">
                 
-                <div class="flex-row" style="margin-top: 8px;">
+                <div class="actions-row" style="margin-top: 8px;">
                     <button onclick="window.toggleFormularzDodajTps(false)" class="btn-neutral" style="margin: 0;">Anuluj</button>
                     <button onclick="window.zapiszNowyTps()" class="btn-success" style="margin: 0 0 0 auto;">Zapisz towar</button>
                 </div>
@@ -523,7 +519,7 @@
                 </div>
                 <div id="marketing-zdjecie-preview" style="margin-top:6px; text-align:center;"></div>
 
-                <div class="flex-row" style="margin-top:14px;">
+                <div class="actions-row" style="margin-top:14px;">
                     <button onclick="window.zamknijModalMarketing()" class="btn-neutral" style="margin:0;">Anuluj</button>
                     <button onclick="window.zapiszMarketing()" class="btn-success" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-save"/></svg>Zapisz</button>
                 </div>
@@ -578,7 +574,7 @@
                     <span class="text-muted" style="display:block; margin-top:4px; font-size:0.82em;">Wiadomość wyróżni się na liście odbiorców.</span>
                 </div>
 
-                <div class="flex-row" style="margin-top: 15px;">
+                <div class="actions-row" style="margin-top: 15px;">
                     <button onclick="window.zamknijModalNowejWiadomosci()" class="btn-neutral" style="margin:0;">Anuluj</button>
                     <button onclick="window.wyslijWiadomosc()" class="btn-success" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-send"/></svg>Wyślij</button>
                 </div>
@@ -927,7 +923,7 @@
                     </div>
                 </div>
 
-                <div class="flex-row" style="margin-top: 14px;">
+                <div class="actions-row" style="margin-top: 14px;">
                     <button onclick="window.zamknijModalKomorkiGrafiku()" class="btn-neutral" style="margin:0;">Anuluj</button>
                     <button onclick="window.zastosujEdycjeKomorkiGrafiku()" class="btn-success" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-check"/></svg>Zastosuj</button>
                 </div>
@@ -957,7 +953,7 @@
                     <p id="obecnosc-msg" class="text-muted" style="font-size:0.82em; margin:6px 0 0 0;"></p>
                 </div>
 
-                <div class="flex-row" style="margin-top: 14px;">
+                <div class="actions-row" style="margin-top: 14px;">
                     <button onclick="window.zamknijModalObecnosciGrafiku()" class="btn-neutral" style="margin:0;">Anuluj</button>
                     <button onclick="window.zatwierdzObecnoscPracownikaGrafiku()" class="btn-success" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-check"/></svg>Zatwierdź</button>
                 </div>
@@ -996,7 +992,7 @@
                     </label>
                 </div>
 
-                <div class="flex-row" style="margin-top: 14px;">
+                <div class="actions-row" style="margin-top: 14px;">
                     <button onclick="window.zamknijModalDrukuGrafiku()" class="btn-neutral" style="margin:0;">Anuluj</button>
                     <button onclick="window.generujWydrukGrafikuZModalu()" class="btn-success" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-download"/></svg>Pobierz PDF</button>
                 </div>
@@ -1148,7 +1144,7 @@
                 
                 <p id="haslo-msg" class="error" style="text-align: center; margin-top: 8px;"></p>
 
-                <div class="flex-row" style="margin-top: 12px;">
+                <div class="actions-row" style="margin-top: 12px;">
                     <button onclick="window.zamknijModalZmianyHasla()" class="btn-neutral" style="margin:0;">Anuluj</button>
                     <button onclick="window.zmienWlasneHasloPotwierdz()" class="btn-success" style="margin:0 0 0 auto;">Zapisz nowe hasło</button>
                 </div>
@@ -1161,7 +1157,7 @@
                 <h3 style="justify-content:center;">🔒 Zablokowane</h3>
                 <p class="text-muted">Potwierdź odciskiem palca lub twarzą, aby otworzyć aplikację.</p>
                 <div id="biometria-blad" class="error hidden" role="alert" aria-live="polite" style="margin:8px 0;"></div>
-                <div class="flex-row" style="justify-content:center; margin-top:14px;">
+                <div class="actions-row" style="justify-content:center; margin-top:14px;">
                     <button onclick="window.wyloguj()" class="btn-neutral" style="margin:0;">Wyloguj</button>
                     <button onclick="window.odblokujBiometria()" class="btn-success" style="margin:0 0 0 auto;"><svg class="bi" aria-hidden="true"><use href="#bi-unlock"/></svg>Odblokuj</button>
                 </div>
@@ -1405,7 +1401,7 @@
                 </div>
                 
                 <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 16px;">
-                    <div class="flex-row">
+                    <div class="actions-row">
                         <button onclick="window.zamknijEdycjePracownika()" class="btn-neutral" style="margin:0;">Anuluj</button>
                         <button onclick="window.zapiszEdycjePracownika()" class="btn-success" style="margin:0 0 0 auto;">Zapisz zmiany</button>
                     </div>
@@ -1634,7 +1630,7 @@
                 <option value="koszty">Koszt</option>
             </select>
 
-            <div class="flex-row" style="margin-top:14px;">
+            <div class="actions-row" style="margin-top:14px;">
                 <button type="button" onclick="window.zamknijModalFinKolumny()" class="btn-neutral" style="margin:0;">Anuluj</button>
                 <button type="button" onclick="window.zapiszModalFinKolumny()" class="btn-success" style="margin:0 0 0 auto;">Dodaj</button>
             </div>

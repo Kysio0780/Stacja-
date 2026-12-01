@@ -2,11 +2,11 @@
 // Cloud Functions v2 (Firebase): natychmiastowy FCM po zapisie wiadomości lub misji.
 // Żadnych sekretów w kodzie — poświadczenia Admin SDK pochodzą z ADC/Firebase.
 
-const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { onDocumentCreated, onDocumentUpdated, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { initializeApp, getApps } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 
-const { wyslijDoOdbiorcow } = require('./logika');
+const { wyslijDoOdbiorcow, TRESC_NOWEJ_MISJI } = require('./logika');
 const { utworzKontekst } = require('./kontekst');
 
 if (!getApps().length) initializeApp();
@@ -46,8 +46,92 @@ exports.wyslijNowaMisje = onDocumentCreated({ document: 'misje/{docId}', ...OPCJ
         documentId: event.params.docId,
         odbiorcy: [dane.pracownikId],
         tytul: 'Nowa misja',
-        tresc: dane.zadanie || 'Masz nowe zadanie.',
+        tresc: TRESC_NOWEJ_MISJI,
         watek: 'misja_' + event.params.docId,
+        ikona: IKONA,
+        badge: BADGE
+    });
+});
+
+// Zmiana statusu misji — powiadomienie dla admina (niezależnie od tego, kto zmienił).
+exports.wyslijZmianeStatusuMisji = onDocumentUpdated({ document: 'misje/{docId}', ...OPCJE }, async (event) => {
+    const przed = event.data && event.data.before && event.data.before.data();
+    const po = event.data && event.data.after && event.data.after.data();
+    if (!przed || !po || przed.status === po.status) return;
+    const ctx = await utworzKontekst(db);
+    const uzytkownicy = await ctx.listaUzytkownikow();
+    const odbiorcy = uzytkownicy.filter(u => u.rola === 'admin').map(u => u.id);
+    await wyslijDoOdbiorcow(ctx, {
+        typ: 'zmiana_statusu_misji',
+        documentId: 'status_' + event.params.docId + '_' + String(po.status || ''),
+        odbiorcy,
+        tytul: 'Zmiana statusu misji',
+        tresc: String(po.zadanie || 'Misja') + ': ' + String(po.status || 'brak statusu'),
+        watek: 'misja_' + event.params.docId,
+        ikona: IKONA,
+        badge: BADGE
+    });
+});
+
+// Publikacja grafiku — powiadomienie dla wszystkich pracowników.
+exports.wyslijPublikacjeGrafiku = onDocumentWritten({ document: 'grafiki/{miesiac}', ...OPCJE }, async (event) => {
+    const przed = event.data && event.data.before && event.data.before.exists && event.data.before.data();
+    const po = event.data && event.data.after && event.data.after.exists && event.data.after.data();
+    if (!po || po.published !== true || (przed && przed.published === true)) return;
+    const ctx = await utworzKontekst(db);
+    const uzytkownicy = await ctx.listaUzytkownikow();
+    const odbiorcy = uzytkownicy.filter(u => u.rola !== 'admin').map(u => u.id);
+    const miesiac = event.params.miesiac;
+    await wyslijDoOdbiorcow(ctx, {
+        typ: 'publikacja_grafiku',
+        documentId: 'grafik_' + miesiac,
+        odbiorcy,
+        tytul: 'Nowy grafik',
+        tresc: 'Opublikowano grafik na ' + String(miesiac) + '.',
+        watek: 'grafik_' + miesiac,
+        ikona: IKONA,
+        badge: BADGE
+    });
+});
+
+// Nowy materiał marketingowy — powiadomienie dla wszystkich pracowników.
+exports.wyslijNowyMarketing = onDocumentCreated({ document: 'marketing/{docId}', ...OPCJE }, async (event) => {
+    const dane = event.data && event.data.data();
+    if (!dane) return;
+    const ctx = await utworzKontekst(db);
+    const uzytkownicy = await ctx.listaUzytkownikow();
+    const odbiorcy = uzytkownicy.filter(u => u.rola !== 'admin').map(u => u.id);
+    await wyslijDoOdbiorcow(ctx, {
+        typ: 'nowy_marketing',
+        documentId: event.params.docId,
+        odbiorcy,
+        tytul: 'Nowy materiał marketingowy',
+        tresc: String(dane.nazwa || 'Nowa promocja'),
+        watek: 'marketing_' + event.params.docId,
+        ikona: IKONA,
+        badge: BADGE
+    });
+});
+
+// Raport paliw bez zaznaczonego „stan OK" i bez dostawy — ryzyko stockout do admina.
+exports.wyslijRyzykoStockout = onDocumentWritten({ document: 'raporty_paliwa/{data}', ...OPCJE }, async (event) => {
+    const po = event.data && event.data.after && event.data.after.exists && event.data.after.data();
+    if (!po) return;
+    const ryzyko = Object.keys(po.paliwa || {}).filter(klucz => {
+        const wpis = po.paliwa[klucz] || {};
+        return !wpis.stanOk && !wpis.dostawa;
+    });
+    if (!ryzyko.length) return;
+    const ctx = await utworzKontekst(db);
+    const uzytkownicy = await ctx.listaUzytkownikow();
+    const odbiorcy = uzytkownicy.filter(u => u.rola === 'admin').map(u => u.id);
+    await wyslijDoOdbiorcow(ctx, {
+        typ: 'ryzyko_stockout',
+        documentId: 'stockout_' + String(event.params.data) + '_' + ryzyko.join('_'),
+        odbiorcy,
+        tytul: 'Ryzyko Stockout',
+        tresc: 'Paliwa bez zapasu: ' + ryzyko.join(', '),
+        watek: 'raport_paliw_' + String(event.params.data),
         ikona: IKONA,
         badge: BADGE
     });

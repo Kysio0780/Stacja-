@@ -170,37 +170,3 @@ window.zmienWlasneHasloPotwierdz = async function() {
     }
 };
 
-/* TEST IKONY POWIADOMIENIA — tylko lokalnie, bez Firestore i bez FCM. */
-window.wyslijLokalnePowiadomienieTestowe = async function () {
-    if (!currentUserData || currentUserData.rola !== 'admin') return;
-    const status = document.getElementById('admin-test-powiadomienie-status');
-    if (typeof Notification === 'undefined') {
-        if (status) status.innerText = 'Przeglądarka nie obsługuje powiadomień.';
-        return;
-    }
-    try {
-        if (Notification.permission === 'default') await Notification.requestPermission();
-        if (Notification.permission !== 'granted') {
-            if (status) status.innerText = 'Brak zgody na powiadomienia w tej przeglądarce.';
-            return;
-        }
-        const ikona = new URL('icon-192.png', document.baseURI).href;
-        const badge = new URL('notification-icon-192.png', document.baseURI).href;
-        const opcje = {
-            body: 'Test ikony powiadomienia SPapp',
-            icon: ikona,
-            badge: badge,
-            tag: 'spapp-test-ikony'
-        };
-        const reg = navigator.serviceWorker ? await navigator.serviceWorker.ready : null;
-        if (reg && typeof reg.showNotification === 'function') {
-            await reg.showNotification('Test powiadomienia SPapp', opcje);
-        } else {
-            const pow = new Notification('Test powiadomienia SPapp', opcje);
-            if (typeof pow.close === 'function') setTimeout(() => pow.close(), 10000);
-        }
-        if (status) status.innerText = 'Wysłano lokalnie — sprawdź ikonę w powiadomieniu.';
-    } catch (e) {
-        if (status) status.innerText = 'Nie udało się pokazać powiadomienia: ' + (e && e.message ? e.message : e);
-    }
-};

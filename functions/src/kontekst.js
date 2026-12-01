@@ -19,6 +19,12 @@ async function utworzKontekst(db) {
             return snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.token);
         },
 
+        // Id dokumentu uzytkownicy to uid — zgodnie z zapisem w js/modules/auth.js.
+        listaUzytkownikow: async () => {
+            const snap = await db.collection('uzytkownicy').get();
+            return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        },
+
         // Create-only w transakcji — dwa wyzwalacze nie zapiszą dwóch wysyłek.
         rezerwuj: async (id, dane) => db.runTransaction(async (tx) => {
             const ref = db.collection('pushWysylki').doc(id);

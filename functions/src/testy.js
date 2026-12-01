@@ -13,7 +13,7 @@ require.cache[modPath] = {
         })
     }
 };
-const { wyslijDoOdbiorcow, maskToken } = require('./logika');
+const { wyslijDoOdbiorcow, maskToken, TRESC_NOWEJ_MISJI } = require('./logika');
 
 function nowyCtx({ obecnosci = {}, tokeny = {}, wyslij }) {
     const logi = [];
@@ -166,6 +166,99 @@ function assert(warunek, opis) {
         'payload: notification.title/body bez zmian');
     assert(!Object.prototype.hasOwnProperty.call(payload.notification, 'icon'),
         'payload: brak zabronionego notification.icon (FCM v1)');
+
+    // Nowa misja: treść stała, nie zależy od pola zadanie.
+    assert(TRESC_NOWEJ_MISJI === 'Masz nowe zadanie', 'treść nowej misji = Masz nowe zadanie');
+
+    // Nowe wyzwalacze powiadomień — eksporty, region i wzorzec dokumentu.
+    for (const [nazwa, wzorzec] of [
+        ['wyslijZmianeStatusuMisji', 'misje/{docId}'],
+        ['wyslijPublikacjeGrafiku', 'grafiki/{miesiac}'],
+        ['wyslijNowyMarketing', 'marketing/{docId}'],
+        ['wyslijRyzykoStockout', 'raporty_paliwa/{data}']
+    ]) {
+        const fn = idx[nazwa];
+        assert(typeof fn === 'function' && typeof fn.run === 'function',
+            nazwa + ': eksport i handler.run sa funkcjami');
+        assert(Array.isArray(fn.__endpoint && fn.__endpoint.region) && fn.__endpoint.region.includes('europe-central2'),
+            nazwa + ': region europe-central2 w endpoint');
+        const trigger = fn.__endpoint && fn.__endpoint.eventTrigger;
+        assert(trigger && trigger.eventFilterPathPatterns &&
+            trigger.eventFilterPathPatterns.document === wzorzec,
+            nazwa + ': wzorzec dokumentu ' + wzorzec);
+        await fn.run({ params: {} });
+        assert(true, nazwa + ': puste zdarzenie nie rzuca bledu');
+    }
+
+    // Realny payload dla nowych handlerów: izolujemy index.js z podmienionymi zależnościami.
+    const idxPath = require.resolve('./index');
+    const kontekstPath = require.resolve('./kontekst');
+    const logikaPath = require.resolve('./logika');
+    const zapisaneModuly = {
+        index: require.cache[idxPath], kontekst: require.cache[kontekstPath], logika: require.cache[logikaPath]
+    };
+    const wysylki = [];
+    const uzytkownicy = [
+        { id: 'admin1', rola: 'admin' },
+        { id: 'prac1', rola: 'pracownik' },
+        { id: 'prac2', rola: 'pracownik' }
+    ];
+    delete require.cache[idxPath];
+    delete require.cache[kontekstPath];
+    delete require.cache[logikaPath];
+    require.cache[kontekstPath] = {
+        id: kontekstPath, filename: kontekstPath, loaded: true,
+        exports: { utworzKontekst: async () => ({
+            listaUzytkownikow: async () => uzytkownicy,
+            log: () => {}
+        }) }
+    };
+    require.cache[logikaPath] = {
+        id: logikaPath, filename: logikaPath, loaded: true,
+        exports: { wyslijDoOdbiorcow: async (ctx, opcje) => { wysylki.push(opcje); } }
+    };
+    const idxIzolowany = require('./index');
+    const zdarzenie = (przed, po, params) => ({
+        params,
+        data: {
+            before: { exists: !!przed, data: () => przed },
+            after: { exists: !!po, data: () => po }
+        }
+    });
+
+    await idxIzolowany.wyslijPublikacjeGrafiku.run(zdarzenie(null, { published: true }, { miesiac: '2026-12' }));
+    assert(wysylki.length === 1, 'grafik: pierwszy zapis (create) wysyła powiadomienie');
+    assert(wysylki[0].tytul === 'Nowy grafik' && String(wysylki[0].tresc).includes('2026-12'),
+        'grafik: tytuł i treść z miesiącem');
+    assert(JSON.stringify(wysylki[0].odbiorcy) === JSON.stringify(['prac1', 'prac2']),
+        'grafik: odbiorcy to pracownicy, bez admina');
+
+    await idxIzolowany.wyslijPublikacjeGrafiku.run(zdarzenie(null, { published: false }, { miesiac: '2026-12' }));
+    assert(wysylki.length === 1, 'grafik: wersja robocza bez publikacji nie wysyła');
+    await idxIzolowany.wyslijPublikacjeGrafiku.run(zdarzenie({ published: true }, { published: true }, { miesiac: '2026-12' }));
+    assert(wysylki.length === 1, 'grafik: ponowny zapis opublikowany nie wysyła');
+
+    await idxIzolowany.wyslijRyzykoStockout.run(zdarzenie(null, {
+        data: '2026-12-01',
+        paliwa: { p95: { stanOk: false, dostawa: false }, on: { stanOk: true, dostawa: false } }
+    }, { data: '2026-12-01' }));
+    assert(wysylki.length === 2, 'stockout: pierwszy raport (create) wysyła powiadomienie');
+    assert(wysylki[1].tytul === 'Ryzyko Stockout' && String(wysylki[1].tresc).includes('p95')
+        && !String(wysylki[1].tresc).includes('on,'),
+        'stockout: tytuł i tylko paliwa bez zapasu');
+    assert(JSON.stringify(wysylki[1].odbiorcy) === JSON.stringify(['admin1']),
+        'stockout: odbiorca to admin');
+
+    await idxIzolowany.wyslijRyzykoStockout.run(zdarzenie(null, {
+        data: '2026-12-02',
+        paliwa: { p95: { stanOk: true, dostawa: false } }
+    }, { data: '2026-12-02' }));
+    assert(wysylki.length === 2, 'stockout: zapas OK nie wysyła');
+
+    for (const [sciezka, modul] of Object.entries(zapisaneModuly)) {
+        const p = sciezka === 'index' ? idxPath : sciezka === 'kontekst' ? kontekstPath : logikaPath;
+        require.cache[p] = modul;
+    }
 
     console.log('QA_FUNCTIONS_OK');
 })().catch(e => { console.error(e.message); process.exit(1); });
