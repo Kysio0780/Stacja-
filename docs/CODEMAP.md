@@ -85,9 +85,10 @@ Każdy moduł: plik, cel, kluczowe funkcje `window.*` (linia), kolekcje Firestor
 - Firestore: `planogramy`. CSS: `08-modals-zoom-gallery.css` (galerie).
 
 ### tps.js — Terminy przydatności towarów (kopia robocza sklep-app)
-- `TPS_FILTR_UKRYJ_KEY` (6 = 'sklep_tps_ukryj_przeterminowane'), `zainicjujFiltrTpsUkryjPrzeterminowane` (8), `ustawFiltrTpsUkryjPrzeterminowane` (22), `zapiszNowyTps` (56), `zapiszNazweTps` (143), `zapiszDateTps` (155), `zmienPrzeceneTps` (168), `zapiszKomentarzTps` (181), `usunTps` (190).
-- Edycja nazwy/daty/komentarza/przeceny dla każdego zalogowanego (`currentUserData`); `usunTps` tylko admin (alert przy braku). Filtr `#tpsy-filtr-ukryj-przeterminowane`: localStorage, domyślnie checked tylko gdy brak zapisu.
-- Firestore: `tpsy`, `uzytkownicy`. CSS: `09-modules-misc.css` (96).
+- `TPS_FILTR_UKRYJ_KEY` (6 = `'sklep_tps_ukryj_przeterminowane'`), `zainicjujFiltrTpsUkryjPrzeterminowane` (8), `ustawFiltrTpsUkryjPrzeterminowane` (22), `sprawdzPowiadomieniaTpsGlobal` (32), `edytowanyTpsId` (43), `wyczyscFormularzTps` (45), `Escape` listener (60), `toggleFormularzDodajTps` (68), `otworzEdycjeTps` (104), `zapiszNowyTps` (110), `zaladujModulTps` (137), `renderujListeTps` (152), `usunAktualnyTps` (205), `usunTps` (210).
+- Wspólny modal dodawania/edycji `#tpsy-dodaj-form` (`index.html:297-320`, `.modal-overlay`/`.modal-content`): `toggleFormularzDodajTps(forceState, item)` czyści pola w trybie nowego wpisu lub wypełnia (`#tps-nowy-nazwa`, `#tps-nowy-data`, `#tps-nowy-komentarz`, `#tps-nowy-przecena`) w trybie edycji; `zapiszNowyTps` wykonuje `addDoc` lub `setDoc(..., {merge:true})`. Brak edycji inline i przycisków akcji w wierszach listy (`renderujListeTps`): kliknięcie wiersza lub `Enter`/`Space` (`tabindex="0"`, `role="button"`) otwiera modal przez `otworzEdycjeTps(id)`.
+- Przycisk usuwania `#tps-usun-btn` (`usunAktualnyTps` -> `usunTps`) w modalu widoczny i dostępny wyłącznie dla admina (`currentUserData.rola === 'admin'`, zachowany guard w `usunTps`); usunięto martwe funkcje inline (`zapiszNazweTps`, `zapiszDateTps`, `zmienPrzeceneTps`, `zapiszKomentarzTps`). Filtr `#tpsy-filtr-ukryj-przeterminowane` (`index.html:323-326`): `localStorage`, domyślnie checked tylko gdy brak zapisu.
+- Firestore: `tpsy`, `uzytkownicy`. CSS: `08-modals-zoom-gallery.css` (1-33, 110-135), `09-modules-misc.css` (96).
 
 ### liczenie.js — Kategorie towarowe, liczenia (+/-), historia, sumy
 - `zaladujLiczenie` (136), `otworzModalLiczenia` (192), `zapiszLiczenie` (264), `usunLiczenie` (312), `pobierzKategorieLiczenia` (46), `otworzHistorieLiczenia` (321).
@@ -224,7 +225,7 @@ Jeśli wskaźnik jest niepewny — potwierdź `Select-String`/`read` na pliku; n
 - Finanse: `js/modules/finanse.js` + `css/09-modules-misc.css` (136+).
 - Logowanie/biometria: `js/modules/auth.js` + `js/core/native.js` + `js/core/settings.js`. Biometria UI: `index.html` (#biometria-dd select, line 203-204), `auth.js:265` (bindPrzelacznikaBiometrii), `settings.js:44-54` (odswiezPoleBiometrii, ustawCzasBiometriiUzytkownika), `czas-blokady.js:12-13` (DOZWOLONE_PROGI=[1,3,5]).
 - Blokada biometryczna po bezczynności: `js/core/czas-blokady.js` + `js/modules/auth.js` + `js/core/native.js` + `js/core/settings.js` + `index.html` (#biometria-dd 203-204, #blokada-biometryczna 1701, #biometria-odblokuj 1709).
-- TPS: `js/modules/tps.js` (zapiszNazweTps 143, zapiszDateTps 155, zmienPrzeceneTps 168, zapiszKomentarzTps 181, usunTps 190) + `index.html` (#tpsy-filtr-ukryj-przeterminowane 304-306) + `css/09-modules-misc.css` (96).
+- TPS: `js/modules/tps.js` (toggleFormularzDodajTps 68, otworzEdycjeTps 104, zapiszNowyTps 110, renderujListeTps 152, usunAktualnyTps 205, usunTps 210) + `index.html` (modal #tpsy-dodaj-form 297-320, #tpsy-filtr-ukryj-przeterminowane 323-326) + `css/08-modals-zoom-gallery.css` (1-33, 110-135) + `css/09-modules-misc.css` (96).
 - Marketing: `js/modules/marketing.js` (znacznikDniaMarketingu 29, sprawdzPowiadomieniaMarketingGlobal 39/55, zaladujMarketing 57) + `css/04-menu-tiles.css` (.notification-badge.info 71) + `css/07-components.css` (.marketing-day-mark 31) + `auth.js:458` + `router.js:25/67-69`.
 - Push (produkcyjny): `functions/src/index.js` + `functions/src/logika.js` + `functions/src/kontekst.js` + `functions/src/testy.js` + `firebase.json` + `firestore.rules` (`pushTokens` 49, `pushObecnosc` 67, `pushWysylki` 78). Webhook/admin fallback: `scripts/send-push.js` (diagnostyka).
 - Tokeni FCM w appie: `js/modules/push.js` + `js/native-entry.js`.

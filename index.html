@@ -292,18 +292,30 @@
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
             
-            <button onclick="window.toggleFormularzDodajTps()" class="btn-success" style="margin-bottom: 12px;"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj towar</button>
+            <button type="button" onclick="window.toggleFormularzDodajTps(true)" class="btn-success" style="margin-bottom: 12px;"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj towar</button>
             
-            <div id="tpsy-dodaj-form" class="field-group hidden" style="border-style: dashed; border-color: var(--success); background: var(--card-bg);">
-                <label for="tps-nowy-nazwa">Nazwa towaru:</label>
-                <input type="text" id="tps-nowy-nazwa" maxlength="120" autocomplete="off" placeholder="np. Jogurt naturalny 400g">
-                
-                <label for="tps-nowy-data">Data TPS:</label>
-                <input type="date" id="tps-nowy-data">
-                
-                <div class="actions-row" style="margin-top: 8px;">
-                    <button onclick="window.toggleFormularzDodajTps(false)" class="btn-neutral" style="margin: 0;">Anuluj</button>
-                    <button onclick="window.zapiszNowyTps()" class="btn-success" style="margin: 0 0 0 auto;">Zapisz towar</button>
+            <div id="tpsy-dodaj-form" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tps-modal-tytul" onclick="if (event.target === this) window.toggleFormularzDodajTps(false)">
+                <div class="modal-content" style="max-width: 480px;">
+                    <h4 id="tps-modal-tytul">Dodaj towar TPS</h4>
+                    <label for="tps-nowy-nazwa">Nazwa towaru:</label>
+                    <input type="text" id="tps-nowy-nazwa" maxlength="120" autocomplete="off" placeholder="np. Jogurt naturalny 400g">
+                    
+                    <label for="tps-nowy-data">Data TPS:</label>
+                    <input type="date" id="tps-nowy-data">
+
+                    <label for="tps-nowy-komentarz">Komentarz:</label>
+                    <input type="text" id="tps-nowy-komentarz" maxlength="300" autocomplete="off" placeholder="Opcjonalny komentarz">
+
+                    <div style="display: flex; align-items: center; gap: 10px; margin: 8px 0 4px;">
+                        <input type="checkbox" id="tps-nowy-przecena" style="width: auto; margin: 0;">
+                        <label for="tps-nowy-przecena" style="margin: 0; cursor: pointer;">Przecena</label>
+                    </div>
+                    
+                    <div class="actions-row" style="margin-top: 14px; display: flex; gap: 8px; align-items: center;">
+                        <button type="button" id="tps-usun-btn" onclick="window.usunAktualnyTps()" class="btn-danger hidden" style="margin: 0;">Usuń</button>
+                        <button type="button" onclick="window.toggleFormularzDodajTps(false)" class="btn-neutral" style="margin: 0;">Anuluj</button>
+                        <button type="button" onclick="window.zapiszNowyTps()" class="btn-success" style="margin: 0 0 0 auto;">Zapisz towar</button>
+                    </div>
                 </div>
             </div>
 

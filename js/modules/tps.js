@@ -41,29 +41,95 @@ async function sprawdzPowiadomieniaTpsGlobal() {
     } catch (e) { console.error(e); }
 }
 
-window.toggleFormularzDodajTps = function(forceState) {
-    const form = document.getElementById('tpsy-dodaj-form');
-    if (typeof forceState === 'boolean') form.classList.toggle('hidden', !forceState);
-    else form.classList.toggle('hidden');
+let edytowanyTpsId = null;
 
-    if (!form.classList.contains('hidden')) {
-        document.getElementById('tps-nowy-nazwa').value = "";
-        document.getElementById('tps-nowy-data').value = "";
-        document.getElementById('tps-nowy-nazwa').focus();
+function wyczyscFormularzTps() {
+    const nazwa = document.getElementById('tps-nowy-nazwa');
+    const data = document.getElementById('tps-nowy-data');
+    const komentarz = document.getElementById('tps-nowy-komentarz');
+    const przecena = document.getElementById('tps-nowy-przecena');
+    const tytul = document.getElementById('tps-modal-tytul');
+    const usunBtn = document.getElementById('tps-usun-btn');
+    if (nazwa) nazwa.value = "";
+    if (data) data.value = "";
+    if (komentarz) komentarz.value = "";
+    if (przecena) przecena.checked = false;
+    if (tytul) tytul.textContent = "Dodaj towar TPS";
+    if (usunBtn) usunBtn.classList.add('hidden');
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const modal = document.getElementById('tpsy-dodaj-form');
+    if (modal && !modal.classList.contains('hidden')) {
+        window.toggleFormularzDodajTps(false);
     }
+});
+
+window.toggleFormularzDodajTps = function(forceState, item) {
+    const form = document.getElementById('tpsy-dodaj-form');
+    if (!form) return;
+
+    const maOtworzyc = typeof forceState === 'boolean' ? forceState : form.classList.contains('hidden');
+    if (!maOtworzyc) {
+        form.classList.add('hidden');
+        edytowanyTpsId = null;
+        wyczyscFormularzTps();
+        return;
+    }
+
+    const nazwaPole = document.getElementById('tps-nowy-nazwa');
+    const dataPole = document.getElementById('tps-nowy-data');
+    const komentarzPole = document.getElementById('tps-nowy-komentarz');
+    const przecenaPole = document.getElementById('tps-nowy-przecena');
+    const tytul = document.getElementById('tps-modal-tytul');
+    const usunBtn = document.getElementById('tps-usun-btn');
+    const czyAdmin = !!(currentUserData && currentUserData.rola === 'admin');
+
+    if (item && item.id) {
+        edytowanyTpsId = item.id;
+        if (tytul) tytul.textContent = "Edytuj towar TPS";
+        if (nazwaPole) nazwaPole.value = item.nazwa || "";
+        if (dataPole) dataPole.value = item.tps || "";
+        if (komentarzPole) komentarzPole.value = item.komentarz || "";
+        if (przecenaPole) przecenaPole.checked = !!item.przeceniony;
+        if (usunBtn) usunBtn.classList.toggle('hidden', !czyAdmin);
+    } else {
+        edytowanyTpsId = null;
+        wyczyscFormularzTps();
+    }
+
+    form.classList.remove('hidden');
+    if (nazwaPole) nazwaPole.focus();
+};
+
+window.otworzEdycjeTps = function(id) {
+    const item = listaTowarowTps.find(x => x.id === id);
+    if (!item) return;
+    window.toggleFormularzDodajTps(true, item);
 };
 
 window.zapiszNowyTps = async function() {
     if (!currentUserData) return alert("Brak uprawnień!");
     const nazwa = document.getElementById('tps-nowy-nazwa').value.trim();
     const tps = document.getElementById('tps-nowy-data').value;
+    const komentarzEl = document.getElementById('tps-nowy-komentarz');
+    const przecenaEl = document.getElementById('tps-nowy-przecena');
+    const komentarz = komentarzEl ? komentarzEl.value.trim() : "";
+    const przeceniony = !!(przecenaEl && przecenaEl.checked);
     if (!nazwa || !tps) return alert("Wpisz nazwę towaru oraz wybierz datę TPS!");
     if (nazwa.length > 120) return alert("Nazwa towaru może mieć maksymalnie 120 znaków.");
 
     try {
-        await addDoc(collection(db, "tpsy"), {
-            nazwa, tps, przeceniony: false, komentarz: "", timestamp: Date.now()
-        });
+        if (edytowanyTpsId) {
+            await setDoc(doc(db, "tpsy", edytowanyTpsId), {
+                nazwa, tps, komentarz, przeceniony
+            }, { merge: true });
+        } else {
+            await addDoc(collection(db, "tpsy"), {
+                nazwa, tps, przeceniony, komentarz, timestamp: Date.now()
+            });
+        }
         window.toggleFormularzDodajTps(false);
         await window.zaladujModulTps();
         sprawdzPowiadomieniaTpsGlobal();
@@ -91,8 +157,6 @@ window.renderujListeTps = function() {
     const filtr = document.getElementById('tpsy-filtr-ukryj-przeterminowane');
     const ukryjPrzeterminowane = !!(filtr && filtr.checked);
     const dzisiajStr = pobierzDzisiejszaDateStr();
-    const czyAdmin = currentUserData && currentUserData.rola === 'admin';
-
     const przefiltrowane = listaTowarowTps.filter(item => !(ukryjPrzeterminowane && item.tps && item.tps < dzisiajStr));
 
     if (przefiltrowane.length === 0) {
@@ -104,9 +168,8 @@ window.renderujListeTps = function() {
         <tr>
             <th style="text-align:left;">Nazwa towaru</th>
             <th style="width: 120px;">TPS</th>
-            <th style="width: 120px;">Komentarz</th>
-            <th style="width: 70px;">Przecena</th>
-            ${czyAdmin ? '<th style="width: 50px;">Usuń</th>' : ''}
+            <th style="width: 140px;">Komentarz</th>
+            <th style="width: 80px;">Przecena</th>
         </tr>`;
 
     przefiltrowane.forEach(item => {
@@ -124,67 +187,24 @@ window.renderujListeTps = function() {
         }
 
         const rowClass = item.przeceniony ? "tps-row-discounted" : "";
-        // Edycja (nazwa, data, komentarz, przecena) — każdy zalogowany; usuwanie tylko admin.
-        const przecenaInput = `<input type="checkbox" ${item.przeceniony ? 'checked' : ''} onchange="window.zmienPrzeceneTps('${ucieczkaJs(item.id)}', this.checked)" aria-label="Przecena: ${ucieczkaHtml(item.nazwa || '')}">`;
-        const adminCols = czyAdmin ? `<td><button onclick="window.usunTps('${ucieczkaJs(item.id)}')" class="btn-danger btn-sm" aria-label="Usuń ${ucieczkaHtml(item.nazwa || '')}" title="Usuń"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg></button></td>` : '';
+        const idJs = ucieczkaJs(item.id);
+        const nazwaHtml = ucieczkaHtml(item.nazwa || '');
+        const przecenaBadge = item.przeceniony ? '<span class="badge badge-success">Tak</span>' : '—';
 
-        html += `<tr class="${rowClass}" data-tps-id="${ucieczkaHtml(item.id)}">
-            <td style="text-align:left;">${ikonaStatusu}<input type="text" value="${ucieczkaHtml(item.nazwa || '')}" maxlength="120" onchange="window.zapiszNazweTps('${ucieczkaJs(item.id)}', this.value)" class="tps-comment-input" aria-label="Nazwa towaru" style="width:100%; font-weight:700;"></td>
-            <td style="${dateStyle}"><input type="date" value="${ucieczkaHtml(item.tps || '')}" onchange="window.zapiszDateTps('${ucieczkaJs(item.id)}', this.value)" aria-label="Data TPS ${ucieczkaHtml(item.nazwa || '')}" style="width:100%;"></td>
-            <td><input type="text" value="${ucieczkaHtml(item.komentarz || '')}" onchange="window.zapiszKomentarzTps('${ucieczkaJs(item.id)}', this.value)" class="tps-comment-input" aria-label="Komentarz do ${ucieczkaHtml(item.nazwa || '')}"></td>
-            <td>${przecenaInput}</td>
-            ${adminCols}
+        html += `<tr class="${rowClass}" data-tps-id="${ucieczkaHtml(item.id)}" tabindex="0" role="button" aria-label="Edytuj ${nazwaHtml}" style="cursor: pointer;" onclick="window.otworzEdycjeTps('${idJs}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.otworzEdycjeTps('${idJs}');}">
+            <td style="text-align:left; font-weight:700;">${ikonaStatusu}${nazwaHtml}</td>
+            <td style="${dateStyle}">${ucieczkaHtml(item.tps || '')}</td>
+            <td>${ucieczkaHtml(item.komentarz || '')}</td>
+            <td>${przecenaBadge}</td>
         </tr>`;
     });
 
     container.innerHTML = html + `</table></div>`;
 };
 
-window.zapiszNazweTps = async function(id, nazwa) {
-    if (!currentUserData) return alert("Brak uprawnień!");
-    const oczyszczona = String(nazwa || '').trim();
-    if (!oczyszczona) return alert("Nazwa towaru nie może być pusta.");
-    if (oczyszczona.length > 120) return alert("Nazwa towaru może mieć maksymalnie 120 znaków.");
-    try {
-        await setDoc(doc(db, "tpsy", id), { nazwa: oczyszczona }, { merge: true });
-        const pozycja = listaTowarowTps.find(x => x.id === id);
-        if (pozycja) pozycja.nazwa = oczyszczona;
-    } catch (e) { alert("Błąd zapisu nazwy: " + e.message); }
-};
-
-window.zapiszDateTps = async function(id, tps) {
-    if (!currentUserData) return alert("Brak uprawnień!");
-    if (!tps) return alert("Wybierz datę TPS.");
-    try {
-        await setDoc(doc(db, "tpsy", id), { tps }, { merge: true });
-        const pozycja = listaTowarowTps.find(x => x.id === id);
-        if (pozycja) pozycja.tps = tps;
-        listaTowarowTps.sort((a, b) => (a.tps || "").localeCompare(b.tps || ""));
-        window.renderujListeTps();
-        sprawdzPowiadomieniaTpsGlobal();
-    } catch (e) { alert("Błąd zapisu daty: " + e.message); }
-};
-
-window.zmienPrzeceneTps = async function(id, czyPrzeceniony) {
-    if (!currentUserData) return alert("Brak uprawnień!");
-    try {
-        await setDoc(doc(db, "tpsy", id), { przeceniony: czyPrzeceniony }, { merge: true });
-        const pozycja = listaTowarowTps.find(x => x.id === id);
-        if (pozycja) pozycja.przeceniony = czyPrzeceniony;
-        // Zmiana jednego wiersza nie wymaga przebudowy całej tabeli.
-        const kontener = document.getElementById('tpsy-lista-container');
-        const wiersz = kontener && Array.from(kontener.querySelectorAll('tr[data-tps-id]')).find(r => r.dataset.tpsId === id);
-        if (wiersz) wiersz.classList.toggle('tps-row-discounted', !!czyPrzeceniony);
-    } catch (e) { alert("Błąd zapisu przeceny: " + e.message); }
-};
-
-window.zapiszKomentarzTps = async function(id, komentarz) {
-    if (!currentUserData) return alert("Brak uprawnień!");
-    try {
-        await setDoc(doc(db, "tpsy", id), { komentarz }, { merge: true });
-        const pozycja = listaTowarowTps.find(x => x.id === id);
-        if (pozycja) pozycja.komentarz = komentarz;
-    } catch (e) { alert("Błąd zapisu komentarza: " + e.message); }
+window.usunAktualnyTps = async function() {
+    if (!edytowanyTpsId) return;
+    await window.usunTps(edytowanyTpsId);
 };
 
 window.usunTps = async function(id) {
@@ -194,6 +214,7 @@ window.usunTps = async function(id) {
     if (!confirm("Czy na pewno chcesz usunąć ten towar z listy TPS?")) return;
     try {
         await deleteDoc(doc(db, "tpsy", id));
+        window.toggleFormularzDodajTps(false);
         listaTowarowTps = listaTowarowTps.filter(x => x.id !== id);
         window.renderujListeTps();
         sprawdzPowiadomieniaTpsGlobal();
