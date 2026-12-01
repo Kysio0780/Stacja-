@@ -80,8 +80,9 @@ Każdy moduł: plik, cel, kluczowe funkcje `window.*` (linia), kolekcje Firestor
 - `zaladujSprzatanie` (32), `otworzModalPolki` (75), `zapiszSzczegolyPolki` (104), `usunPotwierdzeniePolki` (139).
 - Firestore: `sprzatanie`. CSS: `07-components.css`, `08-modals-zoom-gallery.css`.
 
-### planogramy.js — Zdjęcia półek (galeria/aparat, zoom)
-- `zaladujPlanogramyMenu` (17), `otworzModalPlanogramu` (89), `zapiszZdjeciaWPlanogramie` (124), `dodajZdjeciaDoPlanogramu` (197), `usunPojedynczeZdjeciePlanogramu` (204).
+### planogramy.js — Zdjęcia półek (galeria/aparat, zoom) (kopia robocza sklep-app)
+- `zaladujPlanogramyMenu` (44), `otworzModalPlanogramu` (126), `zapiszZdjeciaWPlanogramie` (161), `dodajZdjeciaDoPlanogramu` (234), `usunPojedynczeZdjeciePlanogramu` (241).
+- **Badge „!” (kopia robocza):** `planogramZmienionyDzis` (22) porównuje lokalny dzień (`formatujDateLokalna` na obiekcie Date — Timestamp Firestore przez `.toDate()`, ISO string przez `new Date()`; fallback `dataUmieszczenia`; brak/niepoprawna data → false) z `pobierzDzisiejszaDateStr()`. `sprawdzPowiadomieniaPlanogramy` (32, publiczne `sprawdzPowiadomieniaPlanogramyGlobal` 41) przełącza kafelek menu `#planogramy-badge` (index.html:247, `.notification-badge.warning`); `zaladujPlanogramyMenu` odświeża badge z preloadsowanej listy (60-62). `ustawTytulPlanogramu` (120) w `otworzModalPlanogramu` wstawia badge „!” w tytule modala dla planogramu zmienionego dzisiaj (138-140). Router wywołuje global checker przy `#menu` (router.js:28) i `#planogram` (router.js:81).
 - Firestore: `planogramy`. CSS: `08-modals-zoom-gallery.css` (galerie).
 
 ### tps.js — Terminy przydatności towarów (kopia robocza sklep-app)
@@ -120,8 +121,10 @@ Każdy moduł: plik, cel, kluczowe funkcje `window.*` (linia), kolekcje Firestor
 - `przeliczIWygenerujStatystyki` (195), `narysujWykresSprzedazy` (42), `uruchomProcedureUsuwaniaDanych` (617), `toggleStatsCustomDates` (190).
 - Firestore: `sprzedaz`, `raporty_*`, `misje`, `wiadomosci`. CSS: `09-modules-misc.css` (104 wykresy).
 
-### finanse.js — Finanse (tylko admin): prognoza / rozliczenie / budżet
-- `zaladujFinansePrognoza` (282), `zaladujFinanseRozliczenie` (485), `zaladujFinanseBudzet` (752), `przelaczTabFinanse` (861), `zapiszFinansePrognoza` (386), `finPobierzZeSprzedazy` (415).
+### finanse.js — Finanse (tylko admin): prognoza / rozliczenie / budżet (kopia robocza sklep-app)
+- `zaladujFinansePrognoza` (272), `zaladujFinanseRozliczenie` (485), `zaladujFinanseBudzet` (785), `przelaczTabFinanse` (894), `zapiszFinansePrognoza` (386), `finPobierzZeSprzedazy` (415).
+- **Rozliczenie (kopia robocza):** pre-pass `przygotujUop` (522) / `przygotujUz` (530) buduje `wierszeUop`/`wierszeUz` (541-542) i sumy (543-552: `sumaPodstawUop`, `sumaP1Uop`, `sumaP2Uop`, `sumaPremiiUop`, `sumaUop`, `sumaP1Uz`, `sumaP2Uz`, `sumaPremiiUz`, `sumaUz`) przed renderem. Bilans (557-558): `premiaWplacona = sumaPremiiUop * FIN_KOSZTY_PRACODAWCY (1,2048) + sumaPremiiUz`; `bilans = (prowizjaPodstawowa + premiaPrognozy) − premiaWplacona`. Nagłówek miesiąca pokazuje „bilans X zł” (560) zamiast „pula premii”. Wiersze sum `SUMA UoP` (575-576) i `SUMA UZ` (592-593) pokazują P1, P2 i „Premia razem”. Tabelka „Premia suma” (608-620): `premiaP1 = sumaP1Uop*1,2048 + sumaP1Uz` (609), `premiaP2` analogicznie (610), `roznicaPremii = premiaPrognozy − (premiaP1 + premiaP2)` (611); kolumny: Premia uzyskana | P1 | P2 | Różnica.
+- **Budżet (kopia robocza):** domyślny okres „rok” — inicjalizacja `DOMContentLoaded` ustawia `#finanse-bud-okres` = „rok” (926-933) i ukrywa wrap miesiąc/kwartał/od–do; użytkownik może zmienić.
 - Firestore: `finanse_prognoza`, `finanse_rozliczenie`, `finanse_budzet`, `sprzedaz`, `grafiki`, `uzytkownicy`. CSS: `09-modules-misc.css` (136).
 
 ### aparat.js — Wspólny aparat (callback odbiera plik)

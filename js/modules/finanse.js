@@ -518,21 +518,51 @@ window.zaladujFinanseRozliczenie = async function() {
                 <td><input type="text" inputmode="decimal" onfocus="this.select()" step="0.01" class="compact-input" value="${finWartoscPola(wartosc)}"
                     onchange="window.zapiszFinanseRozliczenie(${miesiac},'${pid}','${nazwa}',this.value)"></td>`;
 
-            html += `<h4 style="margin:18px 0 4px 0;">Miesiąc ${miesiac} / ${rok} — pula premii ${finKwota(premiaPrognozy)} zł</h4>`;
-
-            // Umowa o pracę — Podstawa, P1, P2, Premia razem, Suma.
-            html += `<div class="table-responsive"><table class="month-table">
-                <tr><th>Pracownik</th><th>Podstawa</th><th>P1</th><th>P2</th><th>Premia razem</th><th>Suma</th></tr>`;
-            let sumaPodstawUop = 0, sumaUop = 0;
-            for (const p of pracownicyUop) {
+            // Przygotowanie wierszy przed renderem — sumy są potrzebne już w nagłówku miesiąca.
+            const przygotujUop = p => {
                 const danePracownika = { ...(pracownicyDane[p.id] || {}) };
                 if (danePracownika.podstawa == null) {
                     danePracownika.podstawa = finLiczba(p.wynagrodzeniePodstawowe);
                     finZapiszDomyslneRozliczenie(rok, miesiac, p.id, 'podstawa', danePracownika.podstawa);
                 }
-                const w = finWynagrodzeniePracownika(danePracownika, false);
-                sumaPodstawUop += w.podstawa;
-                sumaUop += w.suma;
+                return { p, w: finWynagrodzeniePracownika(danePracownika, false) };
+            };
+            const przygotujUz = p => {
+                const danePracownika = { ...(pracownicyDane[p.id] || {}) };
+                if (danePracownika.stawka == null) {
+                    danePracownika.stawka = finLiczba(p.stawkaGodzinowa);
+                    finZapiszDomyslneRozliczenie(rok, miesiac, p.id, 'stawka', danePracownika.stawka);
+                }
+                if (danePracownika.godziny == null) {
+                    danePracownika.godziny = finGodzinyZGrafiku(grafiki[idx], p);
+                }
+                return { p, w: finWynagrodzeniePracownika(danePracownika, true) };
+            };
+            const wierszeUop = pracownicyUop.map(przygotujUop);
+            const wierszeUz = pracownicyUz.map(przygotujUz);
+            const suma = (wiersze, pole) => wiersze.reduce((s, x) => s + x.w[pole], 0);
+            const sumaPodstawUop = suma(wierszeUop, 'podstawa');
+            const sumaP1Uop = suma(wierszeUop, 'p1');
+            const sumaP2Uop = suma(wierszeUop, 'p2');
+            const sumaPremiiUop = suma(wierszeUop, 'premia');
+            const sumaUop = suma(wierszeUop, 'suma');
+            const sumaP1Uz = suma(wierszeUz, 'p1');
+            const sumaP2Uz = suma(wierszeUz, 'p2');
+            const sumaPremiiUz = suma(wierszeUz, 'premia');
+            const sumaUz = suma(wierszeUz, 'suma');
+
+            // Bilans: prowizja podstawowa + premia uzyskana − wypłacona premia (UoP z kosztami pracodawcy).
+            const uopZKosztami = sumaUop * FIN_KOSZTY_PRACODAWCY;
+            const total = uopZKosztami + sumaUz;
+            const premiaWplacona = sumaPremiiUop * FIN_KOSZTY_PRACODAWCY + sumaPremiiUz;
+            const bilans = (prowizjaPodstawowa + premiaPrognozy) - premiaWplacona;
+
+            html += `<h4 style="margin:18px 0 4px 0;">Miesiąc ${miesiac} / ${rok} — bilans ${finKwota(bilans)} zł</h4>`;
+
+            // Umowa o pracę — Podstawa, P1, P2, Premia razem, Suma.
+            html += `<div class="table-responsive"><table class="month-table">
+                <tr><th>Pracownik</th><th>Podstawa</th><th>P1</th><th>P2</th><th>Premia razem</th><th>Suma</th></tr>`;
+            for (const { p, w } of wierszeUop) {
                 const pid = ucieczkaJs(p.id);
                 html += `<tr>
                     <td style="text-align:left;"><strong>${ucieczkaHtml(p.imie || p.id)}</strong></td>
@@ -543,23 +573,13 @@ window.zaladujFinanseRozliczenie = async function() {
                 </tr>`;
             }
             html += `<tr class="sum-row"><td>SUMA UoP</td><td>${finKwota(sumaPodstawUop)}</td>
-                <td>—</td><td>—</td><td>—</td><td>${finKwota(sumaUop)}</td></tr></table></div>`;
+                <td>${finKwota(sumaP1Uop)}</td><td>${finKwota(sumaP2Uop)}</td>
+                <td>${finKwota(sumaPremiiUop)}</td><td>${finKwota(sumaUop)}</td></tr></table></div>`;
 
             // Umowa zlecenie — Stawka, Il. godzin, P1, P2, Premia razem, Suma.
             html += `<div class="table-responsive"><table class="month-table">
                 <tr><th>Pracownik</th><th>Stawka</th><th>Il. godzin</th><th>P1</th><th>P2</th><th>Premia razem</th><th>Suma</th></tr>`;
-            let sumaUz = 0;
-            for (const p of pracownicyUz) {
-                const danePracownika = { ...(pracownicyDane[p.id] || {}) };
-                if (danePracownika.stawka == null) {
-                    danePracownika.stawka = finLiczba(p.stawkaGodzinowa);
-                    finZapiszDomyslneRozliczenie(rok, miesiac, p.id, 'stawka', danePracownika.stawka);
-                }
-                if (danePracownika.godziny == null) {
-                    danePracownika.godziny = finGodzinyZGrafiku(grafiki[idx], p);
-                }
-                const w = finWynagrodzeniePracownika(danePracownika, true);
-                sumaUz += w.suma;
+            for (const { p, w } of wierszeUz) {
                 const pid = ucieczkaJs(p.id);
                 html += `<tr>
                     <td style="text-align:left;"><strong>${ucieczkaHtml(p.imie || p.id)}</strong></td>
@@ -569,13 +589,11 @@ window.zaladujFinanseRozliczenie = async function() {
                     <td><strong>${finKwota(w.suma)}</strong></td>
                 </tr>`;
             }
-            html += `<tr class="sum-row"><td>SUMA UZ</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
-                <td>${finKwota(sumaUz)}</td></tr></table></div>`;
+            html += `<tr class="sum-row"><td>SUMA UZ</td><td>—</td><td>—</td>
+                <td>${finKwota(sumaP1Uz)}</td><td>${finKwota(sumaP2Uz)}</td>
+                <td>${finKwota(sumaPremiiUz)}</td><td>${finKwota(sumaUz)}</td></tr></table></div>`;
 
             // Wynagrodzenia suma — UoP z kosztami pracodawcy, UZ, Total i Bilans.
-            const uopZKosztami = sumaUop * FIN_KOSZTY_PRACODAWCY;
-            const total = uopZKosztami + sumaUz;
-            const bilans = total - (prowizjaPodstawowa + premiaPrognozy);
             html += `<h4 style="margin:14px 0 4px 0;">🧮 Wynagrodzenia suma — miesiąc ${miesiac}</h4>
             <div class="table-responsive"><table class="month-table">
                 <tr><th>UoP (z kosztami pracodawcy)</th><th>UZ</th><th>Total</th><th>Bilans</th></tr>
@@ -584,6 +602,21 @@ window.zaladujFinanseRozliczenie = async function() {
                     <td>${finKwota(sumaUz)}</td>
                     <td><strong>${finKwota(total)}</strong></td>
                     <td class="${finKlasaWartosci(bilans)}"><strong>${finKwota(bilans)}</strong></td>
+                </tr>
+            </table></div>`;
+
+            // Premia suma — porównanie premii uzyskanej z podziałem P1/P2 (UoP z kosztami pracodawcy + UZ).
+            const premiaP1 = sumaP1Uop * FIN_KOSZTY_PRACODAWCY + sumaP1Uz;
+            const premiaP2 = sumaP2Uop * FIN_KOSZTY_PRACODAWCY + sumaP2Uz;
+            const roznicaPremii = premiaPrognozy - (premiaP1 + premiaP2);
+            html += `<h4 style="margin:14px 0 4px 0;">💰 Premia suma — miesiąc ${miesiac}</h4>
+            <div class="table-responsive"><table class="month-table">
+                <tr><th>Premia uzyskana</th><th>P1</th><th>P2</th><th>Różnica</th></tr>
+                <tr>
+                    <td>${finKwota(premiaPrognozy)}</td>
+                    <td>${finKwota(premiaP1)}</td>
+                    <td>${finKwota(premiaP2)}</td>
+                    <td class="${finKlasaWartosci(roznicaPremii)}"><strong>${finKwota(roznicaPremii)}</strong></td>
                 </tr>
             </table></div>`;
         });
@@ -888,4 +921,13 @@ document.addEventListener('DOMContentLoaded', () => {
         ustaw(`${prefix}-okres-do`, miesiacBiezacy);
         ustaw(`${prefix}-rok`, rokBiezacy);
     });
+
+    // Zakładka „Analiza budżetu” — domyślnie cały bieżący rok (1 stycznia – 31 grudnia).
+    const okresBudzetu = document.getElementById('finanse-bud-okres');
+    if (okresBudzetu) {
+        okresBudzetu.value = 'rok';
+        ['miesiac', 'kwartal', 'oddo'].forEach(nazwa => {
+            document.getElementById(`finanse-bud-okres-${nazwa}-wrap`)?.classList.add('hidden');
+        });
+    }
 });

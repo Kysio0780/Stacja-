@@ -14,6 +14,32 @@ async function pobierzListePolokDlaPlanogramu() {
     } catch (e) { return [...DOMYSLNE_POLKI]; }
 }
 
+// Badge „!” tylko gdy publikacja lub ostatnia modyfikacja planogramu wypada dzisiaj.
+// Dokumenty mają `dataUmieszczenia` (dodanie) i `updatedAt` (dodanie/usunięcie zdjęcia);
+// jako datę zmiany przyjmujemy updatedAt, z fallbackiem na dataUmieszczenia.
+// Porównujemy lokalny dzień (rok/miesiąc/dzień), bo ISO UTC po północy lokalnej
+// przechodzi na poprzedni dzień (np. 00:30 w Polsce = 23:30Z dnia poprzedniego).
+function planogramZmienionyDzis(dane) {
+    const surowe = dane && (dane.updatedAt || dane.dataUmieszczenia);
+    if (!surowe) return false;
+    // Timestamp Firestore ma metodę toDate(); ISO string parsuje Date.
+    const obiekt = (typeof surowe === 'object' && typeof surowe.toDate === 'function')
+        ? surowe.toDate() : new Date(surowe);
+    if (!(obiekt instanceof Date) || isNaN(obiekt.getTime())) return false;
+    return formatujDateLokalna(obiekt) === pobierzDzisiejszaDateStr();
+}
+
+async function sprawdzPowiadomieniaPlanogramy() {
+    try {
+        const snap = await getDocs(collection(db, "planogramy"));
+        let jestZmianaDzis = false;
+        snap.forEach(d => { if (planogramZmienionyDzis(d.data())) jestZmianaDzis = true; });
+        const badge = document.getElementById('planogramy-badge');
+        if (badge) badge.classList.toggle('hidden', !jestZmianaDzis);
+    } catch (e) { console.error(e); }
+}
+window.sprawdzPowiadomieniaPlanogramyGlobal = sprawdzPowiadomieniaPlanogramy;
+
 window.zaladujPlanogramyMenu = async function() {
     const container = document.getElementById('planogramy-lista-container');
     container.innerHTML = '<div role="status">' + szkieletListy() + '</div>';
@@ -29,6 +55,11 @@ window.zaladujPlanogramyMenu = async function() {
             container.innerHTML = '<p class="empty-state">Brak półek i stref. Dodaj pierwszą strefę, aby zacząć.</p>';
             return;
         }
+
+        // Badge kafelka menu: zmiana (dodanie/edycja/usunięcie) planogramu dzisiaj.
+        const jestZmianaDzis = Object.values(danePlanogramow).some(planogramZmienionyDzis);
+        const badgeKafelka = document.getElementById('planogramy-badge');
+        if (badgeKafelka) badgeKafelka.classList.toggle('hidden', !jestZmianaDzis);
 
         const czyAdmin = currentUserData && currentUserData.rola === 'admin';
         let html = `<div class="table-responsive"><table class="cleaning-table"><tr><th style="text-align:left;">Nazwa półki / strefy</th><th style="width: 120px;">Data modyf.</th><th style="width: 100px;">Status</th>${czyAdmin ? '<th style="width: 50px;">Akcja</th>' : ''}</tr>`;
@@ -86,9 +117,14 @@ window.usunPolkeZListyPlanogramu = async function(nazwa) {
 };
 
 let aktualnieOtwartyPlanogram = null;
+function ustawTytulPlanogramu(nazwaPolki, badgeHtml) {
+    document.getElementById('modal-planogram-tytul').innerHTML =
+        `📋 Planogram: ${ucieczkaHtml(nazwaPolki)}${badgeHtml || ''}`;
+}
+
 window.otworzModalPlanogramu = async function(nazwaPolki) {
     aktualnieOtwartyPlanogram = nazwaPolki;
-    document.getElementById('modal-planogram-tytul').innerText = `📋 Planogram: ${nazwaPolki}`;
+    ustawTytulPlanogramu(nazwaPolki, '');
     document.getElementById('modal-planogram-tresc').innerHTML = szkieletListy();
     const czyAdmin = currentUserData && currentUserData.rola === 'admin';
     document.getElementById('admin-planogram-edycja').classList.toggle('hidden', !czyAdmin);
@@ -98,6 +134,10 @@ window.otworzModalPlanogramu = async function(nazwaPolki) {
     try {
         const docSnap = await getDoc(doc(db, "planogramy", nazwaPolki));
         const data = docSnap.exists() ? docSnap.data() : null;
+        // Badge w tytule modala: opublikowany/zmieniony dzisiaj.
+        ustawTytulPlanogramu(nazwaPolki, data && planogramZmienionyDzis(data)
+            ? ` <span class="notification-badge warning" title="Dziś opublikowano lub zmieniono planogram" aria-label="Dziś opublikowano lub zmieniono planogram">!</span>`
+            : '');
         let zdjeciaList = data?.zdjęcia ? data.zdjęcia : (data?.plik ? [data.plik] : []);
 
         if (zdjeciaList.length > 0) {

@@ -25,6 +25,7 @@ window.addEventListener("hashchange", () => {
             if (typeof window.sprawdzPowiadomieniaMarketingGlobal === 'function') window.sprawdzPowiadomieniaMarketingGlobal();
             if (typeof window.sprawdzObecnoscGrafikuGlobal === 'function') window.sprawdzObecnoscGrafikuGlobal();
             if (typeof window.sprawdzBadgeRaportu === 'function') window.sprawdzBadgeRaportu();
+            if (typeof window.sprawdzPowiadomieniaPlanogramyGlobal === 'function') window.sprawdzPowiadomieniaPlanogramyGlobal();
         }
     } else if (hash === "#tpsy") {
         document.getElementById('modul-tpsy').classList.remove('hidden');
@@ -77,6 +78,7 @@ window.addEventListener("hashchange", () => {
         document.getElementById('modul-planogram').classList.remove('hidden');
         document.getElementById('admin-planogram-kategoria-panel').classList.toggle('hidden', !(currentUserData && currentUserData.rola === 'admin'));
         window.zaladujPlanogramyMenu();
+        if (typeof window.sprawdzPowiadomieniaPlanogramyGlobal === 'function') window.sprawdzPowiadomieniaPlanogramyGlobal();
     } else if (hash === "#pracownicy") {
         document.getElementById('modul-pracownicy').classList.remove('hidden');
         window.zaladujlistePracownikow();
