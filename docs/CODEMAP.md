@@ -81,7 +81,7 @@ Każdy moduł: plik, cel, kluczowe funkcje `window.*` (linia), kolekcje Firestor
 - Firestore: `sprzatanie`. CSS: `07-components.css`, `08-modals-zoom-gallery.css`.
 
 ### Wygląd menu głównego (kopia robocza sklep-app)
-- Przełącznik „Wygląd menu” (index.html:203-209, `#menu-widok-dd` obok Biometrii): Lista / 2 kolumny / Ikony. Atrybut `data-widok` na `#menu-tiles` (index.html:227, domyślnie „kol2” = 2 kolumny).
+- Przełącznik „Układ menu” (index.html:203-209, `#menu-widok-dd` obok Biometrii): Kolumny / Lista / Ikony. Atrybut `data-widok` na `#menu-tiles` (index.html:227, domyślnie „kol2” = kolumny).
 - `js/core/router.js`: `MENU_WIDOK_KEY` = `sklep_menu_widok` (107), `prawidlowyWidokMenu` (108, fallback „kol2”), `zastosujWidokMenu` (111, ustawia `dataset.widok` + select), `zmienWidokMenu` (117, zapis localStorage + natychmiastowe przełączenie bez przeładowania); init bez DOMContentLoaded (124) — zapamiętany wybór per urządzenie wygrywa po powrocie; `DOMContentLoaded` (127-135) ustawia title/aria-label kafelków z nazwy (dla wariantu „Ikony”).
 - `css/04-menu-tiles.css`: `.tiles-grid` baza auto-fit (1-7); `[data-widok="kol2"] .tiles-grid` = dokładnie 2 kolumny `repeat(2, minmax(0,1fr))` + media <480px → 1 kolumna (9-17); `.tile` min-height 112px + ellipsis nazwy (19-50); wariant „lista” (52-70): wiersze 1 kolumna, min-height 46px, ikona 30px, `::after` strzałka →, badge statyczny przy nazwie; wariant „ikony” (72-90): siatka min 84px, kafelek min 64px, ikona 40px, nazwa ukryta wizualnie (clip, zostaje w DOM i jest czytana przez czytnik), badge zmniejszony (top/right -6px). Badge (`.notification-badge`) nigdy nie jest ukrywany — widoczny we wszystkich wariantach.
 

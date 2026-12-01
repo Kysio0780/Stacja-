@@ -4,7 +4,7 @@
 // - Pliki lokalne (JS, CSS, ikony) z cache, w tle odświeżane z sieci.
 // - Żądania do Firebase/CDN/fontów przechodzą bez zmian (dane muszą być aktualne).
 
-const CACHE = 'spapp-shell-v28';
+const CACHE = 'spapp-shell-v29';
 const SHELL = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png', './notification-icon-192.png'];
 
 self.addEventListener('install', (event) => {

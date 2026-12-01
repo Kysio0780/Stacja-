@@ -12,6 +12,13 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: var(--space-3);
         }
+        /* Kafelek nie rozpycha się na całą szerokość kolumny na bardzo szerokich ekranach */
+        [data-widok="kol2"] .tile,
+        [data-widok="ikony"] .tile {
+            width: 100%;
+            max-width: 320px;
+            margin-inline: auto;
+        }
         @media (max-width: 480px) {
             [data-widok="kol2"] .tiles-grid { grid-template-columns: 1fr; }
         }
