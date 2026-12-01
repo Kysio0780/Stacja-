@@ -516,7 +516,10 @@ window.zaladujFinanseRozliczenie = async function() {
             }, 0);
             const inputPole = (pid, nazwa, wartosc) => `
                 <td><input type="text" inputmode="decimal" onfocus="this.select()" step="0.01" class="compact-input" value="${finWartoscPola(wartosc)}"
-                    onchange="window.zapiszFinanseRozliczenie(${miesiac},'${pid}','${nazwa}',this.value)"></td>`;
+                    data-uid="${pid}" data-pole="${nazwa}"
+                    oninput="window.przeliczRozliczenie(${miesiac})"
+                    onchange="this.value=window.finNormalizujPole(this.value);window.zapiszFinanseRozliczenie(${miesiac},'${pid}','${nazwa}',this.value)"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();this.value=window.finNormalizujPole(this.value);window.zapiszFinanseRozliczenie(${miesiac},'${pid}','${nazwa}',this.value);}"></td>`;
 
             // Przygotowanie wierszy przed renderem — sumy są potrzebne już w nagłówku miesiąca.
             const przygotujUop = p => {
@@ -562,10 +565,12 @@ window.zaladujFinanseRozliczenie = async function() {
             const wynagrodzeniaBezPremii = (sumaUop - sumaPremiiUop) * FIN_KOSZTY_PRACODAWCY + (sumaUz - sumaPremiiUz);
             const bilans = (prowizjaPodstawowa + premiaPrognozy) - (wynagrodzeniaBezPremii + premiaP1 + premiaP2);
 
-            html += `<h4 style="margin:18px 0 4px 0;">Miesiąc ${miesiac} / ${rok} — bilans ${finKwota(bilans)} zł</h4>`;
+            html += `<div class="fin-roz-miesiac" data-miesiac-roz="${miesiac}" data-rok="${rok}" data-prowizja="${prowizjaPodstawowa}" data-premia-prognozy="${premiaPrognozy}">`;
+
+            html += `<h4 class="fin-naglowek-bilans" style="margin:18px 0 4px 0;">Miesiąc ${miesiac} / ${rok} — bilans ${finKwota(bilans)} zł</h4>`;
 
             // Umowa o pracę — Podstawa, P1, P2, Premia razem, Suma.
-            html += `<div class="table-responsive"><table class="month-table">
+            html += `<div class="table-responsive"><table class="month-table" data-rodzaj="uop">
                 <tr><th>Pracownik</th><th>Podstawa</th><th>P1</th><th>P2</th><th>Premia razem</th><th>Suma</th></tr>`;
             for (const { p, w } of wierszeUop) {
                 const pid = ucieczkaJs(p.id);
@@ -573,16 +578,16 @@ window.zaladujFinanseRozliczenie = async function() {
                     <td style="text-align:left;"><strong>${ucieczkaHtml(p.imie || p.id)}</strong></td>
                     ${inputPole(pid, 'podstawa', w.podstawa)}
                     ${inputPole(pid, 'p1', w.p1)}${inputPole(pid, 'p2', w.p2)}
-                    <td>${finKwota(w.premia)}</td>
-                    <td><strong>${finKwota(w.suma)}</strong></td>
+                    <td class="fin-w-premia">${finKwota(w.premia)}</td>
+                    <td class="fin-w-suma"><strong>${finKwota(w.suma)}</strong></td>
                 </tr>`;
             }
-            html += `<tr class="sum-row"><td>SUMA UoP</td><td>${finKwota(sumaPodstawUop)}</td>
-                <td>${finKwota(sumaP1Uop)}</td><td>${finKwota(sumaP2Uop)}</td>
-                <td>${finKwota(sumaPremiiUop)}</td><td>${finKwota(sumaUop)}</td></tr></table></div>`;
+            html += `<tr class="sum-row"><td>SUMA UoP</td><td class="fin-suma" data-klucz="podstawaUop">${finKwota(sumaPodstawUop)}</td>
+                <td class="fin-suma" data-klucz="p1Uop">${finKwota(sumaP1Uop)}</td><td class="fin-suma" data-klucz="p2Uop">${finKwota(sumaP2Uop)}</td>
+                <td class="fin-suma" data-klucz="premiiUop">${finKwota(sumaPremiiUop)}</td><td class="fin-suma" data-klucz="uop">${finKwota(sumaUop)}</td></tr></table></div>`;
 
             // Umowa zlecenie — Stawka, Il. godzin, P1, P2, Premia razem, Suma.
-            html += `<div class="table-responsive"><table class="month-table">
+            html += `<div class="table-responsive"><table class="month-table" data-rodzaj="uz">
                 <tr><th>Pracownik</th><th>Stawka</th><th>Il. godzin</th><th>P1</th><th>P2</th><th>Premia razem</th><th>Suma</th></tr>`;
             for (const { p, w } of wierszeUz) {
                 const pid = ucieczkaJs(p.id);
@@ -590,23 +595,23 @@ window.zaladujFinanseRozliczenie = async function() {
                     <td style="text-align:left;"><strong>${ucieczkaHtml(p.imie || p.id)}</strong></td>
                     ${inputPole(pid, 'stawka', w.stawka)}${inputPole(pid, 'godziny', w.godziny)}
                     ${inputPole(pid, 'p1', w.p1)}${inputPole(pid, 'p2', w.p2)}
-                    <td>${finKwota(w.premia)}</td>
-                    <td><strong>${finKwota(w.suma)}</strong></td>
+                    <td class="fin-w-premia">${finKwota(w.premia)}</td>
+                    <td class="fin-w-suma"><strong>${finKwota(w.suma)}</strong></td>
                 </tr>`;
             }
             html += `<tr class="sum-row"><td>SUMA UZ</td><td>—</td><td>—</td>
-                <td>${finKwota(sumaP1Uz)}</td><td>${finKwota(sumaP2Uz)}</td>
-                <td>${finKwota(sumaPremiiUz)}</td><td>${finKwota(sumaUz)}</td></tr></table></div>`;
+                <td class="fin-suma" data-klucz="p1Uz">${finKwota(sumaP1Uz)}</td><td class="fin-suma" data-klucz="p2Uz">${finKwota(sumaP2Uz)}</td>
+                <td class="fin-suma" data-klucz="premiiUz">${finKwota(sumaPremiiUz)}</td><td class="fin-suma" data-klucz="uz">${finKwota(sumaUz)}</td></tr></table></div>`;
 
             // Wynagrodzenia suma — UoP z kosztami pracodawcy, UZ, Total i Bilans.
             html += `<h4 style="margin:14px 0 4px 0;">🧮 Wynagrodzenia suma — miesiąc ${miesiac}</h4>
             <div class="table-responsive"><table class="month-table">
                 <tr><th>UoP (z kosztami pracodawcy)</th><th>UZ</th><th>Total</th><th>Bilans</th></tr>
                 <tr>
-                    <td>${finKwota(uopZKosztami)}</td>
-                    <td>${finKwota(sumaUz)}</td>
-                    <td><strong>${finKwota(total)}</strong></td>
-                    <td class="${finKlasaWartosci(bilans)}"><strong>${finKwota(bilans)}</strong></td>
+                    <td class="fin-suma" data-klucz="uopZKosztami">${finKwota(uopZKosztami)}</td>
+                    <td class="fin-suma" data-klucz="uzTotal">${finKwota(sumaUz)}</td>
+                    <td><strong class="fin-suma" data-klucz="total">${finKwota(total)}</strong></td>
+                    <td class="${finKlasaWartosci(bilans)}"><strong class="fin-suma" data-klucz="bilans">${finKwota(bilans)}</strong></td>
                 </tr>
             </table></div>`;
 
@@ -615,18 +620,104 @@ window.zaladujFinanseRozliczenie = async function() {
             <div class="table-responsive"><table class="month-table">
                 <tr><th>Premia uzyskana</th><th>P1</th><th>P2</th><th>Różnica</th></tr>
                 <tr>
-                    <td>${finKwota(premiaPrognozy)}</td>
-                    <td>${finKwota(premiaP1)}</td>
-                    <td>${finKwota(premiaP2)}</td>
-                    <td class="${finKlasaWartosci(roznicaPremii)}"><strong>${finKwota(roznicaPremii)}</strong></td>
+                    <td class="fin-suma" data-klucz="premiaUzyskana">${finKwota(premiaPrognozy)}</td>
+                    <td class="fin-suma" data-klucz="premiaP1">${finKwota(premiaP1)}</td>
+                    <td class="fin-suma" data-klucz="premiaP2">${finKwota(premiaP2)}</td>
+                    <td class="${finKlasaWartosci(roznicaPremii)}"><strong class="fin-suma" data-klucz="roznicaPremii">${finKwota(roznicaPremii)}</strong></td>
                 </tr>
             </table></div>`;
+
+            html += `</div>`;
         });
 
         kontener.innerHTML = html;
     } catch (e) {
         kontener.innerHTML = `<span class="error">Błąd ładowania rozliczenia: ${ucieczkaHtml(e.message)}</span>`;
     }
+};
+
+// Jedno źródło prawdy dla sum: przelicza rozliczenie miesiąca z AKTUALNYCH wartości
+// pól DOM (nie z Firestore i nie z danych renderu) i podmienia tylko komórki wyników
+// w miejscu — bez zapisu do bazy, bez przeładowania tabeli i bez utraty fokusu.
+window.przeliczRozliczenie = function(miesiac) {
+    const kontener = document.getElementById('finanse-rozliczenie-container');
+    const wrapper = kontener && kontener.querySelector(`[data-miesiac-roz="${miesiac}"]`);
+    if (!wrapper) return;
+    const rok = wrapper.dataset.rok || '';
+    const prowizjaPodstawowa = finLiczba(wrapper.dataset.prowizja);
+    const premiaPrognozy = finLiczba(wrapper.dataset.premiaPrognozy);
+
+    // 1. Wartości z pól DOM — clamp >= 0 (jak przy zapisie do Firestore), więc
+    // ujemny wpis nigdy nie trafia do sum, a pusty = 0.
+    const pracownicy = {};
+    wrapper.querySelectorAll('input[data-uid][data-pole]').forEach(input => {
+        const uid = input.dataset.uid;
+        pracownicy[uid] = pracownicy[uid] || {};
+        pracownicy[uid][input.dataset.pole] = Math.max(0, finLiczba(input.value));
+    });
+
+    // 2. Wiersze pracowników (Premia razem, Suma) — w miejscu.
+    let sumaPodstawUop = 0, sumaP1Uop = 0, sumaP2Uop = 0, sumaPremiiUop = 0, sumaUop = 0;
+    let sumaP1Uz = 0, sumaP2Uz = 0, sumaPremiiUz = 0, sumaUz = 0;
+    wrapper.querySelectorAll('table[data-rodzaj]').forEach(tab => {
+        const czyUz = tab.dataset.rodzaj === 'uz';
+        tab.querySelectorAll('tr').forEach(wiersz => {
+            const input = wiersz.querySelector('input[data-uid]');
+            if (!input) return;
+            const dane = pracownicy[input.dataset.uid] || {};
+            const p1 = finLiczba(dane.p1);
+            const p2 = finLiczba(dane.p2);
+            const premia = p1 + p2;
+            const wynagrodzenie = czyUz ? finLiczba(dane.stawka) * finLiczba(dane.godziny) : finLiczba(dane.podstawa);
+            const suma = wynagrodzenie + premia;
+            const premiaTd = wiersz.querySelector('.fin-w-premia');
+            const sumaTd = wiersz.querySelector('.fin-w-suma');
+            if (premiaTd) premiaTd.textContent = finKwota(premia);
+            if (sumaTd) sumaTd.textContent = finKwota(suma);
+            if (czyUz) {
+                sumaP1Uz += p1; sumaP2Uz += p2; sumaPremiiUz += premia; sumaUz += suma;
+            } else {
+                sumaPodstawUop += wynagrodzenie;
+                sumaP1Uop += p1; sumaP2Uop += p2; sumaPremiiUop += premia; sumaUop += suma;
+            }
+        });
+    });
+
+    // 3. Te same wzory co przy renderze.
+    const premiaP1 = sumaP1Uop * FIN_KOSZTY_PRACODAWCY + sumaP1Uz;
+    const premiaP2 = sumaP2Uop * FIN_KOSZTY_PRACODAWCY + sumaP2Uz;
+    const roznicaPremii = premiaPrognozy - (premiaP1 + premiaP2);
+    const uopZKosztami = sumaUop * FIN_KOSZTY_PRACODAWCY;
+    const total = uopZKosztami + sumaUz;
+    const wynagrodzeniaBezPremii = (sumaUop - sumaPremiiUop) * FIN_KOSZTY_PRACODAWCY + (sumaUz - sumaPremiiUz);
+    const bilans = (prowizjaPodstawowa + premiaPrognozy) - (wynagrodzeniaBezPremii + premiaP1 + premiaP2);
+
+    // 4. Podmiana komórek w miejscu.
+    const wartosci = {
+        podstawaUop: sumaPodstawUop,
+        p1Uop: sumaP1Uop, p2Uop: sumaP2Uop, premiiUop: sumaPremiiUop, uop: sumaUop,
+        p1Uz: sumaP1Uz, p2Uz: sumaP2Uz, premiiUz: sumaPremiiUz, uz: sumaUz,
+        uopZKosztami, uzTotal: sumaUz, total, bilans,
+        premiaUzyskana: premiaPrognozy, premiaP1, premiaP2, roznicaPremii
+    };
+    wrapper.querySelectorAll('.fin-suma[data-klucz]').forEach(el => {
+        const v = wartosci[el.dataset.klucz];
+        if (v === undefined) return;
+        el.textContent = finKwota(v);
+        const td = el.closest('td');
+        if (td && (el.dataset.klucz === 'bilans' || el.dataset.klucz === 'roznicaPremii')) {
+            td.className = finKlasaWartosci(v);
+        }
+    });
+
+    const naglowek = wrapper.querySelector('.fin-naglowek-bilans');
+    if (naglowek) naglowek.textContent = `Miesiąc ${miesiac} / ${rok} — bilans ${finKwota(bilans)} zł`;
+};
+
+// Normalizacja pola przy `change`/Enter: ujemny wpis zamieniany na 0 w samym polu
+// (zapis i przeliczenie używają tej samej wartości — UI nie pokazuje wyniku z minusem).
+window.finNormalizujPole = function(wartosc) {
+    return finWartoscPola(Math.max(0, finLiczba(wartosc)));
 };
 
 window.zapiszFinanseRozliczenie = async function(miesiac, pracownikId, pole, wartosc) {
@@ -636,6 +727,7 @@ window.zapiszFinanseRozliczenie = async function(miesiac, pracownikId, pole, war
         await setDoc(doc(db, FIN_KOLEKCJA_ROZLICZENIE, id), {
             pracownicy: { [pracownikId]: { [pole]: Math.max(0, finLiczba(wartosc)) } }
         }, { merge: true });
+        window.przeliczRozliczenie(miesiac);
     } catch (e) { alert('Błąd zapisu rozliczenia: ' + e.message); }
 };
 

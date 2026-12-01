@@ -1,6 +1,6 @@
 # 01-core.md — warstwa `js/core/` + config
 
-Data: 2026-12-01 23:55 (Europe/Warsaw). HEAD `main`: `2c9c7232a23efd09dcb98b4d3e48c2df63484934`.
+Data: 2026-12-02 00:05 (Europe/Warsaw). HEAD `main`: `a407d1afe432ad1efb1215d7e2cb60fb8cc6adbd`.
 
 ## Kolejność ładowania (index.html 1662–1712)
 
@@ -20,18 +20,18 @@ Data: 2026-12-01 23:55 (Europe/Warsaw). HEAD `main`: `2c9c7232a23efd09dcb98b4d3e
 | `js/config.js` | Konfiguracja Firebase + VAPID | `FIREBASE_CONFIG` (2), `FIREBASE_VAPID_KEY` (11) |
 | `js/core/firebase.js` | Rozwija `window.FB` na globalne `db`, `auth` + persistent cache | `app` (15), `auth` (16), `db` (21–29) |
 | `js/core/state.js` | Współdzielony stan + stałe | `currentUserData` (4), `aktualneDaneSprzatania` (5), `listaTowarowTps` (8), `DOMYSLNE_POLKI` (10) |
-| `js/core/utils.js` | Daty, ucieczka HTML/JS, kompresja zdjęć, model danych | `pobierzBiezacyOkresSystemowy` (88), `ucieczkaHtml` (96), `bezpiecznyObrazSrc` (105), `ucieczkaJs` (112), `STATUSY_MISJI` (125), `pobierzDateDoObiektu` (164), `pobierzListePracownikow` (210), `formatujDateLokalna` (3), `pobierzDzisiejszaDateStr` (8), `formatujDateCzasDoWyswietlenia` (199) |
+| `js/core/utils.js` | Daty, ucieczka HTML/JS, kompresja zdjęć, model danych | `pobierzBiezacyOkresSystemowy` (88), `ucieczkaHtml` (96), `bezpiecznyObrazSrc` (105), `ucieczkaJs` (112), `STATUSY_MISJI` (125), `pobierzDateDoObiektu` (164), `pobierzListePracownikow` (210), `formatujDateLokalna` (4), `pobierzDzisiejszaDateStr` (8), `formatujDateCzasDoWyswietlenia` (199) |
 | `js/core/ui.js` | Modale, dropdown, Esc/prawy klik, toasty, retry | `ZAMYKANIE_OKIEN` (8), `obsluzCofanie` (46), `powiadomienie` (253), `alert`→toast (283), `zPonowieniem` (286) |
 | `js/core/zoom.js` | Podgląd/zoom zdjęć nad modalami | `otworzZoomZdjecia` (11), `zamknijZoomZdjecia` (25) |
-| `js/core/settings.js` | Motywy, czcionka, hasło, preferencje per user, próg biometrii | `prawidlowyMotyw` (19), `prawidlowyCzasBiometrii` (37), `odswiezPoleBiometrii` (44), `pobierzCzasBiometriiUzytkownika` (50), `ustawCzasBiometriiUzytkownika` (51), `pobierzBiometrieZCache` (63), `zapiszPreferencjeDoFirestore` (78), `wczytajPreferencjeUzytkownika` (96), `zmienMotyw` (132), `zmienWlasneHasloPotwierdz` (183) |
+| `js/core/settings.js` | Motywy, czcionka, hasło, preferencje per user, próg biometrii | `prawidlowyMotyw` (19), `prawidlowyCzasBiometrii` (37), `odswiezPoleBiometrii` (44), `pobierzCzasBiometriiUzytkownika` (50), `ustawCzasBiometriiUzytkownika` (51), `pobierzBiometrieZCache` (68), `zapiszPreferencjeDoFirestore` (83), `wczytajPreferencjeUzytkownika` (101), `zmienMotyw` (137), `zmienWlasneHasloPotwierdz` (188) |
 | `js/core/storage-stats.js` | Licznik rozmiaru zdjęć w Firestore (tylko admin) | `KOLEKCJE_ZE_ZDJECIAMI` (6 = planogramy, wiadomosci, sprzatanie), `obliczRozmiarZdjecWBazie` (41), `odswiezRozmiarZdjec` (91), `inicjalizujWskaznikMagazynu` (121: toggle `.hidden` dla nie-admina, cache → wynik) |
-| `js/core/router.js` | Routing po hashu + wygląd menu głównego | `hashchange` (5), `otworzModul` (104); menu: `MENU_WIDOK_KEY` (107 = `sklep_menu_widok`), `prawidlowyWidokMenu` (108, fallback „kol2"), `zastosujWidokMenu` (111), `zmienWidokMenu` (117, localStorage + natychmiast), init (124), title/aria-label kafelków (127–135) |
+| `js/core/router.js` | Routing po hashu + wygląd menu głównego | `hashchange` (5), `otworzModul` (104); menu: `MENU_WIDOK_KEY` (107 = `sklep_menu_widok`), `prawidlowyWidokMenu` (108, fallback „kol2"), `zastosujWidokMenu` (111), `zmienWidokMenu` (117, localStorage + natychmiast), init (124), title/aria-label kafelków (126–134) |
 | `js/core/native.js` | Nakładka Capacitor (aparat, biometria, exit, okno systemowe) | `oznaczOknoSystemowe` (13), `skonsumujOknoSystemowe` (46), `NativeApp` (37), `czyDostepnaBiometria` (48), `zweryfikujBiometrie` (58), `takePicture` (85), `zamknijAplikacje` (101) |
-| `js/core/czas-blokady.js` | Czysta logika progu bezczynności (testowalna w Node) | `DOMYSLNY_PROG_MINUT` (12), `DOZWOLONE_PROGI` (13 = [1,3,5]; legacy 15→5), `prawidlowyProg` (15), `czyMinelaBezczynnosc` (20); eksport UMD (`module.exports` + `window`) |
+| `js/core/czas-blokady.js` | Czysta logika progu bezczynności (testowalna w Node) | `DOMYSLNY_PROG_MINUT` (12), `DOZWOLONE_PROGI` (13 = [1,3,5]; legacy 15→5), `prawidlowyProg` (15), `czyMinelaBezczynnosc` (22); eksport UMD (`module.exports` + `window`) |
 
 ## Notki
 
-- Preferencje per urządzenie: `localStorage` (klucze `sklep_*`); preferencje per user idą do `preferencje_uzytkownika` (`settings.js:78`).
+- Preferencje per urządzenie: `localStorage` (klucze `sklep_*`); preferencje per user idą do `preferencje_uzytkownika` (`settings.js:25`).
 - Wskaźnik rozmiaru zdjęć (`#header-storage-usage`, index.html:152) — logika w `storage-stats.js`; widoczność/ukrycie CSS w `03-ui-header.md`.
 - Router woła `window.zaladuj*`/`sprawdz*` po `hashchange`; `window.otworzModul(nazwa)` = zmiana hasha.
 - Uprawnienia: `currentUserData.rola === 'admin'` (finanse/statystyki/pracownicy tylko admin) — sprawdź w routerze i module, nie polegaj na ukryciu UI.

@@ -1,7 +1,7 @@
 # 02-modules.md — moduły `js/modules/`
 
-Data: 2026-12-01 23:55 (Europe/Warsaw). HEAD `main`: `2c9c7232a23efd09dcb98b4d3e48c2df63484934`.
-Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | max 1 pułapka.
+Data: 2026-12-02 00:05 (Europe/Warsaw). HEAD `main`: `a407d1afe432ad1efb1215d7e2cb60fb8cc6adbd`.
+Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | max 1 pułapka. (finanse.js → `04-finanse.md`)
 
 ## grafik.js — Grafik interaktywny (plan, święta, statystyki, urlopy)
 - `zaladujGrafikInteraktywny` (175), `renderujGrafikInteraktywny` (433), `obliczWielkanoc` (45), `pobierzPolskieSwieta` (63), `walidujObsadeGrafiku` (343), `otworzModalKomorkiGrafiku` (775), `zapiszGrafikInteraktywny` (868), `przeniesUrlopyNaKolejnyMiesiac` (922).
@@ -20,7 +20,7 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 
 ## sprzedaz.js — Sprzedaż (miesięczna/dzienna)
 - `pokazWidokMiesieczny` (30), `otworzDzien` (53), `zaladujDaneRaportuDnia` (114), `zaladujMiesiacTabela` (320), `zapiszPlanMiesieczny` (427), `zapiszSprzedaz` (440).
-- Widoki: `#view-monthly` (index.html:339+), `#view-daily`. Firestore: `sprzedaz`, `plany_miesieczne`, `grafiki`, `uzytkownicy`. CSS: `05-tables.css`, `07-components.css`.
+- Wizyty: `#view-monthly` (index.html:340), `#view-daily` (372). Firestore: `sprzedaz`, `plany_miesieczne`, `grafiki`, `uzytkownicy`. CSS: `05-tables.css`, `07-components.css`.
 - Pułapka: router wymaga `window.pokazWidokMiesieczny` — jego brak = komunikat „moduł nie został załadowany".
 
 ## raporty.js — Raporty operacyjne (paliwa, liczniki)
@@ -34,15 +34,15 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Pułapka: usuwanie półki z planogramów woła `usunPolkeZDanychSprzatania` (jeśli istnieje).
 
 ## planogramy.js — Zdjęcia półek (galeria/aparat, zoom)
-- `zaladujPlanogramyMenu` (44), `otworzModalPlanogramu` (126), `zapiszZdjeciaWPlanogramie` (161), `dodajZdjeciaDoPlanogramu` (234), `usunPojedynczeZdjeciePlanogramu` (241); `planogramZmienionyDzis` (22, lokalny dzień: Timestamp `.toDate()` / ISO → `Date`; fallback `dataUmieszczenia`), `sprawdzPowiadomieniaPlanogramyGlobal` (32/41), `ustawTytulPlanogramu` (120).
+- `zaladujPlanogramyMenu` (43), `otworzModalPlanogramu` (125), `zapiszZdjeciaWPlanogramie` (164), `dodajZdjeciaDoPlanogramu` (237), `usunPojedynczeZdjeciePlanogramu` (244); `planogramZmienionyDzis` (22, lokalny dzień: Timestamp `.toDate()` / ISO → `Date`; fallback `dataUmieszczenia`), `sprawdzPowiadomieniaPlanogramyGlobal` (41, wariant funkcji 32), `ustawTytulPlanogramu` (120).
 - Badge „!": kafelek `#planogramy-badge` (index.html:247) i tytuł modala, tylko gdy planogram opublikowany/zmieniony dzisiaj (router: `#menu` 28, `#planogram` 81).
 - Firestore: `planogramy`. CSS: `08-modals-zoom-gallery.css`. Pułapka: limit dokumentu 1 MiB — budżet kompresji liczony z istniejących zdjęć (`LIMIT_DOKUMENTU_FIRESTORE`, :5).
 
 ## tps.js — Terminy przydatności (modal dodawania/edycji)
-- `toggleFormularzDodajTps` (68, tryb nowy/edycja), `otworzEdycjeTps` (104), `zapiszNowyTps` (112: `addDoc` lub `setDoc(..., {merge:true})`), `zaladujModulTps` (137), `renderujListeTps` (152: wiersz klikalny + Enter/Space, brak edycji inline), `usunAktualnyTps` (205), `usunTps` (210, guard admina), `sprawdzPowiadomieniaTpsGlobal` (32).
-- Modal `#tpsy-dodaj-form` (index.html:297–320): `#tps-nowy-nazwa/data/komentarz/przecena`, `#tps-usun-btn` tylko admin; Escape i klik w tło zamykają.
+- `toggleFormularzDodajTps` (69, tryb nowy/edycja), `otworzEdycjeTps` (106), `zapiszNowyTps` (112: `addDoc` lub `setDoc(..., {merge:true})`), `zaladujModulTps` (139), `renderujListeTps` (154: wiersz klikalny + Enter/Space, brak edycji inline), `usunAktualnyTps` (205), `usunTps` (210, guard admina), `sprawdzPowiadomieniaTpsGlobal` (33).
+- Modal `#tpsy-dodaj-form` (index.html:305–328): `#tps-nowy-nazwa/data/komentarz/przecena`, `#tps-usun-btn` tylko admin; Escape i klik w tło zamykają.
 - Firestore: `tpsy`, `uzytkownicy`. CSS: `08-modals-zoom-gallery.css` (1–33, 110–135), `09-modules-misc.css` (96).
-- Pułapka: filtr `#tpsy-filtr-ukryj-przeterminowane` (index.html:323–326) — default checked TYLKO gdy brak zapisu w localStorage (nie nadpisuj preferencji).
+- Pułapka: filtr `#tpsy-filtr-ukryj-przeterminowane` (index.html:331–333) — default checked TYLKO gdy brak zapisu w localStorage (nie nadpisuj preferencji).
 
 ## liczenie.js — Liczenia (+/−)
 - `zaladujLiczenie` (136), `otworzModalLiczenia` (192), `zapiszLiczenie` (264), `usunLiczenie` (312), `pobierzKategorieLiczenia` (46), `otworzHistorieLiczenia` (321).
@@ -54,7 +54,7 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Szczegóły: `04-finanse.md` (premie powiązane z rozliczeniem).
 
 ## pracownicy.js — Dane pracowników
-- `zaladujlistePracownikow` (94: tabela Pracownik/Umowa-Etat/Badania/Sanepid/BHP, wiersz klikalny + Enter/Space), `otworzEdycjePracownikaPoId` (127), `otworzEdycjePracownika` (148), `zapiszEdycjePracownika` (175: `telefon` 213), `dodajPracownika` (261: `telefon` 297), `sprawdzPowiadomieniaPracownicyGlobal` (41).
+- `zaladujlistePracownikow` (94: tabela Pracownik/Umowa-Etat/Badania/Sanepid/BHP, wiersz klikalny + Enter/Space), `otworzEdycjePracownikaPoId` (127), `otworzEdycjePracownika` (147), `zapiszEdycjePracownika` (175: `telefon` 213), `dodajPracownika` (261: `telefon` 297), `sprawdzPowiadomieniaPracownicyGlobal` (41).
 - Login AO / Numer Vitay / Telefon tylko w szczegółach (modal, index.html:1387–1396; formularz dodawania 1275–1284).
 - Firestore: `uzytkownicy` (pole `telefon`, brak migracji). CSS: `02-forms-buttons.css`, `05-tables.css`.
 - Pułapka: dodanie pracownika tworzy konto Auth pomocniczą aplikacją (`initializeApp` secondary, rollback przy błędzie).
@@ -69,7 +69,7 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Firestore: `misje`, `uzytkownicy`. CSS: `07-components.css`. Pułapka: trigger Functions wysyła push tylko dla `status === 'nowe'`.
 
 ## marketing.js — Akcje promocyjne
-- `znacznikDniaMarketingu` (29, „(i)" w `marketing-day-mark`), `sprawdzPowiadomieniaMarketingGlobal` (39/55), `zaladujMarketing` (57), `otworzModalMarketing` (70), `zapiszMarketing` (131), `usunMarketing` (163), `otworzPodgladMarketing` (174).
+- `znacznikDniaMarketingu` (29, „(i)" w `marketing-day-mark`), `sprawdzPowiadomieniaMarketingGlobal` (39/55), `zaladujMarketing` (57), `otworzModalMarketing` (102), `zapiszMarketing` (163), `usunMarketing` (195), `otworzPodgladMarketing` (206).
 - Badge kafelka Marketing „!" (`.notification-badge.warning`, index.html:270) w dniu startu/końca; wołane z `auth.js:458`, `router.js:25/67-69`.
 - Firestore: `marketing`. CSS: `08-modals-zoom-gallery.css`, `09-modules-misc.css`, `07-components.css:31`.
 
@@ -87,8 +87,8 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Firestore: `pushTokens`. Zależność: `window.NativeBridge.PushNotifications` (native-entry.js). Szczegóły: `05-mniejsze.md`.
 
 ## auth.js — Logowanie/biometria (ładowany OSTATNI, uruchamia apkę)
-- `zaloguj` (348), `wyloguj` (383), `odblokujBiometria` (162, limit 2 prób), `ustawBiometrieUzytkownika` (284), `bindPrzelacznikaBiometrii` (265), `onAuthStateChanged` (427: reset stanu przy zmianie uid, start powiadomień 458).
-- Blokada po bezczynności: `resetStanBlokadyBiometrycznej` (26), `sprawdzBiometrieDostepna` (37), `zaplanujTimerBezczynnosci` (67), `ustawBlokadeTresci` (121, `inert`/`aria-hidden`), `pokazBlokadeBiometryczna` (133), `ukryjBlokadeBiometryczna` (154), `rejestrujSluchaczeBezczynnosci` (225), `ustawWstepnaBlokade` (400).
+- `zaloguj` (360), `wyloguj` (395), `odblokujBiometria` (162, limit 2 prób), `ustawBiometrieUzytkownika` (290), `bindPrzelacznikaBiometrii` (265), `onAuthStateChanged` (427: reset stanu przy zmianie uid, start powiadomień 458).
+- Blokada po bezczynności: `resetStanBlokadyBiometrycznej` (26), `sprawdzBiometrieDostepna` (37), `zaplanujTimerBezczynnosci` (67), `ustawBlokadeTresci` (121, `inert`/`aria-hidden`), `pokazBlokadeBiometryczna` (133), `ukryjBlokadeBiometryczna` (154), `rejestrujSluchaczeBezczynnosci` (225), `ustawWstepnaBlokade` (412).
 - Biometria UI: `#biometria-dd` (index.html:203–204) — opcje off/1/3/5; blokada nakładka `#blokada-biometryczna`.
 - Firestore: `uzytkownicy`, `preferencje_uzytkownika`. Pułapka: bez PIN fallback — po 2 błędach tylko „Wyloguj".
 

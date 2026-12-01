@@ -1,10 +1,10 @@
 # 99-gotchas.md — pułapki i twarde reguły
 
-Data: 2026-12-01 23:55 (Europe/Warsaw). HEAD `main`: `2c9c7232a23efd09dcb98b4d3e48c2df63484934`.
+Data: 2026-12-02 00:05 (Europe/Warsaw). HEAD `main`: `a407d1afe432ad1efb1215d7e2cb60fb8cc6adbd`.
 
 ## Firestore i uprawnienia
 
-- Reguły `firestore.rules`: `jestAdminem()` = `uzytkownicy/{uid}.data.rola == 'admin'` (11–15); `tpsy` ma osobny match (52–56): read/create/update dla zalogowanych, delete TYLKO admin; reszta przez `kolekcjaAplikacji` (22–49); `pushTokens`/`pushObecnosc`/`pushWysylki` z ograniczeniami per-uid, read=false.
+- Reguły `firestore.rules`: `jestAdminem()` = `uzytkownicy/{uid}.data.rola == 'admin'` (11–15); `tpsy` ma osobny match (48–52): read/create/update dla zalogowanych, delete TYLKO admin; reszta przez `kolekcjaAplikacji` (22–46; używane w 53–55); `pushTokens`/`pushObecnosc`/`pushWysylki` z ograniczeniami per-uid, read=false.
 - Autoryzacja zawsze po stronie reguł (serwer), nie tylko ukrycia przycisku w UI.
 - Testy reguł/emulatora Firestore uruchamiaj TYLKO po osobnym zleceniu użytkownika; bez emulatora `scripts/test-firestore-rules.js` daje tylko testy statyczne (brak Javy w środowisku).
 
@@ -22,7 +22,7 @@ Data: 2026-12-01 23:55 (Europe/Warsaw). HEAD `main`: `2c9c7232a23efd09dcb98b4d3e
 
 ## Dane i limity
 
-- Zdjęcia jako data URL w dokumentach: limit ~1 MiB na dokument (planogramy.js:5, budżet kompresji liczy z istniejących zdjęć).
+- Zdjęcia jako data URL w dokumentach: limit ~1 MiB na dokument (planogramy.js:6, budżet kompresji liczy z istniejących zdjęć).
 - `localStorage` = per urządzenie (np. `sklep_menu_widok`, `sklep_tps_ukryj_przeterminowane`); preferencje per user = `preferencje_uzytkownika`.
 
 ## Edycja plików i encoding

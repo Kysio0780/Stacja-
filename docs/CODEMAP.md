@@ -1,6 +1,6 @@
 # CODEMAP — indeks (SPapp, Kysio0780/Stacja-)
 
-Data: 2026-12-01 23:55 (Europe/Warsaw). HEAD `main`: `2c9c7232a23efd09dcb98b4d3e48c2df63484934`.
+Data: 2026-12-02 00:05 (Europe/Warsaw). HEAD `main`: `a407d1afe432ad1efb1215d7e2cb60fb8cc6adbd`.
 Mapa kodu jest podzielona na pliki per obszar: czytaj TYLKO plik swojego obszaru (~600–1200 tokenów).
 
 ## Gdzie co jest
@@ -8,7 +8,7 @@ Mapa kodu jest podzielona na pliki per obszar: czytaj TYLKO plik swojego obszaru
 | Obszar | Plik | Czytaj linie | Co szukać |
 |---|---|---|---|
 | Warstwa core (JS) | `docs/codemap/01-core.md` | całość | config, firebase, state, utils, ui, zoom, settings, storage-stats, router, native, czas-blokady |
-| Moduły biznesowe | `docs/codemap/02-modules.md` | całość | 19 modułów: funkcje `window.*` (linia), kolekcje Firestore, CSS, po 1 pułapce |
+| Moduły biznesowe | `docs/codemap/02-modules.md` | całość | 18 modułów: funkcje `window.*` (linia), kolekcje Firestore, CSS, po 1 pułapce; `finanse.js` → `04-finanse.md` |
 | UI: kafelki, modal TPS, header | `docs/codemap/03-ui-header.md` | całość | kafelki menu i przełącznik „Układ menu", wskaźnik rozmiaru zdjęć, dropdown, modal TPS |
 | Moduł Finanse | `docs/codemap/04-finanse.md` | całość | bilans (wariant 2), „Premia suma", prognoza, budżet |
 | Push, FCM, tooling | `docs/codemap/05-mniejsze.md` | całość | push.js, FCM/ikona, build APK, backup, push przez GitHub API |

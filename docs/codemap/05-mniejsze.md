@@ -1,19 +1,19 @@
 # 05-mniejsze.md — push, FCM, tooling
 
-Data: 2026-12-01 23:55 (Europe/Warsaw). HEAD `main`: `2c9c7232a23efd09dcb98b4d3e48c2df63484934`.
+Data: 2026-12-02 00:05 (Europe/Warsaw). HEAD `main`: `a407d1afe432ad1efb1215d7e2cb60fb8cc6adbd`.
 
 ## Push w aplikacji (`js/modules/push.js`)
 
 - `pushDostepny` (24), `zarejestrujNatywnyPush` (68), `poprosOPowiadomieniaPush` (128), `zapiszTokenPush` (152), `usunTokenPush` (175).
-- Firestore: `pushTokens` (token+userId+data), `pushObecnosc` (flaga foreground), `pushWysylki` (dedup `<docId>_<uid>`). Web: `firebase-messaging-sw.js`; natywnie: `window.NativeBridge.PushNotifications` (native-entry.js).
+- Firestore: `pushTokens` (token+userId+data, zapis `push.js:40–52`); `pushObecnosc`/`pushWysylki` zapisują Functions (`logika.js`), nie `push.js`. Web: CDN `firebase-messaging.js` (index.html:1669) + rejestracja `sw.js` (1718); natywnie: `window.NativeBridge.PushNotifications` (native-entry.js).
 - Foreground: flaga w `pushObecnosc` supresuje wysyłkę <120 s (Functions).
 
 ## Cloud Functions (produkcyjna wysyłka FCM)
 
-- `functions/src/index.js`: triggery `onDocumentCreated` — `wiadomosci/{docId}` (22, po `odbiorcyIds`), `misje/{docId}` (37, `status === 'nowe'`); region `europe-central2` (16), timeout 60 s / 256 MiB; runtime nodejs22 (`firebase.json`).
-- `functions/src/logika.js`: `wyslijDoOdbiorcow` (40), tokeny z `pushTokens` po `userId`, dedup create-only w transakcji (64), licznik per-uid (54/118), maskowanie tokenów, 2xx bez `message_id` = błąd.
-- `functions/src/kontekst.js`: adapter Admin SDK (45–55: `webpush.notification.icon/badge` + `android.notification.icon='ic_stat_notification'`); `IKONA`/`BADGE` z env `PUSH_ICON_URL`/`PUSH_BADGE_URL` (index.js:20–21, domyślnie `icon-192.png`/`notification-icon-192.png`).
-- Testy: `functions/src/testy.js` — `npm.cmd test` w `functions/` (QA_FUNCTIONS_OK); ikona/payload testowane w testy.js:149–159.
+- `functions/src/index.js`: triggery `onDocumentCreated` — `wiadomosci/{docId}` (23, po `odbiorcyIds`), `misje/{docId}` (39, `status === 'nowe'`); region `europe-central2` (16), timeout 60 s / 256 MiB; runtime nodejs22 (`firebase.json`).
+- `functions/src/logika.js`: `wyslijDoOdbiorcow` (41), tokeny z `pushTokens` po `userId`, dedup create-only w transakcji (65–66), licznik per-uid (53/121), maskowanie tokenów, 2xx bez `message_id` = błąd.
+- `functions/src/kontekst.js`: adapter Admin SDK (42–53: `webpush.notification.icon/badge` + `android.notification.icon='ic_stat_notification'`); `IKONA`/`BADGE` z env `PUSH_ICON_URL`/`PUSH_BADGE_URL` (index.js:20–21, domyślnie `icon-192.png`/`notification-icon-192.png`).
+- Testy: `functions/src/testy.js` — `npm.cmd test` w `functions/` (QA_FUNCTIONS_OK); eksporty/region testowane 144–159, payloady FCM 162–182.
 - Triggery publicacyjne: grafik (`wyslijPublikacjeGrafiku`, pierwszy create), stockout (`wyslijRyzykoStockout`, admin), nowa misja/wiadomość/marketing.
 
 ## Tooling (bez lokalnego gita)
