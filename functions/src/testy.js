@@ -1,5 +1,18 @@
 'use strict';
-// Testy jednostkowe logiki — bez Firebase, bez deployu i bez sekretów.
+// Testy jednostkowe logiki - bez Firebase, bez deployu i bez sekretów.
+process.env.GCLOUD_PROJECT = process.env.GCLOUD_PROJECT || 'sp580bol-test';
+// Mock transportu FCM: przechwytujemy payload bez kontaktu z Firebase/ADC.
+const captured = [];
+const modPath = require.resolve('firebase-admin/messaging');
+const realMessaging = require.cache[modPath];
+require.cache[modPath] = {
+    id: modPath, filename: modPath, loaded: true,
+    exports: {
+        getMessaging: () => ({
+            send: async (payload) => { captured.push(payload); return { messageId: 'projects/p/messages/test' }; }
+        })
+    }
+};
 const { wyslijDoOdbiorcow, maskToken } = require('./logika');
 
 function nowyCtx({ obecnosci = {}, tokeny = {}, wyslij }) {
@@ -132,6 +145,27 @@ function assert(warunek, opis) {
         await fn({ document: przyklad });
         assert(true, nazwa + ': wywolanie handlera nie rzuca TypeError');
     }
+
+    // Payload FCM: Badge PWA/FCM + smallIcon Android, bez zabronionego notification.icon.
+    const { utworzKontekst } = require('./kontekst');
+    const ctxFcm = await utworzKontekst({});
+    await ctxFcm.wyslij('token-testowy', {
+        tytul: 'Tytul testowy', tresc: 'Tresc testowa', watek: 'w1',
+        ikona: 'https://kysio0780.github.io/Stacja-/icon-192.png',
+        badge: 'https://kysio0780.github.io/Stacja-/notification-icon-192.png'
+    });
+    if (realMessaging) require.cache[modPath] = realMessaging; else delete require.cache[modPath];
+    const payload = captured[0];
+    assert(payload.webpush.notification.icon === 'https://kysio0780.github.io/Stacja-/icon-192.png',
+        'payload: webpush.notification.icon = icon-192.png');
+    assert(payload.webpush.notification.badge === 'https://kysio0780.github.io/Stacja-/notification-icon-192.png',
+        'payload: webpush.notification.badge = notification-icon-192.png');
+    assert(payload.android.notification.icon === 'ic_stat_notification',
+        'payload: android.notification.icon = ic_stat_notification');
+    assert(payload.notification.title === 'Tytul testowy' && payload.notification.body === 'Tresc testowa',
+        'payload: notification.title/body bez zmian');
+    assert(!Object.prototype.hasOwnProperty.call(payload.notification, 'icon'),
+        'payload: brak zabronionego notification.icon (FCM v1)');
 
     console.log('QA_FUNCTIONS_OK');
 })().catch(e => { console.error(e.message); process.exit(1); });

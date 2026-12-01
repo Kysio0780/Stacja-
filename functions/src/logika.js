@@ -4,6 +4,7 @@
 
 const MAX_OBECNOSCI_MS = 120000;
 const IKONA_DOMYSLNA = 'https://kysio0780.github.io/Stacja-/icon-192.png';
+const BADGE_DOMYSLNE = 'https://kysio0780.github.io/Stacja-/notification-icon-192.png';
 const BLEDNE_TOKENY = [
     'messaging/registration-token-not-registered',
     'messaging/invalid-registration-token',
@@ -40,7 +41,7 @@ function uniq(uids) {
 async function wyslijDoOdbiorcow(ctx, opcje) {
     const {
         typ, documentId, odbiorcy, tytul, tresc, watek,
-        ikona = IKONA_DOMYSLNA, teraz = new Date().toISOString()
+        ikona = IKONA_DOMYSLNA, badge = BADGE_DOMYSLNE, teraz = new Date().toISOString()
     } = opcje;
     const stat = {
         odbiorcy: 0, pominięte: 0, tokeny: 0, wyslane: 0, bledy: 0, wygasle: 0
@@ -87,7 +88,8 @@ async function wyslijDoOdbiorcow(ctx, opcje) {
             tytul: String(tytul || 'Nowa wiadomość').slice(0, 120),
             tresc: String(tresc || '').slice(0, 120) || 'Nowa wiadomość',
             watek: String(watek || kluczDedupu),
-            ikona
+            ikona,
+            badge
         };
 
         for (const wpis of tokeny) {

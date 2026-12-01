@@ -45,7 +45,12 @@ async function utworzKontekst(db) {
                 webpush: {
                     notification: {
                         icon: ladunek.ikona,
-                        badge: ladunek.ikona
+                        badge: ladunek.badge
+                    }
+                },
+                android: {
+                    notification: {
+                        icon: 'ic_stat_notification'
                     }
                 }
             });

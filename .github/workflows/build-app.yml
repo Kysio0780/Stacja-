@@ -64,6 +64,13 @@ jobs:
       - name: Natywna ikona i ekran startowy
         run: npx @capacitor/assets generate --android --assetPath assets --iconBackgroundColor '#c62828' --splashBackgroundColor '#2563eb'
 
+      - name: Mala ikona powiadomienia (smallIcon)
+        run: |
+          for dens in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p "android/app/src/main/res/drawable-$dens"
+            cp "assets/android-notification/drawable-$dens/ic_stat_notification.png" "android/app/src/main/res/drawable-$dens/ic_stat_notification.png"
+          done
+
       - name: Synchronizacja Capacitor
         run: npx cap sync android
 

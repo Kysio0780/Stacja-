@@ -18,6 +18,7 @@ const OPCJE = {
     memory: '256MiB'
 };
 const IKONA = process.env.PUSH_ICON_URL || 'https://kysio0780.github.io/Stacja-/icon-192.png';
+const BADGE = process.env.PUSH_BADGE_URL || 'https://kysio0780.github.io/Stacja-/notification-icon-192.png';
 
 exports.wyslijNowaWiadomosc = onDocumentCreated({ document: 'wiadomosci/{docId}', ...OPCJE }, async (event) => {
     const dane = event.data && event.data.data();
@@ -30,7 +31,8 @@ exports.wyslijNowaWiadomosc = onDocumentCreated({ document: 'wiadomosci/{docId}'
         tytul: dane.temat || dane.nadawca || 'Nowa wiadomość',
         tresc: dane.tresc,
         watek: dane.watekId,
-        ikona: IKONA
+        ikona: IKONA,
+        badge: BADGE
     });
 });
 
@@ -46,6 +48,7 @@ exports.wyslijNowaMisje = onDocumentCreated({ document: 'misje/{docId}', ...OPCJ
         tytul: 'Nowa misja',
         tresc: dane.zadanie || 'Masz nowe zadanie.',
         watek: 'misja_' + event.params.docId,
-        ikona: IKONA
+        ikona: IKONA,
+        badge: BADGE
     });
 });

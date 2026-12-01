@@ -1,28 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
-  <!-- Wierna kopia ikony z załączonego zdjęcia: dystrybutor paliwa z sygnałem na górze -->
-  <!-- Bez zmian w wyglądzie – tylko konwersja z PNG na SVG -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192" role="img" aria-label="Ikona powiadomienia">
+  <!-- Sylwetka dystrybutora paliwa: biala, przezroczyste tlo, bezpieczny margines ok. 11%. -->
   <defs>
-    <mask id="iconMask">
+    <mask id="silhouette">
       <rect width="192" height="192" fill="#000"/>
-      <!-- Sygnał na górze: pionowy prostokąt z zaokrągleniami -->
-      <rect x="76" y="0" width="20" height="34" rx="10" fill="#fff"/>
-      <!-- Sygnał: mały kółko poniżej -->
-      <circle cx="86" cy="42" r="10" fill="#fff"/>
-      <!-- Korpus dystrybutora -->
-      <rect x="44" y="54" width="84" height="96" rx="14" fill="#fff"/>
-      <!-- Szeroka podstawa na dole -->
-      <rect x="28" y="152" width="116" height="24" rx="8" fill="#fff"/>
-      <!-- Uchwyt węża po prawej stronie -->
-      <rect x="136" y="42" width="24" height="22" rx="6" fill="#fff"/>
-      <!-- Rura łącząca korpus z uchwytem -->
-      <path d="M116 78 Q124 78 136 78 L136 60 Q136 54 130 54 L116 60 Z" fill="#fff"/>
-      <!-- Wycięcia: ekran wyświetlacza -->
-      <rect x="56" y="66" width="60" height="26" rx="4" fill="#000"/>
-      <!-- Wycięcia: trzy linie -->
-      <rect x="56" y="100" width="60" height="6" rx="3" fill="#000"/>
-      <rect x="56" y="114" width="60" height="6" rx="3" fill="#000"/>
-      <rect x="56" y="128" width="60" height="6" rx="3" fill="#000"/>
+      <!-- signal: slupek -->
+      <rect x="82" y="0" width="28" height="70" rx="12" fill="#fff"/>
+      <!-- korpus dystrybutora -->
+      <rect x="34" y="45" width="124" height="168" rx="14" fill="#fff"/>
+      <!-- uchwyt pistoletu z prawej -->
+      <rect x="152" y="45" width="34" height="30" rx="8" fill="#fff"/>
+      <!-- przewod viz. -->
+      <path d="M146 82 L166 82 L166 60 L152 60 Z" fill="#fff"/>
+      <!-- podstawa -->
+      <rect x="22" y="196" width="148" height="20" rx="7" fill="#fff"/>
+      <!-- wytniaste linie na korpusie -->
+      <rect x="52" y="66" width="60" height="22" rx="3" fill="#000"/>
+      <rect x="52" y="102" width="88" height="5" rx="2" fill="#000"/>
+      <rect x="52" y="116" width="88" height="5" rx="2" fill="#000"/>
+      <rect x="52" y="130" width="88" height="5" rx="2" fill="#000"/>
     </mask>
   </defs>
-  <rect width="192" height="192" fill="#fff" mask="url(#iconMask)"/>
+  <rect width="192" height="192" fill="#ffffff" mask="url(#silhouette)"/>
 </svg>

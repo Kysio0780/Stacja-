@@ -20,7 +20,7 @@ function copyDir(src, dest) {
 fs.rmSync(www, { recursive: true, force: true });
 fs.mkdirSync(www, { recursive: true });
 
-for (const item of ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png']) {
+for (const item of ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'notification-icon-192.png', 'notification-icon-512.png']) {
     fs.copyFileSync(path.join(root, item), path.join(www, item));
 }
 copyDir(path.join(root, 'css'), path.join(www, 'css'));

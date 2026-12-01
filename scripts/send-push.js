@@ -19,6 +19,7 @@ const MAX_OBECNOSCI_MS = 120000;
 // FCM v1 nie ma pola notification.icon. Webpush przyjmuje URL ikony, a Android
 // bez android.notification.icon używa ikony launchera z manifestu — czyli tej samej.
 const IKONA_POWIADOMIENIA = 'https://kysio0780.github.io/Stacja-/icon-192.png';
+const BADGE_POWIADOMIENIA = 'https://kysio0780.github.io/Stacja-/notification-icon-192.png';
 const STREFA_CZASU = 'Europe/Warsaw';
 const GODZINA_OD = 7;
 const GODZINA_DO = 23;
@@ -174,7 +175,8 @@ function utworzKontekstLive(projectId, accessToken) {
                     token: token,
                     notification: { title: ladunek.tytul, body: ladunek.tresc },
                     data: { typ: 'wiadomosc', watek: String(ladunek.watek || '') },
-                    webpush: { notification: { icon: IKONA_POWIADOMIENIA, badge: IKONA_POWIADOMIENIA } }
+                    webpush: { notification: { icon: IKONA_POWIADOMIENIA, badge: BADGE_POWIADOMIENIA } },
+                    android: { notification: { icon: 'ic_stat_notification' } }
                 }
             })
         });

@@ -184,11 +184,12 @@ window.wyslijLokalnePowiadomienieTestowe = async function () {
             if (status) status.innerText = 'Brak zgody na powiadomienia w tej przeglądarce.';
             return;
         }
-        const ikona = new URL('notification-icon-192.png', document.baseURI).href;
+        const ikona = new URL('icon-192.png', document.baseURI).href;
+        const badge = new URL('notification-icon-192.png', document.baseURI).href;
         const opcje = {
             body: 'Test ikony powiadomienia SPapp',
             icon: ikona,
-            badge: ikona,
+            badge: badge,
             tag: 'spapp-test-ikony'
         };
         const reg = navigator.serviceWorker ? await navigator.serviceWorker.ready : null;

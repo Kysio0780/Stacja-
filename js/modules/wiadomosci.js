@@ -84,7 +84,7 @@ async function pokazLokalnePowiadomienie(tytul, tresc, tag) {
             body: String(tresc || '').slice(0, 140),
             tag: tag || 'wiadomosci',
             icon: 'icon-192.png',
-            badge: 'icon-192.png'
+            badge: 'notification-icon-192.png'
         };
         const reg = navigator.serviceWorker ? await navigator.serviceWorker.ready : null;
         if (reg && typeof reg.showNotification === 'function') {
