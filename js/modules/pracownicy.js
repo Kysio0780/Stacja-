@@ -100,7 +100,7 @@ window.zaladujlistePracownikow = async function() {
             container.innerHTML = '<p class="empty-state">Brak pracowników w bazie. Dodaj pierwszego pracownika, aby zacząć.</p>';
             return;
         }
-        let html = `<div class="table-responsive"><table class="standard-table"><tr><th style="text-align:left;">Pracownik</th><th>Umowa / Etat</th><th>Login Akademia orłów</th><th>Numer Vitay</th><th>🩺 Badania</th><th>🦠 Sanepid</th><th>🛡️ BHP</th></tr>`;
+        let html = `<div class="table-responsive"><table class="standard-table"><tr><th style="text-align:left;">Pracownik</th><th>Umowa / Etat</th><th>🩺 Badania</th><th>🦠 Sanepid</th><th>🛡️ BHP</th></tr>`;
         snap.forEach(docSnap => {
             const p = docSnap.data(), id = docSnap.id;
             const jestZlecenie = p.umowa === 'Zlecenie';
@@ -112,11 +112,9 @@ window.zaladujlistePracownikow = async function() {
                 ? (p.stawkaGodzinowa ? `${Number(p.stawkaGodzinowa).toFixed(2)} zł/h` : '')
                 : (p.wynagrodzeniePodstawowe ? `${Number(p.wynagrodzeniePodstawowe).toFixed(2)} zł` : '');
             const szczegoly = [okresTxt, kwotaTxt].filter(Boolean).join('<br>');
-            html += `<tr class="cleaning-row" onclick="window.otworzEdycjePracownikaPoId('${ucieczkaJs(id)}')">
+            html += `<tr class="cleaning-row" tabindex="0" role="button" aria-label="Szczegóły ${ucieczkaHtml(p.imie || 'Brak imienia')}" onclick="window.otworzEdycjePracownikaPoId('${ucieczkaJs(id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.otworzEdycjePracownikaPoId('${ucieczkaJs(id)}');}">
                 <td style="text-align:left;"><strong>${ucieczkaHtml(p.imie || 'Brak imienia')}</strong><br><span class="text-muted" style="font-size:0.8em;">${ucieczkaHtml(p.login || 'brak loginu')} (${p.rola === 'admin' ? 'Admin' : 'Pracownik'})</span></td>
                 <td>${ucieczkaHtml(umowaTxt)}<br><span class="text-muted" style="font-size:0.8em;">${szczegoly}</span></td>
-                <td>${ucieczkaHtml(p.loginOrly || '-')}</td>
-                <td>${ucieczkaHtml(p.numerVitay || '-')}</td>
                 <td>${formatujDateZIkona(p.badania)}</td>
                 <td>${formatujDateZIkona(p.sanepid)}</td>
                 <td>${formatujDateZIkona(p.bhp)}</td>
@@ -141,6 +139,7 @@ window.otworzEdycjePracownikaPoId = async function(id) {
         document.getElementById('edit-p-stawka').value = p.stawkaGodzinowa || '';
         document.getElementById('edit-p-login-orly').value = p.loginOrly || '';
         document.getElementById('edit-p-vitay').value = p.numerVitay || '';
+        document.getElementById('edit-p-telefon').value = p.telefon || '';
         window.toggleDaneUmowy('edit');
     } catch (e) { alert("Błąd pobierania danych pracownika: " + e.message); }
 };
@@ -211,6 +210,7 @@ window.zapiszEdycjePracownika = async function() {
             ...daneUmowyZFormularza('edit'),
             loginOrly: document.getElementById('edit-p-login-orly').value.trim(),
             numerVitay: document.getElementById('edit-p-vitay').value.trim(),
+            telefon: document.getElementById('edit-p-telefon').value.trim(),
             badania: document.getElementById('edit-p-badania').value,
             sanepid: document.getElementById('edit-p-sanepid').value,
             bhp: document.getElementById('edit-p-bhp').value
@@ -294,10 +294,11 @@ window.dodajPracownika = async function() {
             ...daneUmowyZFormularza('new'),
             loginOrly: document.getElementById('new-p-login-orly').value.trim(),
             numerVitay: document.getElementById('new-p-vitay').value.trim(),
+            telefon: document.getElementById('new-p-telefon').value.trim(),
             badania, sanepid, bhp
         });
         alert(`Dodano pracownika: ${imie}`);
-        ['new-p-imie', 'new-p-login', 'new-p-haslo', 'new-p-badania', 'new-p-sanepid', 'new-p-bhp', 'new-p-etat-custom', 'new-p-umowa-do', 'new-p-wynagrodzenie', 'new-p-stawka', 'new-p-login-orly', 'new-p-vitay'].forEach(id => document.getElementById(id).value = "");
+        ['new-p-imie', 'new-p-login', 'new-p-haslo', 'new-p-badania', 'new-p-sanepid', 'new-p-bhp', 'new-p-etat-custom', 'new-p-umowa-do', 'new-p-wynagrodzenie', 'new-p-stawka', 'new-p-login-orly', 'new-p-vitay', 'new-p-telefon'].forEach(id => document.getElementById(id).value = "");
         document.getElementById('new-p-umowa-bezterminu').checked = false;
         window.toggleDaneUmowy('new');
         window.zaladujlistePracownikow();
