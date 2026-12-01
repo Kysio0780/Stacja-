@@ -195,7 +195,22 @@
 
         /* Stacja UI — oddech nagłówka i brak nachodzenia pływającego przycisku */
         .app-header-bar { padding-inline: var(--space-2); gap: var(--space-2); }
+        /* Wskaźnik magazynu widoczny też na telefonie w pionie — kompaktowa forma.
+           .hidden ma display:none !important, więc ten display nie nadpisze ukrycia dla nie-admina. */
         @media (max-width: 480px) {
-            #header-storage-usage { display: none !important; }
+            #header-storage-usage {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                font-size: 0.75em;
+                padding: 3px 8px;
+                border-radius: 12px;
+            }
+            #header-storage-usage .bi { width: 14px; height: 14px; }
+            #header-current-date { min-width: 0; }
+        }
+        /* Ekstremalnie wąskie ekrany (< 340 px): bez ikony, wartość zostaje */
+        @media (max-width: 339px) {
+            #header-storage-usage .bi { display: none; }
         }
         body.modal-open .floating-info-btn { display: none; }

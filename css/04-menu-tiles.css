@@ -6,8 +6,8 @@
             margin-top: var(--space-2);
         }
 
-        /* Wariant „2 kolumny” (domyślny): dokładnie 2 kolumny na szerokim ekranie,
-           1 kolumna na wąskich (< 480 px) */
+        /* Wariant „2 kolumny” (domyślny): dokładnie 2 kolumny, 1 kolumna tylko na
+           ekstremalnie wąskich ekranach (< 340 px) — 360/375/390/414/430 px zostają 2 kolumnami */
         [data-widok="kol2"] .tiles-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: var(--space-3);
@@ -19,7 +19,7 @@
             max-width: 320px;
             margin-inline: auto;
         }
-        @media (max-width: 480px) {
+        @media (max-width: 339px) {
             [data-widok="kol2"] .tiles-grid { grid-template-columns: 1fr; }
         }
 
