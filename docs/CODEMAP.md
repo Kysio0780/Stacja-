@@ -1,6 +1,6 @@
 # CODEMAP — indeks (SPapp, Kysio0780/Stacja-)
 
-Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `2587f4f767083fddffdd0ba290cb0feb92c082be`.
+Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `61797a80f8f068b3ed22aa6f0f2720963501cc67`.
 Mapa kodu jest podzielona na pliki per obszar: czytaj TYLKO plik swojego obszaru (~600–1200 tokenów).
 
 ## Gdzie co jest
