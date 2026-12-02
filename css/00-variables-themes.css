@@ -22,6 +22,7 @@
 
             --warning: #d97706;
             --warning-bg: #fef3c7;
+            --warning-bg-hover: #fde68a;
             --warning-text: #92400e;
 
             --info: #0891b2;
@@ -69,6 +70,8 @@
             /* Potwierdzenia obecności w grafiku */
             --obecnosc-ok: #166534;
             --obecnosc-zalegla: #991b1b;
+            --obecnosc-ok-bg: #dcfce7;
+            --obecnosc-zalegla-bg: #fee2e2;
         }
 
         /* ==================== JASNE MOTYWY (5) ==================== */
@@ -250,6 +253,7 @@
         [data-theme="steel-dark"],
         [data-theme="plum-dark"] {
             --warning-bg: #451a03;
+            --warning-bg-hover: #5b2104;
             --warning-text: #fcd34d;
             --error-text: #fca5a5;
             --grafik-holiday-bg: #42380c;
@@ -262,6 +266,8 @@
             --grafik-l4-text: #ffedd5;
             --obecnosc-ok: #86efac;
             --obecnosc-zalegla: #fca5a5;
+            --obecnosc-ok-bg: #14532d;
+            --obecnosc-zalegla-bg: #7f1d1d;
         }
 
         [data-fontsize="small"] { --base-font-size: 13px; }

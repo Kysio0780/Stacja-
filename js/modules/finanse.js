@@ -283,7 +283,7 @@ window.zaladujFinansePrognoza = async function() {
             : 'Brak raportów sprzedaży — prognoza liczona jest do dzisiaj.'}</p>`;
 
         html += `<details class="finanse-panel finanse-collapsible">
-            <summary>⚙️ Parametry naliczania premii <span class="text-muted">(kliknij, aby rozwinąć)</span></summary>
+            <summary><svg class="ti ti-sm ti-inline ti-yellow" aria-hidden="true"><use href="#ti-premia"/></svg>Parametry naliczania premii <span class="text-muted">(kliknij, aby rozwinąć)</span></summary>
             <div class="finanse-param-content">
             <p class="text-muted" style="margin:0 0 8px 0;">Premia jest naliczana od nadwyżki prognozy ponad próg. Zmiany zapisują się automatycznie.</p>
             <div class="finanse-param-box" style="margin-bottom:10px;">
@@ -901,7 +901,7 @@ window.zaladujFinanseBudzet = async function() {
         </div>`;
 
         html += `<details class="finanse-panel finanse-collapsible">
-            <summary>⚙️ Ustawienia kolumn <span class="text-muted">(kliknij, aby rozwinąć)</span></summary>
+            <summary><svg class="bi ti-inline" aria-hidden="true"><use href="#bi-edit"/></svg>Ustawienia kolumn <span class="text-muted">(kliknij, aby rozwinąć)</span></summary>
             <div class="fin-kolumny-edytor" role="group" aria-label="Dodawanie kolumn">
                 <button type="button" class="btn-info btn-sm" onclick="window.otworzModalFinKolumny()"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj kolumnę</button>
             </div>

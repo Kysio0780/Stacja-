@@ -17,14 +17,14 @@
     <!-- Biblioteki do generowania PDF zawsze na jednej stronie (lokalnie, bez zależności od CDN). -->
     <script src="js/vendor/jspdf.umd.min.js"></script>
     <script src="js/vendor/html2canvas.min.js"></script>
-    <link rel="stylesheet" href="css/00-variables-themes.css?v=20261129c">
-    <link rel="stylesheet" href="css/01-base.css?v=20261130">
-    <link rel="stylesheet" href="css/02-forms-buttons.css?v=20261129c">
+    <link rel="stylesheet" href="css/00-variables-themes.css?v=20261202a">
+    <link rel="stylesheet" href="css/01-base.css?v=20261202a">
+    <link rel="stylesheet" href="css/02-forms-buttons.css?v=20261202a">
     <link rel="stylesheet" href="css/03-layout-header.css?v=20261129c">
-    <link rel="stylesheet" href="css/04-menu-tiles.css?v=20261201b">
+    <link rel="stylesheet" href="css/04-menu-tiles.css?v=20261202a">
     <link rel="stylesheet" href="css/05-tables.css?v=20261130">
-    <link rel="stylesheet" href="css/06-grafik.css?v=20261130">
-    <link rel="stylesheet" href="css/07-components.css?v=20261129e">
+    <link rel="stylesheet" href="css/06-grafik.css?v=20261202a">
+    <link rel="stylesheet" href="css/07-components.css?v=20261202a">
     <link rel="stylesheet" href="css/08-modals-zoom-gallery.css?v=20261130">
     <link rel="stylesheet" href="css/09-modules-misc.css?v=20261130">
     <link rel="stylesheet" href="css/10-responsive.css?v=20261131">
@@ -296,7 +296,7 @@
         <!-- MODUŁ TPSy -->
         <div id="modul-tpsy" class="hidden">
             <div class="module-nav-bar">
-                <h3>⏳ Terminy Przydatności (TPSy)</h3>
+                <h3><svg class="ti ti-sm ti-brown" aria-hidden="true"><use href="#ti-tpsy"/></svg>Terminy Przydatności (TPSy)</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
             
@@ -332,14 +332,14 @@
                 <label for="tpsy-filtr-ukryj-przeterminowane" style="margin: 0; cursor: pointer;">Ukryj towary z przekroczonym TPS</label>
             </div>
 
-            <div id="tpsy-lista-container"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
+            <div id="tpsy-lista-container"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div></div>
         </div>
         
         <!-- MODUŁ SPRZEDAŻY -->
         <div id="modul-sprzedaz" class="hidden">
             <div id="view-monthly">
                 <div class="module-nav-bar">
-                    <h3>📊 Podsumowanie Sprzedaży</h3>
+                    <h3><svg class="ti ti-sm ti-green" aria-hidden="true"><use href="#ti-sprzedaz"/></svg>Podsumowanie Sprzedaży</h3>
                     <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
                 </div>
 
@@ -348,30 +348,30 @@
                 
                 <div style="margin-top: 10px;">
                     <div class="collapsible-header" onclick="window.toggleCollapsible('plans-content', 'plans-arrow')">
-                        <span>🎯 Analiza Planów Miesięcznych</span>
+                        <span>Analiza Planów Miesięcznych</span>
                         <span id="plans-arrow">▼ Rozwiń</span>
                     </div>
                     <div id="plans-content" class="collapsible-content">
-                        <div id="plans-container"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
+                        <div id="plans-container"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div></div>
                     </div>
                 </div>
 
-                <div id="monthly-table-container" style="margin-top: 16px;"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
+                <div id="monthly-table-container" style="margin-top: 16px;"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div></div>
                 
                 <div id="admin-daily-section" class="hidden" style="margin-top: 18px;">
                     <div class="collapsible-header info" onclick="window.toggleCollapsible('reports-daily-content', 'reports-daily-arrow')">
-                        <span>📋 Ostatnie Raporty (Dziennik - bieżący okres)</span>
+                        <span>Ostatnie Raporty (Dziennik - bieżący okres)</span>
                         <span id="reports-daily-arrow">▼ Rozwiń</span>
                     </div>
                     <div id="reports-daily-content" class="collapsible-content">
-                        <div id="reports-list"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
+                        <div id="reports-list"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div></div>
                     </div>
                 </div>
             </div>
 
             <div id="view-daily" class="hidden">
                 <div class="module-nav-bar">
-                    <h3 id="daily-title">📝 Raport Dzienny</h3>
+                    <h3 id="daily-title"><svg class="ti ti-sm ti-green" aria-hidden="true"><use href="#ti-sprzedaz"/></svg>Raport Dzienny</h3>
                     <button class="btn-back" onclick="window.otworzModul('sprzedaz')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Miesiąc</button>
                 </div>
                 
@@ -411,7 +411,7 @@
         <!-- MODUŁ PREMIA -->
         <div id="modul-premia" class="hidden">
             <div class="module-nav-bar">
-                <h3>💰 Kalkulator Premii</h3>
+                <h3><svg class="ti ti-sm ti-yellow" aria-hidden="true"><use href="#ti-premia"/></svg>Kalkulator Premii</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
 
@@ -419,7 +419,7 @@
             <input type="month" id="premia-miesiac" onchange="window.zaladujModulPremia()">
 
             <div id="admin-premia-panel" class="field-group hidden" style="margin-top: 12px; border-style: dashed; border-color: var(--success);">
-                <h4 style="color: var(--success);">⚙️ Panel Admina: Kwoty Bazowe i Warunki Premii</h4>
+                <h4 style="color: var(--success);">Panel Admina: Kwoty Bazowe i Warunki Premii</h4>
                 <div class="grid-3">
                     <div>
                         <label>☕ Kawa (zł):</label>
@@ -454,7 +454,7 @@
 
             <div id="admin-dodatkowa-premia-wrapper" class="hidden" style="margin-top: 14px;">
                 <div class="collapsible-header info" onclick="window.toggleCollapsible('admin-dp-content', 'admin-dp-arrow')">
-                    <span>⚙️ Panel Admina: Dodatkowa Premia Ręczna</span>
+                    <span>Panel Admina: Dodatkowa Premia Ręczna</span>
                     <span id="admin-dp-arrow">▼ Rozwiń</span>
                 </div>
                 <div id="admin-dp-content" class="collapsible-content" style="border-style: dashed; border-color: var(--info); background: var(--card-bg);">
@@ -489,7 +489,7 @@
         <!-- MODUŁ WIADOMOŚCI -->
         <div id="modul-wiadomosci" class="hidden">
             <div class="module-nav-bar">
-                <h3>💬 Wewnętrzna Poczta</h3>
+                <h3><svg class="ti ti-sm ti-blue" aria-hidden="true"><use href="#ti-wiadomosci"/></svg>Wewnętrzna Poczta</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
             
@@ -503,7 +503,7 @@
         <!-- MODUŁ MARKETING -->
         <div id="modul-marketing" class="hidden">
             <div class="module-nav-bar">
-                <h3>📣 Marketing — akcje i wydarzenia</h3>
+                <h3><svg class="ti ti-sm ti-yellow" aria-hidden="true"><use href="#ti-marketing"/></svg>Marketing — akcje i wydarzenia</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
 
@@ -662,13 +662,13 @@
         <!-- MODUŁ STATYSTYKI -->
         <div id="modul-statystyki" class="hidden">
             <div class="module-nav-bar">
-                <h3>📈 Dane i Statystyki Systemu</h3>
+                <h3><svg class="ti ti-sm ti-gray" aria-hidden="true"><use href="#ti-statystyki"/></svg>Dane i Statystyki Systemu</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
             <p class="text-muted">Generuj zaawansowane raporty i analizuj wyniki zespołu.</p>
 
             <details class="field-group" id="statystyki-opcje-panel">
-                <summary style="cursor: pointer; color: var(--primary); font-weight: 700;">📊 Generowanie raportów statystycznych (kliknij, aby rozwinąć)</summary>
+                <summary style="cursor: pointer; color: var(--primary); font-weight: 700;"><svg class="ti ti-sm ti-inline ti-gray" aria-hidden="true"><use href="#ti-statystyki"/></svg>Generowanie raportów statystycznych (kliknij, aby rozwinąć)</summary>
                 <div style="margin-top: 14px;">
                     <label>Wybierz zakres czasu:</label>
                     <select id="stats-okres-typ" onchange="window.toggleStatsCustomDates()">
@@ -710,7 +710,7 @@
 
             <div style="margin-top: 20px;">
                 <div class="collapsible-header danger" onclick="window.toggleCollapsible('cleanup-content', 'cleanup-arrow')">
-                    <span>🗑️ Czyszczenie archiwum danych serwera</span>
+                    <span><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Czyszczenie archiwum danych serwera</span>
                     <span id="cleanup-arrow">▼ Rozwiń</span>
                 </div>
                 <div id="cleanup-content" class="collapsible-content" style="border-style: dashed; border-color: var(--danger); background: var(--card-bg);">
@@ -736,13 +736,13 @@
         <!-- MODUŁ MISJE -->
         <div id="modul-misje" class="hidden">
             <div class="module-nav-bar">
-                <h3>🎯 Misje i Zadania</h3>
+                <h3><svg class="ti ti-sm ti-blue" aria-hidden="true"><use href="#ti-misje"/></svg>Misje i Zadania</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
             
             <div id="admin-misje-wrapper" class="hidden" style="margin-bottom: 18px;">
                 <div class="collapsible-header success" onclick="window.toggleCollapsible('admin-misje-content', 'admin-misje-arrow')">
-                    <span>⚙️ Panel Admina: Wyznacz nowe zadanie</span>
+                    <span>Panel Admina: Wyznacz nowe zadanie</span>
                     <span id="admin-misje-arrow">▼ Rozwiń</span>
                 </div>
                 <div id="admin-misje-content" class="collapsible-content" style="border-style: dashed; border-color: var(--success); background: var(--card-bg);">
@@ -815,7 +815,7 @@
         <!-- ==================== MODUŁ GRAFIK (INTERAKTYWNY) ==================== -->
         <div id="modul-grafik" class="hidden">
             <div class="module-nav-bar">
-                <h3>📅 Grafik Pracy</h3>
+                <h3><svg class="ti ti-sm ti-blue" aria-hidden="true"><use href="#ti-grafik"/></svg>Grafik Pracy</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
             
@@ -827,7 +827,7 @@
             <!-- PANEL KIEROWNIKA (ADMINA) -->
             <div id="admin-grafik-panel" class="field-group hidden" style="border-style: dashed; border-color: var(--primary);">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-                    <h4 style="margin:0; color: var(--primary);">⚙️ Panel Kierownika: Edycja Grafiku</h4>
+                    <h4 style="margin:0; color: var(--primary);">Panel Kierownika: Edycja Grafiku</h4>
                     <div class="flex-row" style="gap:6px; flex-wrap:wrap;">
                         <button onclick="window.zapiszGrafikInteraktywny(false)" class="btn-info btn-sm"><svg class="bi" aria-hidden="true"><use href="#bi-save"/></svg>Zapisz roboczy</button>
                         <button id="btn-publikacja-grafiku" onclick="window.przelaczPublikacjeGrafiku()" class="btn-success btn-sm"><svg class="bi" aria-hidden="true"><use href="#bi-megaphone"/></svg>Opublikuj dla pracowników</button>
@@ -838,7 +838,7 @@
                 <!-- Dodawanie / Usuwanie pracowników w grafiku -->
                 <div style="background: var(--card-bg); padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
                     <div class="collapsible-header" onclick="window.toggleCollapsible('grafik-pracownicy-content', 'grafik-pracownicy-arrow')" style="padding: 8px 10px; font-size: 0.9em;">
-                        <span>👥 Pracownicy w grafiku (kolejność kolumn)</span>
+                        <span>Pracownicy w grafiku (kolejność kolumn)</span>
                         <span id="grafik-pracownicy-arrow">▼ Rozwiń</span>
                     </div>
                     <div id="grafik-pracownicy-content" class="collapsible-content" style="padding-top:10px;">
@@ -886,7 +886,7 @@
             <!-- Podsumowanie statystyczne (tylko administrator) -->
             <div id="grafik-podsumowanie-admin" class="hidden" style="margin-top:16px;">
                 <div class="collapsible-header" onclick="window.toggleCollapsible('grafik-podsumowanie-content', 'grafik-podsumowanie-arrow')" style="padding:8px 10px; font-size:0.9em;">
-                    <span>📊 Podsumowanie statystyczne pracowników</span>
+                    <span>Podsumowanie statystyczne pracowników</span>
                     <span id="grafik-podsumowanie-arrow">▲ Zwiń</span>
                 </div>
                 <div id="grafik-podsumowanie-content" class="collapsible-content open" style="padding-top:10px;">
@@ -1027,12 +1027,12 @@
         <!-- MODUŁ PLANOGRAMY -->
         <div id="modul-planogram" class="hidden">
             <div class="module-nav-bar">
-                <h3>📋 Planogramy Towaru</h3>
+                <h3><svg class="ti ti-sm ti-brown" aria-hidden="true"><use href="#ti-planogramy"/></svg>Planogramy Towaru</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
             
             <div id="admin-planogram-kategoria-panel" class="field-group hidden" style="background: var(--card-bg); border-style: dashed; border-color: var(--primary);">
-                <h4 style="color: var(--primary);">⚙️ Panel Admina: Zarządzaj listą półek/stref</h4>
+                <h4 style="color: var(--primary);">Panel Admina: Zarządzaj listą półek/stref</h4>
                 <div class="flex-row flex-row-mobile-col">
                     <input type="text" id="nowa-polka-nazwa" maxlength="60" placeholder="Nazwa nowej półki / strefy" style="margin:0;">
                     <button onclick="window.dodajNowaPolkeDoListy()" class="btn-success btn-auto" style="margin:0; white-space: nowrap;"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj półkę</button>
@@ -1086,7 +1086,7 @@
         <!-- MODUŁ SPRZĄTANIE -->
         <div id="modul-sprzatanie" class="hidden">
             <div class="module-nav-bar">
-                <h3>🧹 Kontrola Półek i Czystości</h3>
+                <h3><svg class="ti ti-sm ti-brown" aria-hidden="true"><use href="#ti-sprzatanie"/></svg>Kontrola Półek i Czystości</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
             
@@ -1179,20 +1179,20 @@
         <!-- MODAL INFO -->
         <div id="modal-info-app" class="modal-overlay hidden" role="dialog" aria-modal="true" style="z-index: 1500;">
             <div class="modal-content" style="max-width: 480px;">
-                <h4>ℹ️ Instrukcja obsługi aplikacji</h4>
+                <h4>Instrukcja obsługi aplikacji</h4>
                 <p class="text-muted">Witamy w systemie obsługi sklepu. Podsumowanie dostępnych modułów:</p>
                 <ul style="font-size: 0.92em; line-height: 1.6; padding-left: 20px;">
-                    <li><strong>📊 Sprzedaż:</strong> Raporty dzienne (Kawa, HD, Sklep) i plany miesięczne.</li>
-                    <li><strong>💰 Premia:</strong> Kalkulator premii, warunki i premie dodatkowe.</li>
-                    <li><strong>📣 Marketing:</strong> Akcje promocyjne i wydarzenia z opisem i opcjonalnym zdjęciem. Wpisy dodaje, edytuje i usuwa administrator.</li>
-                    <li><strong>💬 Wiadomości:</strong> Wewnętrzna poczta z wątkami, priorytetami i załącznikami.</li>
-                    <li><strong>🎯 Misje:</strong> Zadania dla pracowników przypisywane przez kierownika.</li>
-                    <li><strong>⏳ TPSy:</strong> Kontrola terminów przydatności do spożycia.</li>
-                    <li><strong>🧹 Sprzątanie:</strong> Czystość, daty ważności i zgodność z planogramem.</li>
-                    <li><strong>📋 Planogramy:</strong> Zdjęcia ułożenia towaru na półkach.</li>
-                    <li><strong>🧮 Liczenie:</strong> Stany faktyczne i historia liczeń.</li>
-                    <li><strong>⛽ Raporty:</strong> Paliwo i liczniki.</li>
-                    <li><strong>📅 Grafik:</strong> Grafik miesięczny, bilans godzin, urlopy i wydruk obecności.</li>
+                    <li><strong><svg class="ti ti-sm ti-green" aria-hidden="true"><use href="#ti-sprzedaz"/></svg>Sprzedaż:</strong> Raporty dzienne (Kawa, HD, Sklep) i plany miesięczne.</li>
+                    <li><strong><svg class="ti ti-sm ti-yellow" aria-hidden="true"><use href="#ti-premia"/></svg>Premia:</strong> Kalkulator premii, warunki i premie dodatkowe.</li>
+                    <li><strong><svg class="ti ti-sm ti-yellow" aria-hidden="true"><use href="#ti-marketing"/></svg>Marketing:</strong> Akcje promocyjne i wydarzenia z opisem i opcjonalnym zdjęciem. Wpisy dodaje, edytuje i usuwa administrator.</li>
+                    <li><strong><svg class="ti ti-sm ti-blue" aria-hidden="true"><use href="#ti-wiadomosci"/></svg>Wiadomości:</strong> Wewnętrzna poczta z wątkami, priorytetami i załącznikami.</li>
+                    <li><strong><svg class="ti ti-sm ti-blue" aria-hidden="true"><use href="#ti-misje"/></svg>Misje:</strong> Zadania dla pracowników przypisywane przez kierownika.</li>
+                    <li><strong><svg class="ti ti-sm ti-brown" aria-hidden="true"><use href="#ti-tpsy"/></svg>TPSy:</strong> Kontrola terminów przydatności do spożycia.</li>
+                    <li><strong><svg class="ti ti-sm ti-brown" aria-hidden="true"><use href="#ti-sprzatanie"/></svg>Sprzątanie:</strong> Czystość, daty ważności i zgodność z planogramem.</li>
+                    <li><strong><svg class="ti ti-sm ti-brown" aria-hidden="true"><use href="#ti-planogramy"/></svg>Planogramy:</strong> Zdjęcia ułożenia towaru na półkach.</li>
+                    <li><strong><svg class="ti ti-sm ti-brown" aria-hidden="true"><use href="#ti-liczenie"/></svg>Liczenie:</strong> Stany faktyczne i historia liczeń.</li>
+                    <li><strong><svg class="ti ti-sm ti-green" aria-hidden="true"><use href="#ti-raporty"/></svg>Raporty:</strong> Paliwo i liczniki.</li>
+                    <li><strong><svg class="ti ti-sm ti-blue" aria-hidden="true"><use href="#ti-grafik"/></svg>Grafik:</strong> Grafik miesięczny, bilans godzin, urlopy i wydruk obecności.</li>
                 </ul>
                 <p class="text-muted" style="margin:10px 0 0 0; font-size:0.85em;">Dostęp do aplikacji można dodatkowo zabezpieczyć odciskiem palca lub twarzą (blokada biometryczna).</p>
                 <div style="margin-top: 18px;">
@@ -1204,13 +1204,13 @@
         <!-- PANEL PRACOWNIKÓW -->
         <div id="modul-pracownicy" class="hidden">
             <div class="module-nav-bar">
-                <h3>👥 Zarządzanie Pracownikami</h3>
+                <h3><svg class="ti ti-sm ti-gray" aria-hidden="true"><use href="#ti-pracownicy"/></svg>Zarządzanie Pracownikami</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
             
             <div style="margin-bottom: 20px;">
                 <div class="collapsible-header success" onclick="window.toggleCollapsible('add-pracownik-content', 'add-pracownik-arrow')">
-                    <span>➕ Dodaj nowego pracownika</span>
+                    <span><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj nowego pracownika</span>
                     <span id="add-pracownik-arrow">▼ Rozwiń</span>
                 </div>
                 <div id="add-pracownik-content" class="collapsible-content" style="border-style: dashed; border-color: var(--success); background: var(--card-bg);">
@@ -1433,12 +1433,12 @@
         <!-- MODUŁ LICZENIE (dostępny dla wszystkich) -->
         <div id="modul-liczenie" class="hidden">
             <div class="module-nav-bar">
-                <h3>🧮 Liczenie stanu faktycznego</h3>
+                <h3><svg class="ti ti-sm ti-brown" aria-hidden="true"><use href="#ti-liczenie"/></svg>Liczenie stanu faktycznego</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
 
             <details id="admin-liczenie-kategorie-panel" class="field-group hidden" style="background: var(--card-bg); border-style: dashed; border-color: var(--primary);">
-                <summary style="cursor: pointer; color: var(--primary); font-weight: 700;">⚙️ Panel Admina: Kategorie towarowe (kliknij, aby rozwinąć)</summary>
+                <summary style="cursor: pointer; color: var(--primary); font-weight: 700;">Panel Admina: Kategorie towarowe (kliknij, aby rozwinąć)</summary>
                 <div style="margin-top: 12px;">
                     <div class="flex-row flex-row-mobile-col">
                         <input type="text" id="nowa-kategoria-liczenie" placeholder="Nazwa nowej kategorii" style="margin:0;">
@@ -1499,7 +1499,7 @@
         <!-- MODUŁ RAPORTY (dostępny dla wszystkich) -->
         <div id="modul-raporty" class="hidden">
             <div class="module-nav-bar">
-                <h3>📑 Raporty operacyjne</h3>
+                <h3><svg class="ti ti-sm ti-green" aria-hidden="true"><use href="#ti-raporty"/></svg>Raporty operacyjne</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
 
@@ -1533,12 +1533,12 @@
                         </div>
                     </div>
                 </div>
-                <div id="raporty-statystyki"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
+                <div id="raporty-statystyki"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div></div>
             </div>
 
             <div id="raporty-admin-panel" class="hidden">
                 <details class="field-group" style="border-style: dashed; border-color: var(--primary);">
-                    <summary style="cursor: pointer; color: var(--primary); font-weight: 700;">⛽ Minimalne ilości paliw (kliknij, aby rozwinąć)</summary>
+                    <summary style="cursor: pointer; color: var(--primary); font-weight: 700;"><svg class="ti ti-sm ti-inline ti-green" aria-hidden="true"><use href="#ti-raporty"/></svg>Minimalne ilości paliw (kliknij, aby rozwinąć)</summary>
                     <div style="margin-top: 12px;">
                         <div class="grid-2">
                             <div><label for="raport-prog-p95">95 (L):</label><input type="number" id="raport-prog-p95" min="0" step="1" style="margin-bottom:0;"></div>
@@ -1551,7 +1551,7 @@
                 </details>
 
                 <details class="field-group" style="margin-top: 18px; border-style: dashed; border-color: var(--danger);">
-                    <summary style="cursor: pointer; color: var(--danger); font-weight: 700;">🗑️ Usuwanie danych raportów (kliknij, aby rozwinąć)</summary>
+                    <summary style="cursor: pointer; color: var(--danger); font-weight: 700;"><svg class="bi ti-inline" aria-hidden="true"><use href="#bi-trash"/></svg>Usuwanie danych raportów (kliknij, aby rozwinąć)</summary>
                     <div style="margin-top: 12px;">
                         <p class="val-red" style="font-size: 0.88em; margin-top: 0;">Usuwanie archiwalnych raportów pozwala zwolnić miejsce na serwerze.</p>
                         <label>Usuń raporty starsze niż:</label>
@@ -1571,7 +1571,7 @@
             </div>
 
             <h4>Historia raportów</h4>
-            <div id="raporty-historia"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
+            <div id="raporty-historia"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div></div>
         </div>
 
         <!-- MODAL RAPORTU OPERACYJNEGO -->
@@ -1610,14 +1610,14 @@
         <!-- MODUŁ FINANSE (tylko administrator) -->
         <div id="modul-finanse" class="hidden">
             <div class="module-nav-bar">
-                <h3>💹 Finanse</h3>
+                <h3><svg class="ti ti-sm ti-gray" aria-hidden="true"><use href="#ti-finanse"/></svg>Finanse</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
 
             <div class="finanse-tabs">
                 <button id="finanse-tab-prognoza" class="finanse-tab-btn active" onclick="window.przelaczTabFinanse('prognoza')"><svg class="bi" aria-hidden="true"><use href="#bi-chart"/></svg> Prognoza premii</button>
                 <button id="finanse-tab-rozliczenie" class="finanse-tab-btn" onclick="window.przelaczTabFinanse('rozliczenie')"><svg class="bi" aria-hidden="true"><use href="#bi-receipt"/></svg> Rozliczenie wynagrodzeń</button>
-                <button id="finanse-tab-budzet" class="finanse-tab-btn" onclick="window.przelaczTabFinanse('budzet')"><svg class="bi" aria-hidden="true"><use href="#bi-coins"/></svg> Analiza budżetu</button>
+                <button id="finanse-tab-budzet" class="finanse-tab-btn" onclick="window.przelaczTabFinanse('budzet')"><svg class="bi" aria-hidden="true"><use href="#ti-finanse"/></svg> Analiza budżetu</button>
             </div>
 
             <div id="finanse-view-prognoza" class="finanse-view">
@@ -1684,7 +1684,7 @@
     <script defer src="js/vendor/capacitor-native.js"></script>
     <script defer src="js/core/native.js?v=20261130a"></script>
 
-    <script defer src="js/core/utils.js?v=20261129c"></script>
+    <script defer src="js/core/utils.js?v=20261202a"></script>
     <script defer src="js/core/storage-stats.js"></script>
     <script defer src="js/core/ui.js?v=20261130b"></script>
     <script defer src="js/core/zoom.js"></script>
@@ -1693,12 +1693,12 @@
     <script defer src="js/modules/grafik.js?v=20261129d"></script>
     <script defer src="js/modules/grafik-druk.js?v=20261129a"></script>
     <script defer src="js/modules/grafik-obecnosc.js?v=20261129a"></script>
-    <script defer src="js/modules/tps.js?v=20261129d"></script>
+    <script defer src="js/modules/tps.js?v=20261202a"></script>
     <script defer src="js/modules/premia.js?v=20261129c"></script>
     <script defer src="js/modules/pracownicy.js?v=20261129c"></script>
     <script defer src="js/modules/wiadomosci.js?v=20261130"></script>
     <script defer src="js/modules/marketing.js?v=20261129b"></script>
-    <script defer src="js/modules/finanse.js?v=20261201c"></script>
+    <script defer src="js/modules/finanse.js?v=20261202a"></script>
     <script defer src="js/modules/statystyki.js?v=20261130"></script>
     <script defer src="js/modules/misje.js?v=20261129c"></script>
     <script defer src="js/modules/planogramy.js?v=20261129c"></script>
@@ -1706,7 +1706,7 @@
     <script defer src="js/modules/sprzatanie.js?v=20261129b"></script>
     <script defer src="js/modules/liczenie.js"></script>
     <script defer src="js/modules/raporty.js?v=20261125"></script>
-    <script defer src="js/modules/sprzedaz.js?v=20261129b"></script>
+    <script defer src="js/modules/sprzedaz.js?v=20261202a"></script>
     <script defer src="js/modules/push.js?v=20261130c"></script>
     <script defer src="js/core/czas-blokady.js?v=20261201"></script>
     <script defer src="js/modules/auth.js?v=20261201a"></script>

@@ -68,8 +68,8 @@
         .btn-info { background: var(--info); }
         .btn-info:hover:not(:disabled) { background: var(--info-hover); }
 
-        .btn-warning { background: var(--warning); color: #ffffff; }
-        .btn-warning:hover:not(:disabled) { opacity: 0.9; }
+        .btn-warning { background: var(--warning-bg); color: var(--warning-text); }
+        .btn-warning:hover:not(:disabled) { background: var(--warning-bg-hover); }
 
         .btn-neutral { background: var(--neutral); }
         .btn-neutral:hover:not(:disabled) { background: var(--neutral-hover); }

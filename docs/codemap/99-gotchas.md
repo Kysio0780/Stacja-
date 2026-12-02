@@ -1,6 +1,6 @@
 # 99-gotchas.md — pułapki i twarde reguły
 
-Data: 2026-12-02 00:05 (Europe/Warsaw). HEAD `main`: `a407d1afe432ad1efb1215d7e2cb60fb8cc6adbd`.
+Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `d2622f3df3cd2af9b03c5c25d9b83443fbf7159d`.
 
 ## Firestore i uprawnienia
 
@@ -11,7 +11,7 @@ Data: 2026-12-02 00:05 (Europe/Warsaw). HEAD `main`: `a407d1afe432ad1efb1215d7e2
 ## Service Worker i cache
 
 - `sw.js` cache `spapp-shell-v30` (linia 7); nawigacja zawsze z sieci (cache jako fallback), pliki lokalne cache-first z odświeżaniem w tle.
-- Konsekwencja: zmieniony JS/CSS z tą samą ścieżką może na starych urządzeniach długo być serwowany z cache — każda zmiana pliku wymaga nowego parametru `?v=` w `index.html` (np. `?v=20261201b`).
+- Konsekwencja: zmieniony JS/CSS z tą samą ścieżką może na starych urządzeniach długo być serwowany z cache — każda zmiana pliku wymaga nowego parametru `?v=` w `index.html` (np. `?v=20261202a`).
 - Przy zmianie mechaniki cache podbij `CACHE` na kolejną wersję.
 
 ## Kolejność skryptów i zakres

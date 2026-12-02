@@ -1,6 +1,6 @@
 # 02-modules.md — moduły `js/modules/`
 
-Data: 2026-12-02 00:05 (Europe/Warsaw). HEAD `main`: `a407d1afe432ad1efb1215d7e2cb60fb8cc6adbd`.
+Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `d2622f3df3cd2af9b03c5c25d9b83443fbf7159d`.
 Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | max 1 pułapka. (finanse.js → `04-finanse.md`)
 
 ## grafik.js — Grafik interaktywny (plan, święta, statystyki, urlopy)
@@ -19,7 +19,7 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Pułapka: render PDF wymaga widocznego DOM (html2canvas) — nie wołaj w ukrytym kontenerze.
 
 ## sprzedaz.js — Sprzedaż (miesięczna/dzienna)
-- `pokazWidokMiesieczny` (30), `otworzDzien` (53), `zaladujDaneRaportuDnia` (114), `zaladujMiesiacTabela` (320), `zapiszPlanMiesieczny` (427), `zapiszSprzedaz` (440).
+- `pokazWidokMiesieczny` (30), `otworzDzien` (53), `zaladujDaneRaportuDnia` (114), `zaladujMiesiacTabela` (320; skeleton `#monthly-table-container` przez `szkieletListyBezAvatara` 328), `zapiszPlanMiesieczny` (427), `zapiszSprzedaz` (440).
 - Wizyty: `#view-monthly` (index.html:340), `#view-daily` (372). Firestore: `sprzedaz`, `plany_miesieczne`, `grafiki`, `uzytkownicy`. CSS: `05-tables.css`, `07-components.css`.
 - Pułapka: router wymaga `window.pokazWidokMiesieczny` — jego brak = komunikat „moduł nie został załadowany".
 
@@ -39,7 +39,7 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Firestore: `planogramy`. CSS: `08-modals-zoom-gallery.css`. Pułapka: limit dokumentu 1 MiB — budżet kompresji liczony z istniejących zdjęć (`LIMIT_DOKUMENTU_FIRESTORE`, :5).
 
 ## tps.js — Terminy przydatności (modal dodawania/edycji)
-- `toggleFormularzDodajTps` (69, tryb nowy/edycja), `otworzEdycjeTps` (106), `zapiszNowyTps` (112: `addDoc` lub `setDoc(..., {merge:true})`), `zaladujModulTps` (139), `renderujListeTps` (154: wiersz klikalny + Enter/Space, brak edycji inline), `usunAktualnyTps` (205), `usunTps` (210, guard admina), `sprawdzPowiadomieniaTpsGlobal` (33).
+- `toggleFormularzDodajTps` (69, tryb nowy/edycja), `otworzEdycjeTps` (106), `zapiszNowyTps` (112: `addDoc` lub `setDoc(..., {merge:true})`), `zaladujModulTps` (139; skeleton `#tpsy-lista-container` przez `szkieletListyBezAvatara` 142), `renderujListeTps` (154: wiersz klikalny + Enter/Space, brak edycji inline), `usunAktualnyTps` (205), `usunTps` (210, guard admina), `sprawdzPowiadomieniaTpsGlobal` (33).
 - Modal `#tpsy-dodaj-form` (index.html:305–328): `#tps-nowy-nazwa/data/komentarz/przecena`, `#tps-usun-btn` tylko admin; Escape i klik w tło zamykają.
 - Firestore: `tpsy`, `uzytkownicy`. CSS: `08-modals-zoom-gallery.css` (1–33, 110–135), `09-modules-misc.css` (96).
 - Pułapka: filtr `#tpsy-filtr-ukryj-przeterminowane` (index.html:331–333) — default checked TYLKO gdy brak zapisu w localStorage (nie nadpisuj preferencji).

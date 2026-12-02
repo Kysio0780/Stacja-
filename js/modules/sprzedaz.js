@@ -325,7 +325,7 @@ window.zaladujMiesiacTabela = async function() {
     const tableContainer = document.getElementById('monthly-table-container');
     const plansContainer = document.getElementById('plans-container');
     if (!tableContainer) return;
-    tableContainer.innerHTML = szkieletListy();
+    tableContainer.innerHTML = szkieletListyBezAvatara();
     const [rok, miesiac] = wybranyMiesiac.split('-').map(Number);
     const dniWMiesiacu = new Date(rok, miesiac, 0).getDate();
 

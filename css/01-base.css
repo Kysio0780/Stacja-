@@ -60,6 +60,7 @@
         }
         .skeleton-row:last-child { border-bottom: 0; }
         .skeleton-avatar { width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; }
+        .skeleton-full { width: 100%; height: 14px; }
         .skeleton-stack { flex: 1; display: grid; gap: 7px; }
         .skeleton-line { height: 10px; }
         .skeleton-line.w60 { width: 60%; }

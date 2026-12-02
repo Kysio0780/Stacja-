@@ -24,6 +24,12 @@ function szkieletListy(rows = 3) {
     return row.repeat(rows);
 }
 
+// Szkielet bez awatara — dla list i tabel, które nie przedstawiają osób.
+function szkieletListyBezAvatara(rows = 3) {
+    const row = '<div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-full"></div></div>';
+    return row.repeat(rows);
+}
+
 // Spójny pusty stan list: ikona ze sprite'a, nagłówek i krótki opis.
 function pustyStan(ikona, tytul, opis) {
     const id = /^[a-z-]+$/.test(ikona) ? ikona : 'i-inbox';

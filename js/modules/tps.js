@@ -139,7 +139,7 @@ window.zapiszNowyTps = async function() {
 window.zaladujModulTps = async function() {
     zainicjujFiltrTpsUkryjPrzeterminowane();
     const container = document.getElementById('tpsy-lista-container');
-    container.innerHTML = '<div role="status">' + szkieletListy() + '</div>';
+    container.innerHTML = '<div role="status">' + szkieletListyBezAvatara() + '</div>';
     try {
         const snap = await window.zPonowieniem(() => getDocs(collection(db, "tpsy")));
         listaTowarowTps = snap.docs.map(d => ({ id: d.id, ...d.data() }));

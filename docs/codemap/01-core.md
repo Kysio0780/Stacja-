@@ -1,6 +1,6 @@
 # 01-core.md — warstwa `js/core/` + config
 
-Data: 2026-12-02 00:05 (Europe/Warsaw). HEAD `main`: `a407d1afe432ad1efb1215d7e2cb60fb8cc6adbd`.
+Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `d2622f3df3cd2af9b03c5c25d9b83443fbf7159d`.
 
 ## Kolejność ładowania (index.html 1662–1712)
 
@@ -20,7 +20,7 @@ Data: 2026-12-02 00:05 (Europe/Warsaw). HEAD `main`: `a407d1afe432ad1efb1215d7e2
 | `js/config.js` | Konfiguracja Firebase + VAPID | `FIREBASE_CONFIG` (2), `FIREBASE_VAPID_KEY` (11) |
 | `js/core/firebase.js` | Rozwija `window.FB` na globalne `db`, `auth` + persistent cache | `app` (15), `auth` (16), `db` (21–29) |
 | `js/core/state.js` | Współdzielony stan + stałe | `currentUserData` (4), `aktualneDaneSprzatania` (5), `listaTowarowTps` (8), `DOMYSLNE_POLKI` (10) |
-| `js/core/utils.js` | Daty, ucieczka HTML/JS, kompresja zdjęć, model danych | `pobierzBiezacyOkresSystemowy` (88), `ucieczkaHtml` (96), `bezpiecznyObrazSrc` (105), `ucieczkaJs` (112), `STATUSY_MISJI` (125), `pobierzDateDoObiektu` (164), `pobierzListePracownikow` (210), `formatujDateLokalna` (4), `pobierzDzisiejszaDateStr` (8), `formatujDateCzasDoWyswietlenia` (199) |
+| `js/core/utils.js` | Daty, ucieczka HTML/JS, kompresja zdjęć, szkielety ładowania, model danych | `formatujDateLokalna` (4), `pobierzDzisiejszaDateStr` (8), `szkieletListy` (22, z awatarem — listy osób), `szkieletListyBezAvatara` (28, `.skeleton-full` — tabele/listy nieosobowe), `pobierzBiezacyOkresSystemowy` (94), `ucieczkaHtml` (102), `bezpiecznyObrazSrc` (111), `ucieczkaJs` (118), `STATUSY_MISJI` (131), `pobierzDateDoObiektu` (170), `formatujDateCzasDoWyswietlenia` (205), `pobierzListePracownikow` (216) |
 | `js/core/ui.js` | Modale, dropdown, Esc/prawy klik, toasty, retry | `ZAMYKANIE_OKIEN` (8), `obsluzCofanie` (46), `powiadomienie` (253), `alert`→toast (283), `zPonowieniem` (286) |
 | `js/core/zoom.js` | Podgląd/zoom zdjęć nad modalami | `otworzZoomZdjecia` (11), `zamknijZoomZdjecia` (25) |
 | `js/core/settings.js` | Motywy, czcionka, hasło, preferencje per user, próg biometrii | `prawidlowyMotyw` (19), `prawidlowyCzasBiometrii` (37), `odswiezPoleBiometrii` (44), `pobierzCzasBiometriiUzytkownika` (50), `ustawCzasBiometriiUzytkownika` (51), `pobierzBiometrieZCache` (68), `zapiszPreferencjeDoFirestore` (83), `wczytajPreferencjeUzytkownika` (101), `zmienMotyw` (137), `zmienWlasneHasloPotwierdz` (188) |

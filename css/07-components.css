@@ -57,6 +57,7 @@
             transition: background-color 0.2s;
         }
         .collapsible-header:hover { background: var(--primary-hover); }
+        .collapsible-header > span:first-child { display: inline-flex; align-items: center; gap: var(--space-2); }
         .collapsible-header.success { background: var(--success); }
         .collapsible-header.success:hover { background: var(--success-hover); }
         .collapsible-header.info { background: var(--info); }

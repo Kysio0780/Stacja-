@@ -45,12 +45,15 @@
             transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
         }
 
-        /* Nazwa kafelka: jedna linia, skracana wielokropkiem do miejsca */
+        /* Nazwa kafelka: do dwóch linii, dłuższe nazwy zawijają się zamiast ucinać */
         .tile > span:not(.tile-icon-chip):not(.notification-badge) {
             max-width: 100%;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
             overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+            white-space: normal;
         }
 
         /* ---------- Wariant „Lista”: wiersz ikona + nazwa + strzałka ---------- */
@@ -179,6 +182,18 @@
             stroke-linejoin: round;
             display: block;
         }
+
+        /* Ikony 18x18 w nagłówkach modułów i w instrukcji (modal "i") */
+        .ti-sm { width: 18px; height: 18px; flex-shrink: 0; }
+        .ti-inline { display: inline-block; vertical-align: -3px; margin-right: var(--space-2); }
+        .module-nav-bar h3,
+        #modal-info-app li > strong { display: inline-flex; align-items: center; gap: var(--space-2); }
+        .ti-green { color: #15803d; }
+        .ti-brown { color: #92400e; }
+        .ti-yellow { color: #a16207; }
+        .ti-blue { color: #2563eb; }
+        .ti-gray { color: #475569; }
+
         .tile-success .tile-icon-chip { background: rgba(22,163,74,.10); color: #15803d; box-shadow: inset 0 0 0 1px rgba(22,163,74,.18); }
         .tile-brown   .tile-icon-chip { background: rgba(146,64,14,.10); color: #92400e; box-shadow: inset 0 0 0 1px rgba(146,64,14,.18); }
         .tile-yellow  .tile-icon-chip { background: rgba(234,179,8,.16); color: #a16207; box-shadow: inset 0 0 0 1px rgba(234,179,8,.25); }
@@ -229,3 +244,24 @@
         [data-theme="plum-dark"] .tile-brown .tile-icon-chip { color: #fbbf24; }
         [data-theme="plum-dark"] .tile-yellow .tile-icon-chip { color: #fde047; }
         [data-theme="plum-dark"] .tile-blue .tile-icon-chip { color: #c4b5fd; }
+        /* Kontrast ikon w nagłówkach i instrukcji w motywach ciemnych */
+        [data-theme="midnight-blue"] .ti-green,
+        [data-theme="forest-dark"] .ti-green,
+        [data-theme="steel-dark"] .ti-green,
+        [data-theme="plum-dark"] .ti-green { color: #4ade80; }
+        [data-theme="midnight-blue"] .ti-brown,
+        [data-theme="forest-dark"] .ti-brown,
+        [data-theme="steel-dark"] .ti-brown,
+        [data-theme="plum-dark"] .ti-brown { color: #fbbf24; }
+        [data-theme="midnight-blue"] .ti-yellow,
+        [data-theme="forest-dark"] .ti-yellow,
+        [data-theme="steel-dark"] .ti-yellow,
+        [data-theme="plum-dark"] .ti-yellow { color: #fde047; }
+        [data-theme="midnight-blue"] .ti-blue,
+        [data-theme="forest-dark"] .ti-blue,
+        [data-theme="steel-dark"] .ti-blue,
+        [data-theme="plum-dark"] .ti-blue { color: #7dd3fc; }
+        [data-theme="midnight-blue"] .ti-gray,
+        [data-theme="forest-dark"] .ti-gray,
+        [data-theme="steel-dark"] .ti-gray,
+        [data-theme="plum-dark"] .ti-gray { color: #cbd5e1; }
