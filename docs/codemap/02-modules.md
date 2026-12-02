@@ -29,9 +29,10 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Pułapka: pierwszy zapis dnia wysyła push do admina (stockout: tylko paliwa bez zapasu).
 
 ## sprzatanie.js — Kontrola półek
-- `zaladujSprzatanie` (32), `otworzModalPolki` (75), `zapiszSzczegolyPolki` (104), `usunPotwierdzeniePolki` (139).
-- Firestore: `sprzatanie`. CSS: `07-components.css`, `08-modals-zoom-gallery.css`.
-- Pułapka: usuwanie półki z planogramów woła `usunPolkeZDanychSprzatania` (jeśli istnieje).
+- `zaladujSprzatanie` (32; panel admina `#admin-sprzatanie-kategoria-panel` index.html:1109, toggle :44; tabela z kolumną „Akcja” + kosz tylko dla admina, `event.stopPropagation()` :70), `otworzModalPolki` (77), `zapiszSzczegolyPolki` (106), `usunPotwierdzeniePolki` (141).
+- Panel admina (jak w Planogramach): input `#nowa-polka-kontrola` (index.html:1112) + `dodajPolkeDoKontroli` (190) — trim, zakaz `'/'`, bez duplikatów, push + sort `localeCompare`, `setDoc` listy, czyszczenie inputu, reload; `usunPolkeZKontroli` (209) — confirm, filter listy, `usunPolkeZDanychSprzatania` (163), reload; dokument `planogramy/{nazwa}` NIE jest usuwany (półka wróci ze zdjęciami).
+- Firestore: `sprzatanie`, `system_ustawienia` (`planogramy_kategorie` — lista wspólna z planogramami, przez globalną `pobierzListePolokDlaPlanogramu`). CSS: `07-components.css`, `08-modals-zoom-gallery.css`.
+- Pułapka: usuwanie półki z planogramów woła `usunPolkeZDanychSprzatania` (jeśli istnieje); usuwanie z kontroli nie dotyka dokumentu planogramu.
 
 ## planogramy.js — Zdjęcia półek (galeria/aparat, zoom)
 - `zaladujPlanogramyMenu` (43), `otworzModalPlanogramu` (125), `zapiszZdjeciaWPlanogramie` (164), `dodajZdjeciaDoPlanogramu` (237), `usunPojedynczeZdjeciePlanogramu` (244); `planogramZmienionyDzis` (22, lokalny dzień: Timestamp `.toDate()` / ISO → `Date`; fallback `dataUmieszczenia`), `sprawdzPowiadomieniaPlanogramyGlobal` (41, wariant funkcji 32), `ustawTytulPlanogramu` (120).

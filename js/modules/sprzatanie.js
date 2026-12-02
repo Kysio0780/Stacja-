@@ -41,6 +41,7 @@ window.zaladujSprzatanie = async function() {
     const jestBiezacy = (wybranyMiesiac === biezacy.miesiacStr && wybranyOkres === biezacy.okresStr);
     const jestPrzyszlosc = (wybranyMiesiac > biezacy.miesiacStr) || (wybranyMiesiac === biezacy.miesiacStr && wybranyOkres === "16-koniec" && biezacy.okresStr === "1-15");
     const czyAdmin = currentUserData && currentUserData.rola === 'admin';
+    document.getElementById('admin-sprzatanie-kategoria-panel')?.classList.toggle('hidden', !czyAdmin);
 
     if (jestPrzyszlosc && !czyAdmin) infoTryb.innerHTML = `<span class="val-red">🔒 Okres przyszły: Zablokowany.</span>`;
     else if (jestBiezacy) infoTryb.innerHTML = `<span class="val-green">🟢 Okres bieżący: Kliknij wiersz, aby zapisać kontrolę.</span>`;
@@ -52,7 +53,7 @@ window.zaladujSprzatanie = async function() {
             getDoc(doc(db, "sprzatanie", `${wybranyMiesiac}_${wybranyOkres}`))
         ]);
         aktualneDaneSprzatania = docSnap.exists() ? (docSnap.data().półki || {}) : {};
-        let html = `<div class="table-responsive"><table class="cleaning-table"><tr><th style="text-align:left;">Półka / Strefa</th><th style="width: 100px;">Status</th><th style="width: 100px;">Data</th><th style="width: 110px;">Osoba</th></tr>`;
+        let html = `<div class="table-responsive"><table class="cleaning-table"><tr><th style="text-align:left;">Półka / Strefa</th><th style="width: 100px;">Status</th><th style="width: 100px;">Data</th><th style="width: 110px;">Osoba</th>${czyAdmin ? '<th style="width: 50px;">Akcja</th>' : ''}</tr>`;
 
         listaPolok.forEach((polka, index) => {
             const p = pobierzDanePolki(polka, index);
@@ -66,6 +67,7 @@ window.zaladujSprzatanie = async function() {
                 <td>${statusHtml}</td>
                 <td>${ucieczkaHtml(formatujDateDoWyswietlenia(p.dataSprawdzenia) || '-')}</td>
                 <td>${ucieczkaHtml(p.podpis || '-')}</td>
+                ${czyAdmin ? `<td><button onclick="event.stopPropagation(); window.usunPolkeZKontroli('${ucieczkaJs(polka)}')" class="btn-danger btn-sm" title="Usuń półkę z listy"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg></button></td>` : ''}
             </tr>`;
         });
         container.innerHTML = html + `</table></div>`;
@@ -181,4 +183,39 @@ window.usunPolkeZDanychSprzatania = async function(nazwa) {
         }
         if (typeof window.odswiezRozmiarZdjecJesliAdmin === 'function') window.odswiezRozmiarZdjecJesliAdmin();
     } catch (e) { console.warn("Nie udało się usunąć danych sprzątania dla półki:", e); }
+};
+
+// Panel admina — dodanie półki do wspólnej listy (system_ustawienia/planogramy_kategorie),
+// tej samej, z której korzystają Planogramy. Trim, zakaz '/', bez duplikatów, sortowanie.
+window.dodajPolkeDoKontroli = async function() {
+    const input = document.getElementById('nowa-polka-kontrola');
+    const nazwa = (input && input.value ? input.value : '').trim();
+    if (!nazwa) return alert("Wpisz nazwę półki!");
+    if (nazwa.includes('/')) return alert("Nazwa półki nie może zawierać znaku '/'.");
+    try {
+        const lista = await pobierzListePolokDlaPlanogramu();
+        if (lista.includes(nazwa)) return alert("Taka półka już istnieje!");
+        lista.push(nazwa);
+        lista.sort((a, b) => a.localeCompare(b));
+        await setDoc(doc(db, "system_ustawienia", "planogramy_kategorie"), { lista });
+        if (input) input.value = "";
+        window.zaladujSprzatanie();
+    } catch (e) { alert("Błąd zapisu listy półek: " + e.message); }
+};
+
+// Usunięcie półki z listy kontroli: confirm, usunięcie z listy i danych sprzątania.
+// Dokument planogramy/{nazwa} NIE jest usuwany — półka wróci ze zdjęciami, jeśli
+// zostanie ponownie dodana do listy.
+window.usunPolkeZKontroli = async function(nazwa) {
+    if (!nazwa) return;
+    if (!confirm(`Usunąć półkę "${nazwa}" z listy kontroli? Wpisy kontroli tej półki zostaną usunięte.`)) return;
+    try {
+        const lista = await pobierzListePolokDlaPlanogramu();
+        const nowa = lista.filter(item => item !== nazwa);
+        await setDoc(doc(db, "system_ustawienia", "planogramy_kategorie"), { lista: nowa });
+        if (typeof window.usunPolkeZDanychSprzatania === 'function') {
+            await window.usunPolkeZDanychSprzatania(nazwa);
+        }
+        window.zaladujSprzatanie();
+    } catch (e) { alert("Błąd usuwania półki: " + e.message); }
 };
