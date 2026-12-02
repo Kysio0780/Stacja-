@@ -5,15 +5,36 @@
 async function sprawdzPowiadomieniaMisje(pracownikId, imieKrotkie, czyAdmin) {
     try {
         const snap = await window.zPonowieniem(() => getDocs(collection(db, "misje")));
+        const dzisiajStr = pobierzDzisiejszaDateStr();
         let noweCnt = 0;
+        let misjaNaDzis = false;
         snap.forEach(d => {
             const data = d.data();
-            if (czyAdmin && data.status === STATUSY_MISJI.NOWE) noweCnt++;
-            else if (!czyAdmin && data.status === STATUSY_MISJI.NOWE && czyPracownikPasuje(data, pracownikId, imieKrotkie)) noweCnt++;
+            if (!czyAdmin && !czyPracownikPasuje(data, pracownikId, imieKrotkie)) return;
+            if (data.status === STATUSY_MISJI.NOWE) noweCnt++;
+            if (data.doKiedy === dzisiajStr && [STATUSY_MISJI.NOWE, STATUSY_MISJI.ODEBRANE].includes(data.status)) misjaNaDzis = true;
         });
         const badge = document.getElementById('misje-badge');
-        if (noweCnt > 0) { badge.innerText = noweCnt; badge.classList.remove('hidden'); }
-        else badge.classList.add('hidden');
+        if (!badge) return;
+        if (misjaNaDzis) {
+            badge.innerText = '!';
+            badge.title = 'Misja kończy się dzisiaj';
+            badge.setAttribute('aria-label', 'Misja kończy się dzisiaj');
+            badge.classList.add('danger');
+            badge.classList.remove('hidden');
+        } else if (noweCnt > 0) {
+            badge.innerText = noweCnt;
+            badge.removeAttribute('title');
+            badge.removeAttribute('aria-label');
+            badge.classList.remove('danger');
+            badge.classList.remove('hidden');
+        } else {
+            badge.innerText = '0';
+            badge.removeAttribute('title');
+            badge.removeAttribute('aria-label');
+            badge.classList.remove('danger');
+            badge.classList.add('hidden');
+        }
     } catch (e) { console.error(e); }
 }
 

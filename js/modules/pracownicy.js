@@ -91,6 +91,18 @@ window.checkEtatCustom = (prefix) => {
 };
 
 /* ==================== ZARZĄDZANIE PRACOWNIKAMI ==================== */
+// Pole `imie` przechowuje „Imię Nazwisko” — klucz sortowania to nazwisko, a przy jednym słowie cała wartość.
+function kluczSortowaniaPracownika(imie) {
+    const czesci = String(imie || '').trim().split(/\s+/).filter(Boolean);
+    if (czesci.length === 0) return '';
+    const nazwisko = czesci[czesci.length - 1];
+    return `${nazwisko} ${czesci.join(' ')}`;
+}
+
+function porownajPracownikowPoNazwisku(a, b) {
+    return kluczSortowaniaPracownika(a).localeCompare(kluczSortowaniaPracownika(b), 'pl', { sensitivity: 'base' });
+}
+
 window.zaladujlistePracownikow = async function() {
     const container = document.getElementById('pracownicy-list-container');
     container.innerHTML = '<div role="status">' + szkieletListy() + '</div>';
@@ -100,9 +112,11 @@ window.zaladujlistePracownikow = async function() {
             container.innerHTML = '<p class="empty-state">Brak pracowników w bazie. Dodaj pierwszego pracownika, aby zacząć.</p>';
             return;
         }
+        const pracownicy = snap.docs
+            .map(docSnap => ({ id: docSnap.id, dane: docSnap.data() }))
+            .sort((a, b) => porownajPracownikowPoNazwisku(a.dane.imie, b.dane.imie));
         let html = `<div class="table-responsive"><table class="standard-table"><tr><th style="text-align:left;">Pracownik</th><th>Umowa / Etat</th><th>🩺 Badania</th><th>🦠 Sanepid</th><th>🛡️ BHP</th></tr>`;
-        snap.forEach(docSnap => {
-            const p = docSnap.data(), id = docSnap.id;
+        pracownicy.forEach(({ id, dane: p }) => {
             const jestZlecenie = p.umowa === 'Zlecenie';
             const umowaTxt = !p.umowa ? 'Brak umowy (admin)'
                 : jestZlecenie ? 'Zlecenie' : `UoP (${p.etat || '1/1'})`;
