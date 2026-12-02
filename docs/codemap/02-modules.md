@@ -1,6 +1,6 @@
 # 02-modules.md — moduły `js/modules/`
 
-Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `61797a80f8f068b3ed22aa6f0f2720963501cc67`.
+Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `a58db0b948c3ea9503000caf6a04faed11e3f5f2`.
 Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | max 1 pułapka. (finanse.js → `04-finanse.md`)
 
 ## grafik.js — Grafik interaktywny (plan, święta, statystyki, urlopy)
@@ -55,7 +55,7 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Szczegóły: `04-finanse.md` (premie powiązane z rozliczeniem).
 
 ## pracownicy.js — Dane pracowników
-- `zaladujlistePracownikow` (94: tabela Pracownik/Umowa-Etat/Badania/Sanepid/BHP, wiersz klikalny + Enter/Space), `otworzEdycjePracownikaPoId` (127), `otworzEdycjePracownika` (147), `zapiszEdycjePracownika` (175: `telefon` 213), `dodajPracownika` (261: `telefon` 297), `sprawdzPowiadomieniaPracownicyGlobal` (41).
+- `zaladujlistePracownikow` (106: tabela Pracownik/Umowa-Etat/Badania/Sanepid/BHP, wiersz klikalny + Enter/Space; render w kolejności alfabetycznej — `kluczSortowaniaPracownika` (95) bierze nazwisko z pola `imie` („Imię Nazwisko”), `porownajPracownikowPoNazwisku` (102) sortuje `localeCompare('pl')`), `otworzEdycjePracownikaPoId` (141), `otworzEdycjePracownika` (161), `zapiszEdycjePracownika` (189: `telefon` 227), `dodajPracownika` (275: `telefon` 311), `sprawdzPowiadomieniaPracownicyGlobal` (41).
 - Login AO / Numer Vitay / Telefon tylko w szczegółach (modal, index.html:1387–1396; formularz dodawania 1275–1284).
 - Firestore: `uzytkownicy` (pole `telefon`, brak migracji). CSS: `02-forms-buttons.css`, `05-tables.css`.
 - Pułapka: dodanie pracownika tworzy konto Auth pomocniczą aplikacją (`initializeApp` secondary, rollback przy błędzie).
@@ -66,7 +66,7 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Pułapka: badge licznika `#wiadomosci-badge` pokazuje „0"/liczbę — widoczny we wszystkich wariantach menu.
 
 ## misje.js — Zadania dla pracowników
-- `zaladujMisje` (117), `dodajMisje` (85), `otworzModalUniwersalnaMisja` (178), `zapiszUniwersalnaMisja` (221), `sprawdzPowiadomieniaMisje` (5).
+- `zaladujMisje` (138: automatyczne `po czasie` dla `doKiedy` < dziś poza ZROBIONE/ZALICZNE/PO CZASIE, zapis `setDoc` tylko dla zaległych), `dodajMisje` (106), `otworzModalUniwersalnaMisja` (199: NOWE → ODEBRANE przy odczycie przez nie-admina, inne statusy nietknięte), `zapiszUniwersalnaMisja` (242), `sprawdzPowiadomieniaMisje` (5: licznik NOWE oraz badge „!” na kafelku w ostatnim dniu terminu, status NOWE/ODEBRANE; `#misje-badge` index.html:273).
 - Firestore: `misje`, `uzytkownicy`. CSS: `07-components.css`. Pułapka: trigger Functions wysyła push tylko dla `status === 'nowe'`.
 
 ## marketing.js — Akcje promocyjne
