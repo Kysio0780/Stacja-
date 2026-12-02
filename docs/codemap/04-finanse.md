@@ -1,6 +1,6 @@
 # 04-finanse.md — moduł Finanse (tylko admin)
 
-Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `d2622f3df3cd2af9b03c5c25d9b83443fbf7159d`.
+Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `2587f4f767083fddffdd0ba290cb0feb92c082be`.
 Plik: `js/modules/finanse.js`. Zakładki: prognoza / rozliczenie / budżet (`przelaczTabFinanse` 988; widoki `#finanse-view-*`, index.html:1611+).
 
 ## Rozliczenie wynagrodzeń
@@ -31,8 +31,11 @@ Plik: `js/modules/finanse.js`. Zakładki: prognoza / rozliczenie / budżet (`prz
 
 ## Budżet
 
-- `zaladujFinanseBudzet` (879); `finPobierzBudzet` (736, dokumenty `finanse_budzet/{rok-miesiac}`); kolumny edytowalne (`finanse_budzet/{rok}-kolumny`, `finPobierzKolumnyBudzetu` 752); oznaczenie poniesionego: `finOznaczOplacone` (862).
-- Okres: `finPobierzOkres` (117, domyślnie „Miesiąc”, 118); kontrolki `finWbudujKontrolkiOkresu` (155) — Miesiąc / Kwartał / Rok / Od–Do (159–185), rok w `finPobierzRok`.
+- `zaladujFinanseBudzet` (879–982); `finPobierzBudzet` (736, dokumenty `finanse_budzet/{rok-miesiac}`); kolumny edytowalne (`finanse_budzet/{rok}-kolumny`, `finPobierzKolumnyBudzetu` 752); oznaczenie poniesionego: `finOznaczOplacone` (862).
+- **Przeliczanie na żywo:** `window.przeliczBudzet` (987–1053) — jedno źródło prawdy: czyta AKTUALNE wartości pól `input[data-fin-budzet-input]` z clampem `Math.max(0, finLiczba(...))` (ujemny/pusty = 0), przelicza wiersz (Koszty razem, Zostaje, % kosztów), sums (wiersz `sum-row`) i tabelkę „Struktura kosztów" (suma roczna, % przychodu, Zostaje), podmienia tylko `[data-wynik]` w miejscu — bez zapisu przy wpisywaniu, bez przeładowania i bez utraty fokusu; klasy `val-green`/`val-red` na `[data-klasa-wartosci]`.
+- Pola (941–951): `oninput` = przelicz bez zapisu; `onchange` = `finNormalizujPole` (719) + zapis `zapiszFinanseBudzet` (1055); `Enter` = normalizacja + zapis z `preventDefault` (fokus zostaje); po udanym zapisie `zapiszFinanseBudzet` woła `przeliczBudzet` (1061). Kontrakt zapisu bez zmian: `setDoc(..., {merge:true})`, `przychody`/`koszty` per pole z `Math.max(0, finLiczba())`.
+- Tabela (914–976): `table[data-fin-budzet].fin-budzet-tabela` w `.table-responsive.fin-budzet-scroll`; nagłówki w `<thead>` z `data-klucz`, wyniki z `data-wynik` i `data-miesiac`; pierwsza kolumna (M-c / kategoria) i nagłówek przyklejone w `css/05-tables.css` (40–53: `position:sticky`, `left:0`/`top:0`, `z-index` 2–5, tła `var(--card-bg)` / `var(--primary)` / `var(--group-bg)`; `.fin-budzet-scroll` = `max-height:60vh; overflow:auto`). Tylko jedna kolumna opisowa w każdej tabeli — nie ma bloku dwóch kolumn do przyklejenia.
+- Okres: `finPobierzOkres` (117, domyślnie „Miesiąc", 118); kontrolki `finWbudujKontrolkiOkresu` (155) — Miesiąc / Kwartał / Rok / Od–Do (159–185), rok w `finPobierzRok`.
 - „Zostaje” = przychód − koszty; klik pola kosztu = oznaczenie jako poniesione (`finOznaczOplacone`, `oplacone` w dokumencie).
 
 ## Dane i CSS

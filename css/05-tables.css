@@ -46,6 +46,12 @@
         .table-responsive table td:first-child { background: var(--card-bg); }
         .table-responsive table th:first-child { z-index: 3; background: var(--primary); }
 
+        /* „Analiza budżetu": sticky nagłówek w kontenerze przewijania; pierwsza kolumna
+           (nazwa miesiąca / kategorii) pozostaje przyklejona z istniejących reguł powyżej. */
+        .fin-budzet-scroll { max-height: 60vh; overflow: auto; }
+        .fin-budzet-tabela thead th { position: sticky; top: 0; z-index: 4; }
+        .fin-budzet-tabela thead th:first-child { z-index: 5; }
+
         .cleaning-row { cursor: pointer; transition: background-color 0.15s; }
         .cleaning-row:hover td { background: var(--group-bg) !important; }
         .future-row {

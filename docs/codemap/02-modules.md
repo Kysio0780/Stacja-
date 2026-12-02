@@ -1,6 +1,6 @@
 # 02-modules.md — moduły `js/modules/`
 
-Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `d2622f3df3cd2af9b03c5c25d9b83443fbf7159d`.
+Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `2587f4f767083fddffdd0ba290cb0feb92c082be`.
 Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | max 1 pułapka. (finanse.js → `04-finanse.md`)
 
 ## grafik.js — Grafik interaktywny (plan, święta, statystyki, urlopy)
@@ -35,7 +35,7 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 
 ## planogramy.js — Zdjęcia półek (galeria/aparat, zoom)
 - `zaladujPlanogramyMenu` (43), `otworzModalPlanogramu` (125), `zapiszZdjeciaWPlanogramie` (164), `dodajZdjeciaDoPlanogramu` (237), `usunPojedynczeZdjeciePlanogramu` (244); `planogramZmienionyDzis` (22, lokalny dzień: Timestamp `.toDate()` / ISO → `Date`; fallback `dataUmieszczenia`), `sprawdzPowiadomieniaPlanogramyGlobal` (41, wariant funkcji 32), `ustawTytulPlanogramu` (120).
-- Badge „!": kafelek `#planogramy-badge` (index.html:247) i tytuł modala, tylko gdy planogram opublikowany/zmieniony dzisiaj (router: `#menu` 28, `#planogram` 81).
+- Badge „!": kafelek `#planogramy-badge` (index.html:254) i tytuł modala, tylko gdy planogram opublikowany/zmieniony dzisiaj (router: `#menu` 28, `#planogram` 81).
 - Firestore: `planogramy`. CSS: `08-modals-zoom-gallery.css`. Pułapka: limit dokumentu 1 MiB — budżet kompresji liczony z istniejących zdjęć (`LIMIT_DOKUMENTU_FIRESTORE`, :5).
 
 ## tps.js — Terminy przydatności (modal dodawania/edycji)

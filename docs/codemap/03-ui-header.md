@@ -1,6 +1,6 @@
 # 03-ui-header.md — kafelki menu, modal TPS, header
 
-Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `d2622f3df3cd2af9b03c5c25d9b83443fbf7159d`.
+Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `2587f4f767083fddffdd0ba290cb0feb92c082be`.
 
 ## Kafelki menu głównego
 
@@ -13,7 +13,7 @@ Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `d2622f3df3cd2af9b03c5c25d9
 ## Moduły w index.html (sekcje `#modul-*`)
 
 - tpsy 297, sprzedaz 339, premia 412, wiadomosci 490, marketing 504, statystyki 663, misje 737, grafik 816, planogram 1028, sprzatanie 1087, pracownicy 1205, liczenie 1434, raporty 1500, finanse 1611; menu-tiles 227.
-- Emoji w tytułach modułów (`h3` w `.module-nav-bar`) i w liście instrukcji (`#modal-info-app`, 1184–1196) zamienione na ikony `ti-*` 18×18 (`aria-hidden`, klasy `.ti-sm`/`.ti-*`); zwijane `<summary>` bez emoji (671, 1441, 1541, 1554).
+- Emoji w tytułach modułów (`h3` w `.module-nav-bar`) i w liście instrukcji (`#modal-info-app`, 1180–1202) zamienione na ikony `ti-*` 18×18 (`aria-hidden`, klasy `.ti-sm`/`.ti-*`); zwijane `<summary>` bez emoji (671, 1441, 1541, 1554).
 - Szkielet bez awatara (`.skeleton-full`) w 6 kontenerach: `#tpsy-lista-container` (335), `#plans-container` (355), `#monthly-table-container` (359), `#reports-list` (367), `#raporty-statystyki` (1536), `#raporty-historia` (1574); awatary zostają przy listach osób (wiadomości, pracownicy, sprzedawcy, grafik, premia).
 
 ## Modal TPS (`#tpsy-dodaj-form`, index.html:305–328)

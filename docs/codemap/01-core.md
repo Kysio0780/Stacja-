@@ -1,6 +1,6 @@
 # 01-core.md — warstwa `js/core/` + config
 
-Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `d2622f3df3cd2af9b03c5c25d9b83443fbf7159d`.
+Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `2587f4f767083fddffdd0ba290cb0feb92c082be`.
 
 ## Kolejność ładowania (index.html 1662–1712)
 

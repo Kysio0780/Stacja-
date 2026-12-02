@@ -911,11 +911,11 @@ window.zaladujFinanseBudzet = async function() {
             </div>
         </details>`;
 
-        html += `<div class="table-responsive"><table class="month-table">
-            <tr><th>M-c</th>
-            ${przychody.map(k => `<th class="fin-kol-przychod">${ucieczkaHtml(k.nazwa)}</th>`).join('')}
-            ${koszty.map(k => `<th class="fin-kol-koszt">${ucieczkaHtml(k.nazwa)}</th>`).join('')}
-            <th>Koszty razem</th><th>Zostaje</th><th>% kosztów</th></tr>`;
+        html += `<div class="table-responsive fin-budzet-scroll"><table class="month-table fin-budzet-tabela" data-fin-budzet>
+            <thead><tr><th>M-c</th>
+            ${przychody.map(k => `<th class="fin-kol-przychod" data-klucz="${ucieczkaHtml(k.key)}">${ucieczkaHtml(k.nazwa)}</th>`).join('')}
+            ${koszty.map(k => `<th class="fin-kol-koszt" data-klucz="${ucieczkaHtml(k.key)}">${ucieczkaHtml(k.nazwa)}</th>`).join('')}
+            <th>Koszty razem</th><th>Zostaje</th><th>% kosztów</th></tr></thead>`;
         for (const m of okres.miesiace) {
             const d = dane[m - 1] || {};
             const wartosciKosztow = d.koszty || {};
@@ -938,34 +938,41 @@ window.zaladujFinanseBudzet = async function() {
             html += `<tr>
                 <td><strong>${m}</strong></td>
                 ${przychody.map(k => `<td class="fin-kol-przychod"><input type="text" inputmode="decimal" onfocus="this.select()" step="0.01" class="compact-input" value="${finWartoscPola(finPrzychodZBudzetu(d, k.key))}"
-                    onchange="window.zapiszFinanseBudzet(${m},'${ucieczkaJs(k.key)}',this.value,'przychod')" aria-label="${ucieczkaHtml(k.nazwa)} — miesiąc ${m}"></td>`).join('')}
+                    data-fin-budzet-input data-miesiac="${m}" data-klucz="${ucieczkaHtml(k.key)}" data-rodzaj="przychod"
+                    oninput="window.przeliczBudzet()"
+                    onchange="this.value=window.finNormalizujPole(this.value);window.zapiszFinanseBudzet(${m},'${ucieczkaJs(k.key)}',this.value,'przychod')"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();this.value=window.finNormalizujPole(this.value);window.zapiszFinanseBudzet(${m},'${ucieczkaJs(k.key)}',this.value,'przychod');}"
+                    aria-label="${ucieczkaHtml(k.nazwa)} — miesiąc ${m}"></td>`).join('')}
                 ${koszty.map(k => `<td class="fin-kol-koszt ${oplacone[k.key] ? 'fin-zaplacone' : ''}"><input type="text" inputmode="decimal" onfocus="this.select()" step="0.01" class="compact-input" value="${finWartoscPola(wartosciKosztow[k.key])}"
-                    onchange="window.zapiszFinanseBudzet(${m},'${ucieczkaJs(k.key)}',this.value,'koszt')"
+                    data-fin-budzet-input data-miesiac="${m}" data-klucz="${ucieczkaHtml(k.key)}" data-rodzaj="koszt"
+                    oninput="window.przeliczBudzet()"
+                    onchange="this.value=window.finNormalizujPole(this.value);window.zapiszFinanseBudzet(${m},'${ucieczkaJs(k.key)}',this.value,'koszt')"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();this.value=window.finNormalizujPole(this.value);window.zapiszFinanseBudzet(${m},'${ucieczkaJs(k.key)}',this.value,'koszt');}"
                     onclick="window.finOznaczOplacone(${m},'${ucieczkaJs(k.key)}',this)"
                     title="${oplacone[k.key] ? 'Koszt poniesiony — kliknij, aby cofnąć' : 'Kliknij, aby oznaczyć jako poniesiony'}"
                     aria-label="${ucieczkaHtml(k.nazwa)} — miesiąc ${m}; kliknij, aby oznaczyć jako poniesiony"></td>`).join('')}
-                <td>${finKwota(kosztyMiesiac)}</td>
-                <td class="${finKlasaWartosci(zostaje)}"><strong>${finKwota(zostaje)}</strong></td>
-                <td>${przychodMiesiac > 0 ? finProcent(kosztyMiesiac / przychodMiesiac * 100) : '—'}</td>
+                <td data-wynik="kosztyRazem:${m}">${finKwota(kosztyMiesiac)}</td>
+                <td class="${finKlasaWartosci(zostaje)}" data-klasa-wartosci="1"><strong data-wynik="zostaje:${m}">${finKwota(zostaje)}</strong></td>
+                <td data-wynik="procent:${m}">${przychodMiesiac > 0 ? finProcent(kosztyMiesiac / przychodMiesiac * 100) : '—'}</td>
             </tr>`;
         }
         html += `<tr class="sum-row">
             <td>${okres.etykieta}</td>
-            ${przychody.map(k => `<td class="fin-kol-przychod">${finKwota(sumyPrzychodow[k.key])}</td>`).join('')}
-            ${koszty.map(k => `<td class="fin-kol-koszt">${finKwota(sumyKosztow[k.key])}</td>`).join('')}
-            <td>${finKwota(kosztyRocznie)}</td>
-            <td class="${finKlasaWartosci(zostajeRocznie)}">${finKwota(zostajeRocznie)}</td>
-            <td>${przychodRocznie > 0 ? finProcent(kosztyRocznie / przychodRocznie * 100) : '—'}</td>
+            ${przychody.map(k => `<td class="fin-kol-przychod" data-wynik="suma:przychod:${ucieczkaHtml(k.key)}">${finKwota(sumyPrzychodow[k.key])}</td>`).join('')}
+            ${koszty.map(k => `<td class="fin-kol-koszt" data-wynik="suma:koszt:${ucieczkaHtml(k.key)}">${finKwota(sumyKosztow[k.key])}</td>`).join('')}
+            <td data-wynik="sumaKosztow">${finKwota(kosztyRocznie)}</td>
+            <td class="${finKlasaWartosci(zostajeRocznie)}" data-klasa-wartosci="1" data-wynik="sumaZostaje">${finKwota(zostajeRocznie)}</td>
+            <td data-wynik="sumaProcent">${przychodRocznie > 0 ? finProcent(kosztyRocznie / przychodRocznie * 100) : '—'}</td>
         </tr></table></div>`;
 
         html += `<h4 style="margin:18px 0 4px 0;">📊 Struktura kosztów — analiza procentowa</h4>
-        <div class="table-responsive"><table class="month-table">
-            <tr><th>Kategoria kosztów</th><th>Suma roczna</th><th>% przychodu</th></tr>
+        <div class="table-responsive fin-budzet-scroll"><table class="month-table fin-budzet-tabela" data-fin-budzet>
+            <thead><tr><th>Kategoria kosztów</th><th>Suma roczna</th><th>% przychodu</th></tr></thead>
             ${koszty.map(k => `<tr><td style="text-align:left;" class="fin-kol-koszt">${ucieczkaHtml(k.nazwa)}</td>
-                <td>${finKwota(sumyKosztow[k.key])}</td>
-                <td>${przychodRocznie > 0 ? finProcent(sumyKosztow[k.key] / przychodRocznie * 100) : '—'}</td></tr>`).join('')}
-            <tr class="sum-row"><td>Zostaje</td><td>${finKwota(zostajeRocznie)}</td>
-                <td>${przychodRocznie > 0 ? finProcent(zostajeRocznie / przychodRocznie * 100) : '—'}</td></tr>
+                <td data-wynik="struktura:${ucieczkaHtml(k.key)}">${finKwota(sumyKosztow[k.key])}</td>
+                <td data-wynik="strukturaProcent:${ucieczkaHtml(k.key)}">${przychodRocznie > 0 ? finProcent(sumyKosztow[k.key] / przychodRocznie * 100) : '—'}</td></tr>`).join('')}
+            <tr class="sum-row"><td>Zostaje</td><td class="${finKlasaWartosci(zostajeRocznie)}" data-klasa-wartosci="1" data-wynik="strukturaZostaje">${finKwota(zostajeRocznie)}</td>
+                <td data-wynik="strukturaZostajeProcent">${przychodRocznie > 0 ? finProcent(zostajeRocznie / przychodRocznie * 100) : '—'}</td></tr>
         </table></div>`;
 
         kontener.innerHTML = html;
@@ -974,12 +981,84 @@ window.zaladujFinanseBudzet = async function() {
     }
 };
 
+// Jedno źródło prawdy dla „Analizy budżetu": czyta AKTUALNE wartości pól DOM z clampem
+// >= 0 (tak jak zapis do Firestore) i podmienia wyniki w miejscu — bez zapisu przy wpisywaniu,
+// bez przeładowania tabeli i bez utraty fokusu. Te same wzory co przy renderze.
+window.przeliczBudzet = function() {
+    const kontener = document.getElementById('finanse-budzet-container');
+    const tabela = kontener && kontener.querySelector('table[data-fin-budzet]');
+    if (!tabela) return;
+    const klucze = {
+        przychod: Array.from(tabela.querySelectorAll('thead th.fin-kol-przychod[data-klucz]')).map(th => th.dataset.klucz),
+        koszt: Array.from(tabela.querySelectorAll('thead th.fin-kol-koszt[data-klucz]')).map(th => th.dataset.klucz)
+    };
+
+    // Wartości z pól: ujemny wpis = 0, pusty = 0 — UI nie pokazuje wyniku sprzecznego z zapisem.
+    const wiersze = {};
+    kontener.querySelectorAll('input[data-fin-budzet-input]').forEach(input => {
+        const m = input.dataset.miesiac;
+        const rodzaj = input.dataset.rodzaj;
+        const daneWiersza = wiersze[m] = wiersze[m] || {};
+        daneWiersza[rodzaj] = daneWiersza[rodzaj] || {};
+        daneWiersza[rodzaj][input.dataset.klucz] = Math.max(0, finLiczba(input.value));
+    });
+
+    const sumy = { przychod: {}, koszt: {} };
+    ['przychod', 'koszt'].forEach(rodzaj => klucze[rodzaj].forEach(k => { sumy[rodzaj][k] = 0; }));
+    const wartosci = {};
+    let przychodRocznie = 0, kosztyRocznie = 0, zostajeRocznie = 0;
+
+    Object.keys(wiersze).forEach(m => {
+        const daneWiersza = wiersze[m];
+        let przychodMiesiac = 0, kosztyMiesiac = 0;
+        ['przychod', 'koszt'].forEach(rodzaj => {
+            klucze[rodzaj].forEach(k => {
+                const wartosc = finLiczba((daneWiersza[rodzaj] || {})[k]);
+                sumy[rodzaj][k] += wartosc;
+                if (rodzaj === 'przychod') przychodMiesiac += wartosc;
+                else kosztyMiesiac += wartosc;
+            });
+        });
+        const zostaje = przychodMiesiac - kosztyMiesiac;
+        przychodRocznie += przychodMiesiac;
+        kosztyRocznie += kosztyMiesiac;
+        zostajeRocznie += zostaje;
+        wartosci[`kosztyRazem:${m}`] = kosztyMiesiac;
+        wartosci[`zostaje:${m}`] = zostaje;
+        wartosci[`procent:${m}`] = przychodMiesiac > 0 ? finProcent(kosztyMiesiac / przychodMiesiac * 100) : '—';
+    });
+
+    klucze.przychod.forEach(k => { wartosci[`suma:przychod:${k}`] = sumy.przychod[k]; });
+    klucze.koszt.forEach(k => {
+        wartosci[`suma:koszt:${k}`] = sumy.koszt[k];
+        wartosci[`struktura:${k}`] = sumy.koszt[k];
+        wartosci[`strukturaProcent:${k}`] = przychodRocznie > 0 ? finProcent(sumy.koszt[k] / przychodRocznie * 100) : '—';
+    });
+    wartosci.sumaKosztow = kosztyRocznie;
+    wartosci.sumaZostaje = zostajeRocznie;
+    wartosci.sumaProcent = przychodRocznie > 0 ? finProcent(kosztyRocznie / przychodRocznie * 100) : '—';
+    wartosci.strukturaZostaje = zostajeRocznie;
+    wartosci.strukturaZostajeProcent = przychodRocznie > 0 ? finProcent(zostajeRocznie / przychodRocznie * 100) : '—';
+
+    kontener.querySelectorAll('[data-wynik]').forEach(el => {
+        const wartosc = wartosci[el.dataset.wynik];
+        if (wartosc === undefined) return;
+        el.textContent = typeof wartosc === 'string' ? wartosc : finKwota(wartosc);
+        const td = el.closest('td');
+        if (td && td.dataset.klasaWartosci) {
+            td.classList.remove('val-green', 'val-red');
+            td.classList.add(finKlasaWartosci(wartosc));
+        }
+    });
+};
+
 window.zapiszFinanseBudzet = async function(miesiac, pole, wartosc, rodzaj) {
     const rok = finPobierzRok('finanse-bud-rok');
     const liczba = Math.max(0, finLiczba(wartosc));
     const dane = rodzaj === 'przychod' ? { przychody: { [pole]: liczba } } : { koszty: { [pole]: liczba } };
     try {
         await setDoc(doc(db, FIN_KOLEKCJA_BUDZET, `${rok}-${finMiesiacStr(miesiac)}`), dane, { merge: true });
+        window.przeliczBudzet();
     } catch (e) { alert('Błąd zapisu budżetu: ' + e.message); }
 };
 
