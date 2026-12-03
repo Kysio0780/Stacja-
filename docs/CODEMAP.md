@@ -8,7 +8,7 @@ Mapa kodu jest podzielona na pliki per obszar: czytaj TYLKO plik swojego obszaru
 | Obszar | Plik | Czytaj linie | Co szukać |
 |---|---|---|---|
 | Warstwa core (JS) | `docs/codemap/01-core.md` | całość | config, firebase, state, utils, ui, zoom, settings, storage-stats, router, native, czas-blokady |
-| Moduły biznesowe | `docs/codemap/02-modules.md` | całość | 18 modułów: funkcje `window.*` (linia), kolekcje Firestore, CSS, po 1 pułapce; `finanse.js` → `04-finanse.md` |
+| Moduły biznesowe | `docs/codemap/02-modules.md` | całość | 18 modułów z tego pliku (+`finanse.js` → `04-finanse.md`, razem 19 plików w `js/modules/`): funkcje `window.*` (linia), kolekcje Firestore, CSS, po 1 pułapce |
 | UI: kafelki, modal TPS, header | `docs/codemap/03-ui-header.md` | całość | kafelki menu i przełącznik „Układ menu", wskaźnik rozmiaru zdjęć, dropdown, modal TPS |
 | Moduł Finanse | `docs/codemap/04-finanse.md` | całość | bilans (wariant 2), „Premia suma", prognoza, budżet |
 | Push, FCM, tooling | `docs/codemap/05-mniejsze.md` | całość | push.js, FCM/ikona, build APK, backup, push przez GitHub API |
@@ -23,7 +23,7 @@ Mapa kodu jest podzielona na pliki per obszar: czytaj TYLKO plik swojego obszaru
 
 ## Zasady (zawsze obowiązujące)
 
-1. Kolejność skryptów w `index.html` (linie 1662–1712) jest krytyczna: config → core → moduły → `czas-blokady.js` → `auth.js` zawsze ostatni (uruchamia apkę).
+1. Kolejność skryptów w `index.html` (linie 1671–1721) jest krytyczna: config → core → moduły → `czas-blokady.js` → `auth.js` zawsze ostatni (uruchamia apkę).
 2. Brak bundlera w runtime: wszystkie moduły ładują się przez `<script defer>` w jednym zakresie globalnym `window`; stan współdzielony w `js/core/state.js`.
 3. Wzorzec admina: `currentUserData.rola === 'admin'` (profil `uzytkownicy/{uid}.rola`) — nie wymyślaj innej ścieżki/claimu.
 4. Push na GitHub zawsze po backupie do `D:\OpenCode Backup`, przez GitHub API z tokenem z Vault (bez lokalnego gita), commit z trailerem `Co-authored-by: OpenBot <335604065+openbotgit[bot]@users.noreply.github.com>`.

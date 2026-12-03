@@ -59,7 +59,7 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 
 ## pracownicy.js — Dane pracowników
 - `zaladujlistePracownikow` (108: tabela Pracownik/Umowa-Etat/Badania/Sanepid/BHP, wiersz klikalny + Enter/Space; render w kolejności alfabetycznej — `kluczSortowaniaPracownika` (97) bierze nazwisko z pola `imie` („Imię Nazwisko”), `porownajPracownikowPoNazwisku` (104) sortuje `localeCompare('pl')`), `otworzEdycjePracownikaPoId` (143), `otworzEdycjePracownika` (163), `zapiszEdycjePracownika` (191: `telefon` 229), `dodajPracownika` (277: `telefon` 313), `sprawdzPowiadomieniaPracownicyGlobal` (43: opcjonalny `snapPracownikow` — `zaladujlistePracownikow` przekazuje już pobraną listę (140), więc badge nie robi drugiego `getDocs`; bez argumentu działa globalnie, np. z `auth.js`).
-- Login AO / Numer Vitay / Telefon tylko w szczegółach (modal, index.html:1387–1396; formularz dodawania 1275–1284).
+- Login AO / Numer Vitay / Telefon tylko w szczegółach (modal, index.html:1402–1415; formularz dodawania 1290–1303).
 - Firestore: `uzytkownicy` (pole `telefon`, brak migracji). CSS: `02-forms-buttons.css`, `05-tables.css`.
 - Pułapka: dodanie pracownika tworzy konto Auth pomocniczą aplikacją (`initializeApp` secondary, rollback przy błędzie).
 
@@ -75,7 +75,7 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 
 ## marketing.js — Akcje promocyjne
 - `znacznikDniaMarketingu` (29, „(i)" w `marketing-day-mark`), `sprawdzPowiadomieniaMarketingGlobal` (39/55), `zaladujMarketing` (57), `otworzModalMarketing` (102), `zapiszMarketing` (163), `usunMarketing` (195), `otworzPodgladMarketing` (206).
-- Badge kafelka Marketing „!" (`.notification-badge.warning`, index.html:270) w dniu startu/końca; wołane z `auth.js:458`, `router.js:25/67-69`.
+- Badge kafelka Marketing „!" (`.notification-badge.warning`, index.html:278) w dniu startu/końca; wołane z `auth.js:463`, `router.js:25/68–70`.
 - Firestore: `marketing`. CSS: `08-modals-zoom-gallery.css`, `09-modules-misc.css`, `07-components.css:31`.
 
 ## statystyki.js — Statystyki + czyszczenie danych (admin)
@@ -94,7 +94,7 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 ## auth.js — Logowanie/biometria (ładowany OSTATNI, uruchamia apkę)
 - `zaloguj` (360), `wyloguj` (395), `odblokujBiometria` (162, limit 2 prób), `ustawBiometrieUzytkownika` (290), `bindPrzelacznikaBiometrii` (265), `onAuthStateChanged` (427: reset stanu przy zmianie uid, profil + preferencje równolegle `Promise.all` (438–444, preferencje dostają `user.uid`), `currentUserData` i UI dopiero po nich (445–447), start powiadomień 459).
 - Blokada po bezczynności: `resetStanBlokadyBiometrycznej` (26), `sprawdzBiometrieDostepna` (37), `zaplanujTimerBezczynnosci` (67), `ustawBlokadeTresci` (121, `inert`/`aria-hidden`), `pokazBlokadeBiometryczna` (133), `ukryjBlokadeBiometryczna` (154), `rejestrujSluchaczeBezczynnosci` (225), `ustawWstepnaBlokade` (412).
-- Biometria UI: `#biometria-dd` (index.html:203–204) — opcje off/1/3/5; blokada nakładka `#blokada-biometryczna`.
+- Biometria UI: `#biometria-dd` (index.html:210–211) — opcje off/1/3/5; blokada nakładka `#blokada-biometryczna`.
 - Firestore: `uzytkownicy`, `preferencje_uzytkownika`. Pułapka: bez PIN fallback — po 2 błędach tylko „Wyloguj".
 
 ## Zależności (kto kogo woła, skrót)

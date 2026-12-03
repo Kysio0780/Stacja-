@@ -8,13 +8,13 @@ Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `33f8fd84c528b8de4df1a6452c
 - Przełącznik „Układ menu” `#menu-widok-dd` (index.html:203–209, obok Biometrii): 2 kolumny / Lista / Ikony; logika w `router.js` (patrz `01-core.md`), zapis `localStorage` `sklep_menu_widok` per urządzenie.
 - Warianty (`css/04-menu-tiles.css`): kol2 = `repeat(2, minmax(0,1fr))` (11–14), kafelek `max-width: 320px` (16–21), media <339px → 1 kolumna (22–24); nazwa kafelka do 2 linii (`line-clamp: 2`, `white-space: normal`, 48–57) — wariant „ikony" nadal ukrywa nazwę clipem (103–111); lista = wiersze 46px + strzałka `::after` (62–87); ikony = same ikonki (89–116).
 - Badges „!” (Raporty `#raporty-badge` :236, TPSy :245, Planogramy `#planogramy-badge` :254, Grafik :263, Wiadomości :268, Misje :273, Marketing `#marketing-badge` :278, Pracownicy :283) — `.notification-badge` NIGDY nie jest ukrywane w żadnym wariancie.
-- Logika badge: Planogramy `planogramZmienionyDzis` (planogramy.js:22, lokalny dzień), TPSy `sprawdzPowiadomieniaTpsGlobal` (tps.js:33), Marketing `sprawdzPowiadomieniaMarketingGlobal` (marketing.js:39), Pracownicy `sprawdzPowiadomieniaPracownicyGlobal` (pracownicy.js:41), Raporty `sprawdzBadgeRaportu` (raporty.js:83), Grafik `sprawdzObecnoscGrafikuGlobal` (grafik-obecnosc.js:306) — wywoływane z `router.js:20–29` (przy #menu) i `auth.js:450–462` (po zalogowaniu).
+- Logika badge: Planogramy `planogramZmienionyDzis` (planogramy.js:22, lokalny dzień), TPSy `sprawdzPowiadomieniaTpsGlobal` (tps.js:33), Marketing `sprawdzPowiadomieniaMarketingGlobal` (marketing.js:39), Pracownicy `sprawdzPowiadomieniaPracownicyGlobal` (pracownicy.js:43), Raporty `sprawdzBadgeRaportu` (raporty.js:83), Grafik `sprawdzObecnoscGrafikuGlobal` (grafik-obecnosc.js:303) — wywoływane z `router.js:20–29` (przy #menu) i `auth.js:456–463` (po zalogowaniu).
 
 ## Moduły w index.html (sekcje `#modul-*`)
 
-- tpsy 297, sprzedaz 339, premia 412, wiadomosci 490, marketing 504, statystyki 663, misje 737, grafik 816, planogram 1028, sprzatanie 1087, pracownicy 1205, liczenie 1434, raporty 1500, finanse 1611; menu-tiles 227.
-- Emoji w tytułach modułów (`h3` w `.module-nav-bar`) i w liście instrukcji (`#modal-info-app`, 1180–1202) zamienione na ikony `ti-*` 18×18 (`aria-hidden`, klasy `.ti-sm`/`.ti-*`); zwijane `<summary>` bez emoji (671, 1441, 1541, 1554).
-- Szkielet bez awatara (`.skeleton-full`) w 6 kontenerach: `#tpsy-lista-container` (335), `#plans-container` (355), `#monthly-table-container` (359), `#reports-list` (367), `#raporty-statystyki` (1536), `#raporty-historia` (1574); awatary zostają przy listach osób (wiadomości, pracownicy, sprzedawcy, grafik, premia).
+- tpsy 297, sprzedaz 339, premia 412, wiadomosci 490, marketing 504, statystyki 663, misje 737, grafik 816, planogram 1028, sprzatanie 1087, pracownicy 1214, liczenie 1443, raporty 1509, finanse 1620; menu-tiles 227.
+- Emoji w tytułach modułów (`h3` w `.module-nav-bar`) i w liście instrukcji (`#modal-info-app`, 1189–1211) zamienione na ikony `ti-*` 18×18 (`aria-hidden`, klasy `.ti-sm`/`.ti-*`); zwijane `<summary>` bez emoji (671, 1450, 1550, 1563).
+- Szkielet bez awatara (`.skeleton-full`) w 6 kontenerach: `#tpsy-lista-container` (335), `#plans-container` (355), `#monthly-table-container` (359), `#reports-list` (367), `#raporty-statystyki` (1545), `#raporty-historia` (1583); awatary zostają przy listach osób (wiadomości, pracownicy, sprzedawcy, grafik, premia).
 
 ## Modal TPS (`#tpsy-dodaj-form`, index.html:305–328)
 

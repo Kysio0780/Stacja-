@@ -4,7 +4,7 @@ Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `33f8fd84c528b8de4df1a6452c
 
 ## Firestore i uprawnienia
 
-- Reguły `firestore.rules`: `jestAdminem()` = `uzytkownicy/{uid}.data.rola == 'admin'` (11–15); `tpsy` ma osobny match (48–52): read/create/update dla zalogowanych, delete TYLKO admin; reszta przez `kolekcjaAplikacji` (22–46; używane w 53–55); `pushTokens`/`pushObecnosc`/`pushWysylki` z ograniczeniami per-uid, read=false.
+- Reguły `firestore.rules`: `jestAdminem()` = `uzytkownicy/{uid}.data.rola == 'admin'` (11–15); `tpsy` ma osobny match (52–56): read/create/update dla zalogowanych, delete TYLKO admin; `/uzytkownicy/{dokument}` (61–64): read dla zalogowanych, write TYLKO admin (blokada eskalacji `rola='admin'`), a reguła ogólna (66–68) dodatkowo wyklucza `uzytkownicy`; reszta przez `kolekcjaAplikacji` (22–49); `pushTokens`/`pushObecnosc`/`pushWysylki` z ograniczeniami per-uid, read=false.
 - Autoryzacja zawsze po stronie reguł (serwer), nie tylko ukrycia przycisku w UI.
 - Testy reguł/emulatora Firestore uruchamiaj TYLKO po osobnym zleceniu użytkownika; bez emulatora `scripts/test-firestore-rules.js` daje tylko testy statyczne (brak Javy w środowisku).
 
@@ -16,7 +16,7 @@ Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `33f8fd84c528b8de4df1a6452c
 
 ## Kolejność skryptów i zakres
 
-- `index.html` 1662–1712: `czas-blokady.js` (1711) MUSI być przed `auth.js` (1712), a `auth.js` zawsze ostatni.
+- `index.html` 1671–1721: `czas-blokady.js` (1720) MUSI być przed `auth.js` (1721), a `auth.js` zawsze ostatni.
 - Brak bundlera: wszystko w jednym zakresie `window`; nowe funkcje modułu = `window.nazwa = ...`.
 - Nie dodawaj `import`/`export` w plikach modułów (tylko `czas-blokady.js` ma eksport UMD dla testów Node).
 

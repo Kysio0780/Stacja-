@@ -1,7 +1,7 @@
 # 04-finanse.md — moduł Finanse (tylko admin)
 
 Data: 2026-12-03 (push pakietu wydajnosciowego; linie aktualne). HEAD `main`: `33f8fd84c528b8de4df1a6452c38214280a78fa8`.
-Plik: `js/modules/finanse.js`. Zakładki: prognoza / rozliczenie / budżet (`przelaczTabFinanse` 1091; widoki `#finanse-view-*`, index.html:1611+).
+Plik: `js/modules/finanse.js`. Zakładki: prognoza / rozliczenie / budżet (`przelaczTabFinanse` 1091; widoki `#finanse-view-*`, index.html:1632+).
 
 ## Rozliczenie wynagrodzeń
 

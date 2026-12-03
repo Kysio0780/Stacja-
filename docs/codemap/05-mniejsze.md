@@ -5,7 +5,7 @@ Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `33f8fd84c528b8de4df1a6452c
 ## Push w aplikacji (`js/modules/push.js`)
 
 - `pushDostepny` (24), `zarejestrujNatywnyPush` (68), `poprosOPowiadomieniaPush` (128), `zapiszTokenPush` (152), `usunTokenPush` (175).
-- Firestore: `pushTokens` (token+userId+data, zapis `push.js:40–52`); `pushObecnosc`/`pushWysylki` zapisują Functions (`logika.js`), nie `push.js`. Web: CDN `firebase-messaging.js` (index.html:1669) + rejestracja `sw.js` (1718); natywnie: `window.NativeBridge.PushNotifications` (native-entry.js).
+- Firestore: `pushTokens` (token+userId+data, zapis `push.js:48–60`); `pushObecnosc`/`pushWysylki` zapisują Functions (`logika.js`), nie `push.js`. Web: CDN `firebase-messaging.js` (`index.html:1678`, import w module inline) + rejestracja `sw.js` (`index.html:1727`); natywnie: `window.NativeBridge.PushNotifications` (native-entry.js).
 - Foreground: flaga w `pushObecnosc` supresuje wysyłkę <120 s (Functions).
 
 ## Cloud Functions (produkcyjna wysyłka FCM)

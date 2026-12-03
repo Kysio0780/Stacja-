@@ -2,23 +2,23 @@
 
 Data: 2026-12-03 (push pakietu wydajnosciowego; linie aktualne). HEAD `main`: `33f8fd84c528b8de4df1a6452c38214280a78fa8`.
 
-## Kolejność ładowania (index.html 1662–1712)
+## Kolejność ładowania (index.html 1671–1721)
 
-1. `js/config.js` (1662) — `FIREBASE_CONFIG`, `FIREBASE_VAPID_KEY`.
-2. Inline `<script type="module">` (~1665) — Firebase 10.8.0 z CDN → `window.FB`.
-3. `js/core/firebase.js` (1681), `state.js` (1682).
-4. `js/vendor/capacitor-native.js` (1684, ignorowany w web), `core/native.js` (1685).
-5. `core/utils.js` (1687), `storage-stats.js` (1688), `ui.js` (1689), `zoom.js` (1690), `settings.js` (1691), `router.js` (1692).
-6. Moduły `js/modules/*` (1693–1710) — patrz `02-modules.md`.
-7. `js/core/czas-blokady.js` (1711) — PRZED `auth.js`; `js/modules/auth.js` (1712) zawsze OSTATNI.
-8. Rejestracja service workera po auth.js.
+1. `js/config.js` (1671) — `FIREBASE_CONFIG`, `FIREBASE_VAPID_KEY`.
+2. Inline `<script type="module">` (~1674) — Firebase 10.8.0 z CDN → `window.FB`.
+3. `js/core/firebase.js` (1690), `state.js` (1691).
+4. `js/vendor/capacitor-native.js` (1693, ignorowany w web), `core/native.js` (1694).
+5. `core/utils.js` (1696), `storage-stats.js` (1697), `ui.js` (1698), `zoom.js` (1699), `settings.js` (1700), `router.js` (1701).
+6. Moduły `js/modules/*` (1702–1719) — patrz `02-modules.md`.
+7. `js/core/czas-blokady.js` (1720) — PRZED `auth.js`; `js/modules/auth.js` (1721) zawsze OSTATNI.
+8. Rejestracja service workera po auth.js (1727).
 
 ## Pli core
 
 | Plik | Rola | Kluczowe symbole (linia) |
 |---|---|---|
 | `js/config.js` | Konfiguracja Firebase + VAPID | `FIREBASE_CONFIG` (2), `FIREBASE_VAPID_KEY` (11) |
-| `js/core/firebase.js` | Rozwija `window.FB` na globalne `db`, `auth` + persistent cache | `app` (15), `auth` (16), `db` (21–29); import `writeBatch`, `documentId` (7) — potrzebne do batchy i zapytań po ID |
+| `js/core/firebase.js` | Rozwija `window.FB` na globalne `db`, `auth` + persistent cache | `app` (15), `auth` (16), `db` (21–29); import `writeBatch`, `documentId` (10) — potrzebne do batchy i zapytań po ID |
 | `js/core/state.js` | Współdzielony stan + stałe | `currentUserData` (4), `aktualneDaneSprzatania` (5), `listaTowarowTps` (8), `DOMYSLNE_POLKI` (10) |
 | `js/core/utils.js` | Daty, ucieczka HTML/JS, kompresja zdjęć, szkielety ładowania, model danych | `formatujDateLokalna` (4), `pobierzDzisiejszaDateStr` (8), `szkieletListy` (22, z awatarem — listy osób), `szkieletListyBezAvatara` (28, `.skeleton-full` — tabele/listy nieosobowe), `pobierzBiezacyOkresSystemowy` (94), `ucieczkaHtml` (102), `bezpiecznyObrazSrc` (111), `ucieczkaJs` (118), `STATUSY_MISJI` (131), `pobierzDateDoObiektu` (170), `formatujDateCzasDoWyswietlenia` (205), `pobierzListePracownikow` (216) |
 | `js/core/ui.js` | Modale, dropdown, Esc/prawy klik, toasty, retry | `ZAMYKANIE_OKIEN` (8), `obsluzCofanie` (46), `powiadomienie` (253), `alert`→toast (283), `zPonowieniem` (286) |
