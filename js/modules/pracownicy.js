@@ -38,9 +38,11 @@ function formatujDateZIkona(dataStr) {
     return dataStr;
 }
 
-async function sprawdzPowiadomieniaPracownicyGlobal() {
+// `snapPracownikow` (opcjonalny) pozwala użyć już pobranej listy pracowników
+// zamiast drugiego odczytu kolekcji — bez zmiany wyniku badge.
+async function sprawdzPowiadomieniaPracownicyGlobal(snapPracownikow = null) {
     try {
-        const snap = await getDocs(collection(db, "uzytkownicy"));
+        const snap = snapPracownikow || await getDocs(collection(db, "uzytkownicy"));
         let jestProblem = false;
         snap.forEach(d => {
             const p = d.data();
@@ -135,7 +137,7 @@ window.zaladujlistePracownikow = async function() {
             </tr>`;
         });
         container.innerHTML = html + `</table></div>`;
-        sprawdzPowiadomieniaPracownicyGlobal();
+        sprawdzPowiadomieniaPracownicyGlobal(snap);
     } catch (e) { container.innerHTML = '<div class="empty-state">Błąd ładowania. <button class="btn-sm" onclick="window.zaladujlistePracownikow()">Spróbuj ponownie</button></div>'; }
 };
 window.otworzEdycjePracownikaPoId = async function(id) {

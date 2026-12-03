@@ -435,12 +435,17 @@ onAuthStateChanged(auth, async (user) => {
         document.getElementById('login-screen').classList.add('hidden');
         document.getElementById('app-screen').classList.remove('hidden');
         ustawBiezacaDateWNaglowku();
-        const docSnap = await getDoc(doc(db, "uzytkownicy", user.uid));
+        const [docSnap] = await Promise.all([
+            getDoc(doc(db, "uzytkownicy", user.uid)),
+            // Preferencje potrzebują tylko uid — pobieramy je równolegle z profilem.
+            typeof window.wczytajPreferencjeUzytkownika === 'function'
+                ? window.wczytajPreferencjeUzytkownika(user.uid)
+                : Promise.resolve()
+        ]);
         if (docSnap.exists() && docSnap.data().imie) {
             currentUserData = { ...docSnap.data(), uid: user.uid };
             const imieKrotkie = pobierzImieKrotkie(currentUserData.imie);
             document.getElementById('profile-btn-label').innerText = imieKrotkie;
-            if (typeof window.wczytajPreferencjeUzytkownika === 'function') await window.wczytajPreferencjeUzytkownika();
             const czyAdmin = currentUserData.rola === 'admin';
             document.getElementById('admin-daily-section').classList.toggle('hidden', !czyAdmin);
             document.getElementById('tile-pracownicy').style.display = czyAdmin ? 'flex' : 'none';

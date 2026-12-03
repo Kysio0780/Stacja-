@@ -570,7 +570,7 @@ function renderujGrafikInteraktywny() {
                     cellText = `L4 ${cell.hours || ''}`;
                 }
 
-                const clickCell = czyAdmin ? `onclick="window.otworzModalKomorkiGrafiku('${emp.id}', ${d}, '${shift}')"` : '';
+                const clickCell = czyAdmin ? `onclick="window.otworzModalKomorkiGrafiku('${ucieczkaHtml(ucieczkaJs(emp.id))}', ${d}, '${shift}')"` : '';
                 let tytulKomorki = '';
                 if (typeof window.klasaKoloruObecnosci === 'function') {
                     const kolorObecnosci = window.klasaKoloruObecnosci(emp.id, dataDnia, aktualnyGrafikStan);
@@ -580,7 +580,7 @@ function renderujGrafikInteraktywny() {
                     }
                 }
                 const tytulAttr = tytulKomorki ? `title="${ucieczkaHtml(tytulKomorki)}"` : '';
-                html += `<td class="${cellClasses.join(' ')}" data-emp="${ucieczkaHtml(emp.id)}" data-data="${dataDnia}" ${clickCell} ${tytulAttr}>${cellText}</td>`;
+                html += `<td class="${cellClasses.join(' ')}" data-emp="${ucieczkaHtml(emp.id)}" data-data="${dataDnia}" ${clickCell} ${tytulAttr}>${ucieczkaHtml(cellText)}</td>`;
             });
         });
 
@@ -629,7 +629,7 @@ function renderujGrafikInteraktywny() {
     html += renderStatRow('Wymiar godzin', (emp, s) => {
         if (s.isUZ) return `<span class="text-muted">UZ</span>`;
         if (czyAdmin) {
-            return `<input type="number" step="0.5" class="grafik-stat-input" value="${s.wymiar}" onchange="window.zmienStatystykePracownikaGrafik('${emp.id}', 'wymiarCustom', this.value)" title="Nominalny wymiar etatu (${emp.etat}) - kliknij aby nadpisać">`;
+            return `<input type="number" step="0.5" class="grafik-stat-input" value="${s.wymiar}" onchange="window.zmienStatystykePracownikaGrafik('${ucieczkaHtml(ucieczkaJs(emp.id))}', 'wymiarCustom', this.value)" title="Nominalny wymiar etatu (${emp.etat}) - kliknij aby nadpisać">`;
         }
         return `${s.wymiar}`;
     });
@@ -658,7 +658,7 @@ function renderujGrafikInteraktywny() {
     html += renderStatRow(`Urlop zaległy z ${rok - 1}`, (emp, s) => {
         if (s.isUZ) return `-`;
         if (czyAdmin) {
-            return `<input type="number" step="1" class="grafik-stat-input" value="${s.urlopZalegly}" onchange="window.zmienStatystykePracownikaGrafik('${emp.id}', 'urlopZalegly', this.value)">`;
+            return `<input type="number" step="1" class="grafik-stat-input" value="${s.urlopZalegly}" onchange="window.zmienStatystykePracownikaGrafik('${ucieczkaHtml(ucieczkaJs(emp.id))}', 'urlopZalegly', this.value)">`;
         }
         return `${s.urlopZalegly}`;
     });
@@ -667,7 +667,7 @@ function renderujGrafikInteraktywny() {
     html += renderStatRow('Urlop do wykorzystania', (emp, s) => {
         if (s.isUZ) return `-`;
         if (czyAdmin) {
-            return `<input type="number" step="1" class="grafik-stat-input" value="${s.urlopDoWyk}" onchange="window.zmienStatystykePracownikaGrafik('${emp.id}', 'urlopDoWykorzystania', this.value)">`;
+            return `<input type="number" step="1" class="grafik-stat-input" value="${s.urlopDoWyk}" onchange="window.zmienStatystykePracownikaGrafik('${ucieczkaHtml(ucieczkaJs(emp.id))}', 'urlopDoWykorzystania', this.value)">`;
         }
         return `${s.urlopDoWyk}`;
     });
@@ -676,7 +676,7 @@ function renderujGrafikInteraktywny() {
     html += renderStatRow('Urlop wykorzystany', (emp, s) => {
         if (s.isUZ) return `-`;
         if (czyAdmin) {
-            return `<input type="number" step="1" class="grafik-stat-input" value="${s.urlopWykorzystany}" onchange="window.zmienStatystykePracownikaGrafik('${emp.id}', 'urlopWykorzystanyCustom', this.value)" title="Wylicza się automatycznie z wpisów 'U' w grafiku. Możesz nadpisać ręcznie.">`;
+            return `<input type="number" step="1" class="grafik-stat-input" value="${s.urlopWykorzystany}" onchange="window.zmienStatystykePracownikaGrafik('${ucieczkaHtml(ucieczkaJs(emp.id))}', 'urlopWykorzystanyCustom', this.value)" title="Wylicza się automatycznie z wpisów 'U' w grafiku. Możesz nadpisać ręcznie.">`;
         }
         return `${s.urlopWykorzystany}`;
     });
@@ -702,7 +702,7 @@ function odswiezPanelPracownikowGrafiku() {
             ${idx > 0 ? `<button type="button" onclick="window.przesunPracownikaWGrafiku(${idx}, -1)" style="background:none; color:var(--text-color); padding:0 2px; margin:0; width:auto; font-size:0.9em;" title="Przesuń w lewo">◀</button>` : ''}
             <span>${ucieczkaHtml(emp.imie)} (${emp.umowa === 'Zlecenie' ? 'UZ' : emp.etat})</span>
             ${idx < emps.length - 1 ? `<button type="button" onclick="window.przesunPracownikaWGrafiku(${idx}, 1)" style="background:none; color:var(--text-color); padding:0 2px; margin:0; width:auto; font-size:0.9em;" title="Przesuń w prawo">▶</button>` : ''}
-            <button type="button" onclick="window.usunPracownikaZGrafiku('${emp.id}')" style="background:none; color:var(--danger); padding:0 2px; margin:0; width:auto; font-weight:800;" title="Usuń z tego grafiku"><svg class="bi" aria-hidden="true"><use href="#bi-close"/></svg></button>
+            <button type="button" onclick="window.usunPracownikaZGrafiku('${ucieczkaHtml(ucieczkaJs(emp.id))}')" style="background:none; color:var(--danger); padding:0 2px; margin:0; width:auto; font-weight:800;" title="Usuń z tego grafiku"><svg class="bi" aria-hidden="true"><use href="#bi-close"/></svg></button>
         </span>
     `).join('') || `<span class="text-muted">Brak dodanych pracowników</span>`;
 

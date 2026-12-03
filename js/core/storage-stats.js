@@ -88,6 +88,14 @@ function odczytajCacheRozmiaru() {
 let liczenieRozmiaruWBiegu = false;
 let oczekujeNaPonowneLiczenie = false;
 
+// Wynik pełnego skanu jest ważny 10 min. W tym czasie inicjalizacja wskaźnika
+// pokazuje cache, a ręczne kliknięcie w nagłówek nadal wymusza przeliczenie.
+const TTL_CACHE_ROZMIARU_MS = 10 * 60 * 1000;
+
+function cacheRozmiaruAktualny(cache) {
+    return !!(cache && typeof cache.data === 'number' && (Date.now() - cache.data) < TTL_CACHE_ROZMIARU_MS);
+}
+
 window.odswiezRozmiarZdjec = async function() {
     if (!(currentUserData && currentUserData.rola === 'admin')) return;
     if (liczenieRozmiaruWBiegu) { oczekujeNaPonowneLiczenie = true; return; }
@@ -127,5 +135,6 @@ window.inicjalizujWskaznikMagazynu = function() {
 
     const cache = odczytajCacheRozmiaru();
     if (cache) wyswietlRozmiarZdjec(cache);
-    window.odswiezRozmiarZdjec();
+    // Świeży cache (do 10 min) wystarcza — pełny skan tylko po TTL albo ręcznie.
+    if (!cacheRozmiaruAktualny(cache)) window.odswiezRozmiarZdjec();
 };

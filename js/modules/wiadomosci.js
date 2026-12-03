@@ -1,12 +1,15 @@
 'use strict';
 // Moduł Wiadomości (odebrane/wysłane, podgląd, odpowiedź, usuwanie).
 
-async function sprawdzPowiadomieniaWiadomosci(pracownikId, mojeImie = "") {
+// `wiadomosci` (opcjonalnie) to już pobrana lista dokumentów — wtedy nie robimy
+// drugiego pełnego odczytu kolekcji. Bez argumentu działa jak dotąd (globalnie).
+async function sprawdzPowiadomieniaWiadomosci(pracownikId, mojeImie = "", wiadomosci = null) {
     try {
-        const snap = await getDocs(collection(db, "wiadomosci"));
+        const daneWiadomosci = Array.isArray(wiadomosci)
+            ? wiadomosci
+            : (await getDocs(collection(db, "wiadomosci"))).docs.map(d => d.data());
         let nieprzeczytaneCnt = 0;
-        snap.forEach(d => {
-            const dane = d.data();
+        daneWiadomosci.forEach(dane => {
             const st = dane.odbiorcyStatus?.[pracownikId] || (mojeImie ? dane.odbiorcyStatus?.[mojeImie] : null);
             if (st && st.przeczytane === false) nieprzeczytaneCnt++;
         });
@@ -178,10 +181,13 @@ window.uruchomNasluchPowiadomienWiadomosci = function () {
     };
 
     const qId = query(collection(db, 'wiadomosci'), where('odbiorcyIds', 'array-contains', uid));
-    nasluchPowiadomienOff = onSnapshot(qId, obsluz(poId), () => window.zatrzymajNasluchPowiadomienWiadomosci());
+    nasluchPowiadomienOff = onSnapshot(qId, obsluz(poId), (e) => {
+        console.warn('Nasłuch wiadomości po ID nie powiódł się:', e);
+        window.zatrzymajNasluchPowiadomienWiadomosci();
+    });
     if (mojeImie) {
         const qImie = query(collection(db, 'wiadomosci'), where('odbiorcy', 'array-contains', mojeImie));
-        nasluchPowiadomienOffImie = onSnapshot(qImie, obsluz(poImieniu), () => {});
+        nasluchPowiadomienOffImie = onSnapshot(qImie, obsluz(poImieniu), (e) => console.warn('Nasłuch wiadomości po imieniu nie powiódł się:', e));
     }
 };
 
@@ -433,7 +439,7 @@ window.zaladujWiadomosci = async function() {
                 <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${ucieczkaHtml(podglad)}</div>
             </div>`;
         }).join('');
-        sprawdzPowiadomieniaWiadomosci(mojId, mojeImie);
+        sprawdzPowiadomieniaWiadomosci(mojId, mojeImie, wszystkie);
     } catch (e) {
         container.innerHTML = '<div class="empty-state">Nie udało się wczytać wiadomości. <button class="btn-sm" onclick="window.zaladujWiadomosci()">Spróbuj ponownie</button></div>';
     }

@@ -192,6 +192,44 @@ window.usunDodatkowaPremiaAdmin = async function(docId) {
     } catch (e) { alert("Błąd usuwania: " + e.message); }
 };
 
+// Statusy premii miesiąca: jedno zapytanie po zakresie ID dokumentów
+// `${miesiac}_...` zamiast 2x getDoc na każdego pracownika (N+1).
+// Gdy zapytanie nie wyjdzie (błąd sieci/indeksu), wracamy do odczytu
+// pojedynczych dokumentów, żeby miesiąc nadal się policzył.
+async function pobierzStatusyPremiiMiesiaca(miesiac, pracownicyList, adminSet) {
+    const wynik = {};
+    const domyslny = p => ({ wliczony: !adminSet.has(p.id), powod: "" });
+    try {
+        const snap = await getDocs(query(
+            collection(db, "premie_statusy"),
+            where(documentId(), '>=', `${miesiac}_`),
+            where(documentId(), '<=', `${miesiac}_\uf8ff`)
+        ));
+        const poId = new Map();
+        snap.forEach(d => poId.set(d.id, d.data()));
+        pracownicyList.forEach(p => {
+            const dane = poId.get(`${miesiac}_${p.id}`)
+                || (p.imieKrotkie ? poId.get(`${miesiac}_${p.imieKrotkie}`) : null);
+            wynik[p.id] = dane || domyslny(p);
+        });
+        return wynik;
+    } catch (e) {
+        console.warn('Nie udało się pobrać statusów premii jednym zapytaniem — odczyt pojedynczych dokumentów:', e);
+    }
+    for (const p of pracownicyList) {
+        try {
+            let snap = await getDoc(doc(db, "premie_statusy", `${miesiac}_${p.id}`));
+            if (!snap.exists() && p.imieKrotkie) {
+                snap = await getDoc(doc(db, "premie_statusy", `${miesiac}_${p.imieKrotkie}`));
+            }
+            wynik[p.id] = snap.exists() ? snap.data() : domyslny(p);
+        } catch (err) {
+            wynik[p.id] = domyslny(p);
+        }
+    }
+    return wynik;
+}
+
 window.zaladujModulPremia = async function() {
     const m = document.getElementById('premia-miesiac').value;
     const container = document.getElementById('premia-wyniki-container');
@@ -220,19 +258,7 @@ window.zaladujModulPremia = async function() {
             wyswietlWarunkiWPaneluAdmina();
         }
 
-        const statusyDocs = await Promise.all(pracownicyList.map(async p => {
-            let snap = await getDoc(doc(db, "premie_statusy", `${m}_${p.id}`));
-            if (!snap.exists() && p.imieKrotkie) {
-                snap = await getDoc(doc(db, "premie_statusy", `${m}_${p.imieKrotkie}`));
-            }
-            return snap;
-        }));
-        const statusyPremiaMap = {};
-        pracownicyList.forEach((p, idx) => {
-            statusyPremiaMap[p.id] = statusyDocs[idx].exists()
-                ? statusyDocs[idx].data()
-                : { wliczony: !adminSet.has(p.id), powod: "" };
-        });
+        const statusyPremiaMap = await pobierzStatusyPremiiMiesiaca(m, pracownicyList, adminSet);
 
         let sumaKawaSklep = 0, sumaHdSklep = 0, sumaSklepSklep = 0;
         const sprzedazPracownikow = {};

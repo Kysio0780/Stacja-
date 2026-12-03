@@ -80,9 +80,11 @@ function identyfikatorUzytkownikaPreferencji() {
     return String(currentUserData.uid || currentUserData.id || "");
 }
 
-async function zapiszPreferencjeDoFirestore() {
+async function zapiszPreferencjeDoFirestore(uidParam) {
     if (ladowaniePreferencji) return;
-    const uid = identyfikatorUzytkownikaPreferencji();
+    // uid z parametru ma pierwszeństwo — przy starcie sesji preferencje są
+    // pobierane równolegle z profilem, zanim currentUserData zostanie ustawione.
+    const uid = String(uidParam || '') || identyfikatorUzytkownikaPreferencji();
     if (!uid) return;
     try {
         await setDoc(doc(db, PREFERENCJE_UZYTKOWNIKA_KOLEKCJA, uid), {
@@ -98,8 +100,8 @@ async function zapiszPreferencjeDoFirestore() {
     }
 }
 
-window.wczytajPreferencjeUzytkownika = async function() {
-    const uid = identyfikatorUzytkownikaPreferencji();
+window.wczytajPreferencjeUzytkownika = async function(uidParam) {
+    const uid = String(uidParam || '') || identyfikatorUzytkownikaPreferencji();
     if (!uid) return;
     try {
         const snap = await getDoc(doc(db, PREFERENCJE_UZYTKOWNIKA_KOLEKCJA, uid));
@@ -126,7 +128,7 @@ window.wczytajPreferencjeUzytkownika = async function() {
         } else {
             // Pierwsze logowanie — ustawienia dotychczas używane na tym urządzeniu
             // stają się domyślnymi dla tego konta.
-            await zapiszPreferencjeDoFirestore();
+            await zapiszPreferencjeDoFirestore(uid);
         }
     } catch (e) {
         ladowaniePreferencji = false;

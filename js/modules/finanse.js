@@ -437,11 +437,18 @@ async function finPobierzRozliczenie(rok, miesiac) {
 // Pierwsza wartość podstawy/stawki pobrana z Pracowników jest od razu zapisywana
 // w rozliczeniu danego miesiąca. Późniejsza zmiana danych pracownika nie nadpisuje
 // więc wartości z poprzednich miesięcy.
-function finZapiszDomyslneRozliczenie(rok, miesiac, pracownikId, pole, wartosc) {
+// Domyślne wartości z Pracowników zapisujemy JEDNYM setDoc({merge:true}) na dokument
+// miesiąca (pracownicy.<id>.podstawa / .stawka) — zamiast N równoległych zapisów
+// tego samego dokumentu. Semantyka bez zmian: tylko pola puste (null), clamp >= 0.
+async function finZapiszDomyslneRozliczenie(rok, miesiac, pracownicy) {
     const id = `${rok}-${finMiesiacStr(miesiac)}`;
-    setDoc(doc(db, FIN_KOLEKCJA_ROZLICZENIE, id), {
-        pracownicy: { [pracownikId]: { [pole]: Math.max(0, wartosc) } }
-    }, { merge: true }).catch(() => {});
+    try {
+        await setDoc(doc(db, FIN_KOLEKCJA_ROZLICZENIE, id), { pracownicy }, { merge: true });
+        return true;
+    } catch (e) {
+        console.warn('Nie udało się zapisać domyślnych wartości rozliczenia:', e);
+        return false;
+    }
 }
 
 // Koszty pracodawcy od wynagrodzeń UoP (20,48% — mnożnik z arkusza Premie2026).
@@ -508,6 +515,11 @@ window.zaladujFinanseRozliczenie = async function() {
             Podstawa i stawka są pobierane z Pracowników tylko przy pierwszym wyświetleniu miesiąca — późniejsze zmiany nie nadpisują wcześniejszych miesięcy.</p>
         </div>`;
 
+        // Zapis domyślnych podstaw/stawek z Pracowników — wartości zbierane
+        // per miesiąc, żeby po renderze zrobić jeden setDoc na dokument miesiąca
+        // (max 3 dokumenty dla kwartału/roku) i pokazać komunikat przy błędzie.
+        const domyslneMiesiecy = [];
+
         okres.miesiace.forEach((miesiac, idx) => {
             const pracownicyDane = (daneRozliczen[idx] || {}).pracownicy || {};
             const premiaPrognozy = FIN_KATEGORIE.reduce((suma, kat) => {
@@ -522,11 +534,14 @@ window.zaladujFinanseRozliczenie = async function() {
                     onkeydown="if(event.key==='Enter'){event.preventDefault();this.value=window.finNormalizujPole(this.value);window.zapiszFinanseRozliczenie(${miesiac},'${pid}','${nazwa}',this.value);}"></td>`;
 
             // Przygotowanie wierszy przed renderem — sumy są potrzebne już w nagłówku miesiąca.
+            // Domyślne wartości tego miesiąca lądują w jednym obiekcie (jeden zapis po renderze).
+            const domyslneMiesiaca = {};
+            const domyslnePracownika = id => (domyslneMiesiaca[id] = domyslneMiesiaca[id] || {});
             const przygotujUop = p => {
                 const danePracownika = { ...(pracownicyDane[p.id] || {}) };
                 if (danePracownika.podstawa == null) {
                     danePracownika.podstawa = finLiczba(p.wynagrodzeniePodstawowe);
-                    finZapiszDomyslneRozliczenie(rok, miesiac, p.id, 'podstawa', danePracownika.podstawa);
+                    domyslnePracownika(p.id).podstawa = Math.max(0, danePracownika.podstawa);
                 }
                 return { p, w: finWynagrodzeniePracownika(danePracownika, false) };
             };
@@ -534,7 +549,7 @@ window.zaladujFinanseRozliczenie = async function() {
                 const danePracownika = { ...(pracownicyDane[p.id] || {}) };
                 if (danePracownika.stawka == null) {
                     danePracownika.stawka = finLiczba(p.stawkaGodzinowa);
-                    finZapiszDomyslneRozliczenie(rok, miesiac, p.id, 'stawka', danePracownika.stawka);
+                    domyslnePracownika(p.id).stawka = Math.max(0, danePracownika.stawka);
                 }
                 if (danePracownika.godziny == null) {
                     danePracownika.godziny = finGodzinyZGrafiku(grafiki[idx], p);
@@ -628,9 +643,18 @@ window.zaladujFinanseRozliczenie = async function() {
             </table></div>`;
 
             html += `</div>`;
+            if (Object.keys(domyslneMiesiaca).length > 0) domyslneMiesiecy.push({ miesiac, pracownicy: domyslneMiesiaca });
         });
 
         kontener.innerHTML = html;
+        if (domyslneMiesiecy.length > 0) {
+            const wynikiZapisow = await Promise.all(domyslneMiesiecy.map(m =>
+                finZapiszDomyslneRozliczenie(rok, m.miesiac, m.pracownicy)
+            ));
+            if (wynikiZapisow.includes(false)) {
+                alert('Nie udało się zapisać domyślnych podstaw/stawek rozliczenia. Sprawdź połączenie i odśwież widok.');
+            }
+        }
     } catch (e) {
         kontener.innerHTML = `<span class="error">Błąd ładowania rozliczenia: ${ucieczkaHtml(e.message)}</span>`;
     }

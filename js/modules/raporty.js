@@ -435,9 +435,22 @@ window.usunDaneRaportow = async function() {
         let usunieto = 0;
         for (const kol of [RAPORTY_PALIWA_KOLEKCJA, RAPORTY_LICZNIKI_KOLEKCJA, RAPORTY_STARE_KOLEKCJA]) {
             const snap = await getDocs(collection(db, kol));
+            // Usuwanie partiami po 400 (limit writeBatch to 500) zamiast
+            // deleteDoc per dokument — mniej round-tripów, ten sam licznik.
+            let partia = writeBatch(db);
+            let wPartii = 0;
             for (const d of snap.docs) {
-                if (d.id && d.id < granica) { await deleteDoc(doc(db, kol, d.id)); usunieto++; }
+                if (!(d.id && d.id < granica)) continue;
+                partia.delete(doc(db, kol, d.id));
+                usunieto++;
+                wPartii++;
+                if (wPartii >= 400) {
+                    await partia.commit();
+                    partia = writeBatch(db);
+                    wPartii = 0;
+                }
             }
+            if (wPartii > 0) await partia.commit();
         }
         await window.zaladujRaporty();
         window.sprawdzBadgeRaportu();

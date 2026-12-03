@@ -37,8 +37,8 @@ window.pobierzPotwierdzenieObecnosci = function(uid, data) {
     return potwierdzeniaGrafiku[kluczObecnosci(uid, data)] || null;
 };
 
-/* Pobiera potwierdzenia dla miesiąca grafiku. Bez tylkoUid pobiera wszystkie;
-   awaryjnie próbuje odczytać dokumenty po kluczach dla przekazanych uidów. */
+/* Pobiera potwierdzenia miesiąca grafiku. Bez tylkoUid pobiera wszystkie; awaryjnie (po
+   błędzie odczytu zbiorczego) czyta jeden zakres dokumentów po polu `data` (`uidyDoProb` — nieużywany). */
 window.zaladujPotwierdzeniaGrafiku = async function(miesiacStr, tylkoUid, uidyDoProb = null) {
     potwierdzeniaGrafiku = {};
     if (!miesiacStr) return;
@@ -55,23 +55,20 @@ window.zaladujPotwierdzeniaGrafiku = async function(miesiacStr, tylkoUid, uidyDo
         const snap = await getDocs(collection(db, POTWIERDZENIA_GRAFIKU_KOLEKCJA));
         snap.forEach(d => zapisz(d.id, d.data()));
     } catch (e) {
-        // Awaryjnie próbujemy czytać dokumenty po kluczach — dla własnego uid
-        // albo dla wszystkich pracowników grafiku, jeśli zapytanie zbiorcze nie wyszło.
-        const uidy = tylkoUid ? [tylkoUid] : (Array.isArray(uidyDoProb) ? uidyDoProb : []);
-        if (uidy.length > 0) {
-            const [rok, m] = miesiacStr.split('-').map(Number);
-            const dni = new Date(rok, m, 0).getDate();
-            for (const uid of uidy) {
-                for (let d = 1; d <= dni; d++) {
-                    const data = `${miesiacStr}-${String(d).padStart(2, '0')}`;
-                    try {
-                        const s = await getDoc(doc(db, POTWIERDZENIA_GRAFIKU_KOLEKCJA, kluczObecnosci(uid, data)));
-                        if (s.exists()) zapisz(s.id, s.data());
-                    } catch (err) { /* brak dostępu do pojedynczego dokumentu */ }
-                }
-            }
-        } else {
-            console.warn("Nie udało się pobrać potwierdzeń obecności:", e);
+        // Awaryjnie: jedno zapytanie o zakres dni miesiąca zamiast getDoc per dzień
+        // (N+1). Dokumenty i tak trafiają przez `zapisz`, więc dni bez wpisu
+        // pozostają bez potwierdzenia — wynik identyczny jak dotąd.
+        try {
+            const [rokAwaryjny, miesiacAwaryjny] = miesiacStr.split('-').map(Number);
+            const dniWMiesiacu = new Date(rokAwaryjny, miesiacAwaryjny, 0).getDate();
+            const snap = await getDocs(query(
+                collection(db, POTWIERDZENIA_GRAFIKU_KOLEKCJA),
+                where('data', '>=', `${miesiacStr}-01`),
+                where('data', '<=', `${miesiacStr}-${String(dniWMiesiacu).padStart(2, '0')}`)
+            ));
+            snap.forEach(d => zapisz(d.id, d.data()));
+        } catch (err) {
+            console.warn("Nie udało się pobrać potwierdzeń obecności:", e || err);
         }
     }
 };

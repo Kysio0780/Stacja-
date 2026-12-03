@@ -55,8 +55,16 @@ service cloud.firestore {
       allow delete: if jestAdminem();
     }
 
+    // Profile użytkowników: czyta każdy zalogowany (potrzebne m.in. do listy
+    // pracowników i sprawdzania roli), zapisuje wyłącznie admin. Bez tego
+    // każdy zalogowany mógł zapisać sobie rola='admin' (eskalacja uprawnień).
+    match /uzytkownicy/{dokument} {
+      allow read: if zalogowany();
+      allow write: if jestAdminem();
+    }
+
     match /{kolekcja}/{dokument} {
-      allow read, write: if zalogowany() && kolekcjaAplikacji(kolekcja);
+      allow read, write: if zalogowany() && kolekcjaAplikacji(kolekcja) && kolekcja != 'uzytkownicy';
     }
 
     // Tokeny FCM: użytkownik zapisuje i usuwa wyłącznie swój token.

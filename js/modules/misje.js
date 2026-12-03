@@ -2,9 +2,11 @@
 // Moduł Misje (zadania dla pracowników).
 
 /* ==================== MISJE ==================== */
-async function sprawdzPowiadomieniaMisje(pracownikId, imieKrotkie, czyAdmin) {
+// `snapMisji` (opcjonalny) — już pobrana lista misji, żeby badge nie robił
+// drugiego pełnego odczytu tej samej kolekcji. Bez argumentu działa globalnie.
+async function sprawdzPowiadomieniaMisje(pracownikId, imieKrotkie, czyAdmin, snapMisji = null) {
     try {
-        const snap = await window.zPonowieniem(() => getDocs(collection(db, "misje")));
+        const snap = snapMisji || await window.zPonowieniem(() => getDocs(collection(db, "misje")));
         const dzisiajStr = pobierzDzisiejszaDateStr();
         let noweCnt = 0;
         let misjaNaDzis = false;
@@ -158,6 +160,7 @@ window.zaladujMisje = async function() {
             [STATUSY_MISJI.NOWE]: 'badge-pending'
         };
 
+        const zalegleDoZapisu = [];
         for (const docSnap of snap.docs) {
             const id = docSnap.id, d = docSnap.data();
             if (!czyAdmin && !czyPracownikPasuje(d, mojId, mojeImie)) continue;
@@ -167,7 +170,7 @@ window.zaladujMisje = async function() {
                 STATUSY_MISJI.ZROBIONE, STATUSY_MISJI.ZALICZONE, STATUSY_MISJI.PO_CZASIE
             ].includes(aktualnyStatus)) {
                 aktualnyStatus = STATUSY_MISJI.PO_CZASIE;
-                await setDoc(doc(db, "misje", id), { status: STATUSY_MISJI.PO_CZASIE }, { merge: true });
+                zalegleDoZapisu.push(id);
             }
 
             count++;
@@ -192,7 +195,22 @@ window.zaladujMisje = async function() {
         container.innerHTML = alertHtml + (count === 0
             ? pustyStan('i-target', 'Brak misji', 'Gdy pojawi się nowe zadanie, pokaże się tutaj.')
             : html + `</table></div>`);
-        sprawdzPowiadomieniaMisje(mojId, pobierzImieKrotkie(mojeImie), czyAdmin);
+        // Zaległe misje zapisujemy jednym writeBatch (partie po 500) zamiast
+        // setDoc per dokument — ten sam efekt, mniej round-tripów.
+        if (zalegleDoZapisu.length > 0) {
+            try {
+                for (let i = 0; i < zalegleDoZapisu.length; i += 500) {
+                    const partia = writeBatch(db);
+                    zalegleDoZapisu.slice(i, i + 500).forEach(id => {
+                        partia.set(doc(db, "misje", id), { status: STATUSY_MISJI.PO_CZASIE }, { merge: true });
+                    });
+                    await partia.commit();
+                }
+            } catch (e) {
+                console.warn('Nie udało się zapisać statusów „po czasie" dla zaległych misji:', e);
+            }
+        }
+        sprawdzPowiadomieniaMisje(mojId, pobierzImieKrotkie(mojeImie), czyAdmin, snap);
     } catch (e) { container.innerHTML = '<div class="empty-state">Błąd pobierania. <button class="btn-sm" onclick="window.zaladujMisje()">Spróbuj ponownie</button></div>'; }
 };
 
