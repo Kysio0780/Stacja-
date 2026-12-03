@@ -1,6 +1,6 @@
 # 01-core.md — warstwa `js/core/` + config
 
-Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `a58db0b948c3ea9503000caf6a04faed11e3f5f2`.
+Data: 2026-12-03 (push pakietu wydajnosciowego; linie aktualne). HEAD `main`: `33f8fd84c528b8de4df1a6452c38214280a78fa8`.
 
 ## Kolejność ładowania (index.html 1662–1712)
 
@@ -18,13 +18,13 @@ Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `a58db0b948c3ea9503000caf6a
 | Plik | Rola | Kluczowe symbole (linia) |
 |---|---|---|
 | `js/config.js` | Konfiguracja Firebase + VAPID | `FIREBASE_CONFIG` (2), `FIREBASE_VAPID_KEY` (11) |
-| `js/core/firebase.js` | Rozwija `window.FB` na globalne `db`, `auth` + persistent cache | `app` (15), `auth` (16), `db` (21–29) |
+| `js/core/firebase.js` | Rozwija `window.FB` na globalne `db`, `auth` + persistent cache | `app` (15), `auth` (16), `db` (21–29); import `writeBatch`, `documentId` (7) — potrzebne do batchy i zapytań po ID |
 | `js/core/state.js` | Współdzielony stan + stałe | `currentUserData` (4), `aktualneDaneSprzatania` (5), `listaTowarowTps` (8), `DOMYSLNE_POLKI` (10) |
 | `js/core/utils.js` | Daty, ucieczka HTML/JS, kompresja zdjęć, szkielety ładowania, model danych | `formatujDateLokalna` (4), `pobierzDzisiejszaDateStr` (8), `szkieletListy` (22, z awatarem — listy osób), `szkieletListyBezAvatara` (28, `.skeleton-full` — tabele/listy nieosobowe), `pobierzBiezacyOkresSystemowy` (94), `ucieczkaHtml` (102), `bezpiecznyObrazSrc` (111), `ucieczkaJs` (118), `STATUSY_MISJI` (131), `pobierzDateDoObiektu` (170), `formatujDateCzasDoWyswietlenia` (205), `pobierzListePracownikow` (216) |
 | `js/core/ui.js` | Modale, dropdown, Esc/prawy klik, toasty, retry | `ZAMYKANIE_OKIEN` (8), `obsluzCofanie` (46), `powiadomienie` (253), `alert`→toast (283), `zPonowieniem` (286) |
 | `js/core/zoom.js` | Podgląd/zoom zdjęć nad modalami | `otworzZoomZdjecia` (11), `zamknijZoomZdjecia` (25) |
-| `js/core/settings.js` | Motywy, czcionka, hasło, preferencje per user, próg biometrii | `prawidlowyMotyw` (19), `prawidlowyCzasBiometrii` (37), `odswiezPoleBiometrii` (44), `pobierzCzasBiometriiUzytkownika` (50), `ustawCzasBiometriiUzytkownika` (51), `pobierzBiometrieZCache` (68), `zapiszPreferencjeDoFirestore` (83), `wczytajPreferencjeUzytkownika` (101), `zmienMotyw` (137), `zmienWlasneHasloPotwierdz` (188) |
-| `js/core/storage-stats.js` | Licznik rozmiaru zdjęć w Firestore (tylko admin) | `KOLEKCJE_ZE_ZDJECIAMI` (6 = planogramy, wiadomosci, sprzatanie), `obliczRozmiarZdjecWBazie` (41), `odswiezRozmiarZdjec` (91), `inicjalizujWskaznikMagazynu` (121: toggle `.hidden` dla nie-admina, cache → wynik) |
+| `js/core/settings.js` | Motywy, czcionka, hasło, preferencje per user, próg biometrii | `prawidlowyMotyw` (19), `prawidlowyCzasBiometrii` (37), `odswiezPoleBiometrii` (44), `pobierzCzasBiometriiUzytkownika` (50), `ustawCzasBiometriiUzytkownika` (51), `pobierzBiometrieZCache` (68), `zapiszPreferencjeDoFirestore` (83, opcjonalny `uidParam` — start sesji woła z `user.uid`, zanim `currentUserData` istnieje), `wczytajPreferencjeUzytkownika` (103, opcjonalny `uidParam`), `zmienMotyw` (139), `zmienWlasneHasloPotwierdz` (190) |
+| `js/core/storage-stats.js` | Licznik rozmiaru zdjęć w Firestore (tylko admin) | `KOLEKCJE_ZE_ZDJECIAMI` (6 = planogramy, wiadomosci, sprzatanie), `obliczRozmiarZdjecWBazie` (41), cache: `zapiszCacheRozmiaru` (75), `odczytajCacheRozmiaru` (81), `TTL_CACHE_ROZMIARU_MS` (93 = 10 min), `cacheRozmiaruAktualny` (95), `odswiezRozmiarZdjec` (99, ręczne odświeżenie zawsze pełny skan), `inicjalizujWskaznikMagazynu` (129: toggle `.hidden` dla nie-admina, świeży cache ≤ 10 min → bez skanu) |
 | `js/core/router.js` | Routing po hashu + wygląd menu głównego | `hashchange` (5), `otworzModul` (104); menu: `MENU_WIDOK_KEY` (107 = `sklep_menu_widok`), `prawidlowyWidokMenu` (108, fallback „kol2"), `zastosujWidokMenu` (111), `zmienWidokMenu` (117, localStorage + natychmiast), init (124), title/aria-label kafelków (126–134) |
 | `js/core/native.js` | Nakładka Capacitor (aparat, biometria, exit, okno systemowe) | `oznaczOknoSystemowe` (13), `skonsumujOknoSystemowe` (46), `NativeApp` (37), `czyDostepnaBiometria` (48), `zweryfikujBiometrie` (58), `takePicture` (85), `zamknijAplikacje` (101) |
 | `js/core/czas-blokady.js` | Czysta logika progu bezczynności (testowalna w Node) | `DOMYSLNY_PROG_MINUT` (12), `DOZWOLONE_PROGI` (13 = [1,3,5]; legacy 15→5), `prawidlowyProg` (15), `czyMinelaBezczynnosc` (22); eksport UMD (`module.exports` + `window`) |

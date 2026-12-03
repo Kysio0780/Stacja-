@@ -1,16 +1,18 @@
 # 02-modules.md — moduły `js/modules/`
 
-Data: 2026-12-02 00:15 (Europe/Warsaw). HEAD `main`: `a58db0b948c3ea9503000caf6a04faed11e3f5f2`.
+Data: 2026-12-03 (push pakietu wydajnosciowego; linie aktualne). HEAD `main`: `33f8fd84c528b8de4df1a6452c38214280a78fa8`.
 Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | max 1 pułapka. (finanse.js → `04-finanse.md`)
 
 ## grafik.js — Grafik interaktywny (plan, święta, statystyki, urlopy)
 - `zaladujGrafikInteraktywny` (175), `renderujGrafikInteraktywny` (433), `obliczWielkanoc` (45), `pobierzPolskieSwieta` (63), `walidujObsadeGrafiku` (343), `otworzModalKomorkiGrafiku` (775), `zapiszGrafikInteraktywny` (868), `przeniesUrlopyNaKolejnyMiesiac` (922).
 - Firestore: `grafiki`, `uzytkownicy`. CSS: `06-grafik.css`, `05-tables.css`.
 - Pułapka: pierwszy zapis (create) wysyła powiadomienie push, ponowny zapis opublikowany już nie (trig­ger Functions).
+- Ucieczka: identyfikatory w `onclick`/`data-emp` idą przez `ucieczkaHtml(ucieczkaJs(...))` (573, 632, 661, 670, 679, 705), `cellText` przez `ucieczkaHtml` (583).
 
 ## grafik-obecnosc.js — Potwierdzanie obecności
-- `zaladujPotwierdzeniaGrafiku` (42), `zapiszPotwierdzenieObecnosci` (118), `otworzModalObecnosciGrafiku` (210), `sprawdzObecnoscGrafikuGlobal` (306), `domyslneGodzinyPotwierdzenia` (184).
+- `zaladujPotwierdzeniaGrafiku` (42), `zapiszPotwierdzenieObecnosci` (115), `otworzModalObecnosciGrafiku` (207), `sprawdzObecnoscGrafikuGlobal` (303), `domyslneGodzinyPotwierdzenia` (181).
 - Firestore: `potwierdzenia_obecnosci`, `grafiki`. CSS: `06-grafik.css`, `00-variables-themes.css` (`--obecnosc-*`).
+- Awaryjny odczyt (58–72): po błędzie `getDocs` całej kolekcji jeden `query` z zakresem `where('data','>=',…)`/`where('data','<=',…)` na miesiąc — bez N+1 `getDoc` per uid × dzień; `uidyDoProb` w sygnaturze (42) nieużywany (zgodność wywołań).
 - Pułapka: silne sprzężenie z grafik.js (wzajemne wywołania) i grafik-druk.js.
 
 ## grafik-druk.js — Wydruk/PDF listy obecności (jsPDF + html2canvas)
@@ -24,7 +26,7 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Pułapka: router wymaga `window.pokazWidokMiesieczny` — jego brak = komunikat „moduł nie został załadowany".
 
 ## raporty.js — Raporty operacyjne (paliwa, liczniki)
-- `zaladujRaporty` (449), `otworzModalRaportu` (220), `zapiszRaportPaliw` (292), `zapiszRaportLicznikow` (318), `sprawdzBadgeRaportu` (83), `odswiezRaportPaliwa` (161), `usunDaneRaportow` (419).
+- `zaladujRaporty` (462), `otworzModalRaportu` (220), `zapiszRaportPaliw` (292), `zapiszRaportLicznikow` (318), `sprawdzBadgeRaportu` (83), `odswiezRaportPaliwa` (161), `usunDaneRaportow` (419: `writeBatch` partiami po 400, 438–453, licznik `usunieto` bez zmian).
 - Firestore: `raporty_paliwa`, `raporty_liczniki`, `raporty_operacyjne`. CSS: `09-modules-misc.css` (130).
 - Pułapka: pierwszy zapis dnia wysyła push do admina (stockout: tylko paliwa bez zapasu).
 
@@ -50,23 +52,25 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Firestore: `liczenie`. CSS: `05-tables.css`, `07-components.css`.
 
 ## premia.js — Kalkulator premii
-- `zaladujModulPremia` (195), `dodajWarunekPremiaAdmin` (32), `zapiszPuleIPulaWarunkowAdmin` (118), `zapiszDodatkowaPremiaAdmin` (157), `zapiszStanWarunkuPracownika` (135).
+- `zaladujModulPremia` (233), `dodajWarunekPremiaAdmin` (32), `zapiszPuleIPulaWarunkowAdmin` (118), `zapiszDodatkowaPremiaAdmin` (157), `zapiszStanWarunkuPracownika` (135).
+- Statusy miesiąca bez N+1: `pobierzStatusyPremiiMiesiaca` (199) — jedno `query` po zakresie `documentId()` (`${miesiac}_` … `${miesiac}_\uf8ff`, 203–207) + mapa po id, fallback `getDoc` po `imieKrotkie` (219–229) przy błędzie zapytania; `pobierzUzytkownikowMap` (8) — wspólny odczyt `uzytkownicy` dla premii.
 - Firestore: `premie_pule`, `premie_statusy`, `premie_dodatkowe`, `sprzedaz`, `uzytkownicy`. CSS: `07-components.css`, `05-tables.css`.
 - Szczegóły: `04-finanse.md` (premie powiązane z rozliczeniem).
 
 ## pracownicy.js — Dane pracowników
-- `zaladujlistePracownikow` (106: tabela Pracownik/Umowa-Etat/Badania/Sanepid/BHP, wiersz klikalny + Enter/Space; render w kolejności alfabetycznej — `kluczSortowaniaPracownika` (95) bierze nazwisko z pola `imie` („Imię Nazwisko”), `porownajPracownikowPoNazwisku` (102) sortuje `localeCompare('pl')`), `otworzEdycjePracownikaPoId` (141), `otworzEdycjePracownika` (161), `zapiszEdycjePracownika` (189: `telefon` 227), `dodajPracownika` (275: `telefon` 311), `sprawdzPowiadomieniaPracownicyGlobal` (41).
+- `zaladujlistePracownikow` (108: tabela Pracownik/Umowa-Etat/Badania/Sanepid/BHP, wiersz klikalny + Enter/Space; render w kolejności alfabetycznej — `kluczSortowaniaPracownika` (97) bierze nazwisko z pola `imie` („Imię Nazwisko”), `porownajPracownikowPoNazwisku` (104) sortuje `localeCompare('pl')`), `otworzEdycjePracownikaPoId` (143), `otworzEdycjePracownika` (163), `zapiszEdycjePracownika` (191: `telefon` 229), `dodajPracownika` (277: `telefon` 313), `sprawdzPowiadomieniaPracownicyGlobal` (43: opcjonalny `snapPracownikow` — `zaladujlistePracownikow` przekazuje już pobraną listę (140), więc badge nie robi drugiego `getDocs`; bez argumentu działa globalnie, np. z `auth.js`).
 - Login AO / Numer Vitay / Telefon tylko w szczegółach (modal, index.html:1387–1396; formularz dodawania 1275–1284).
 - Firestore: `uzytkownicy` (pole `telefon`, brak migracji). CSS: `02-forms-buttons.css`, `05-tables.css`.
 - Pułapka: dodanie pracownika tworzy konto Auth pomocniczą aplikacją (`initializeApp` secondary, rollback przy błędzie).
 
 ## wiadomosci.js — Poczta wewnętrzna + czat
-- `zaladujWiadomosci` (374), `otworzCzat` (442), `wyslijWiadomosc` (255), `wyslijWiadomoscWWatku` (580), `uruchomNasluchPowiadomienWiadomosci` (132), `otworzPodgladWiadomosci` (623), `wypelnijAdresatowDoCheckboxow` (215).
+- `zaladujWiadomosci` (380), `otworzCzat` (448), `wyslijWiadomosc` (261), `wyslijWiadomoscWWatku` (586), `uruchomNasluchPowiadomienWiadomosci` (135), `otworzPodgladWiadomosci` (629), `wypelnijAdresatowDoCheckboxow` (221).
 - Firestore: `wiadomosci`, `uzytkownicy`, `pushWysylki`, `pushObecnosc`. CSS: `09-modules-misc.css` (1, 39).
+- Badge: `sprawdzPowiadomieniaWiadomosci` (6) przyjmuje opcjonalnie już pobrane wiadomości — `zaladujWiadomosci` przekazuje je (442), więc nie ma drugiego pełnego `getDocs`; bez argumentu (np. po otwarciu czatu, 525) czyta kolekcję jak dotąd (bez `limit`/`orderBy`).
 - Pułapka: badge licznika `#wiadomosci-badge` pokazuje „0"/liczbę — widoczny we wszystkich wariantach menu.
 
 ## misje.js — Zadania dla pracowników
-- `zaladujMisje` (138: automatyczne `po czasie` dla `doKiedy` < dziś poza ZROBIONE/ZALICZNE/PO CZASIE, zapis `setDoc` tylko dla zaległych), `dodajMisje` (106), `otworzModalUniwersalnaMisja` (199: NOWE → ODEBRANE przy odczycie przez nie-admina, inne statusy nietknięte), `zapiszUniwersalnaMisja` (242), `sprawdzPowiadomieniaMisje` (5: licznik NOWE oraz badge „!” na kafelku w ostatnim dniu terminu, status NOWE/ODEBRANE; `#misje-badge` index.html:273).
+- `zaladujMisje` (140: automatyczne `po czasie` dla `doKiedy` < dziś poza ZROBIONE/ZALICZNE/PO CZASIE; zaległe zbierane w `zalegleDoZapisu` i zapisywane jednym `writeBatch` partiami po 500 (200–212) po renderze, błąd tylko `console.warn`), `dodajMisje` (108), `otworzModalUniwersalnaMisja` (217: NOWE → ODEBRANE przy odczycie przez nie-admina, inne statusy nietknięte), `zapiszUniwersalnaMisja` (260), `sprawdzPowiadomieniaMisje` (7: licznik NOWE oraz badge „!” na kafelku w ostatnim dniu terminu, status NOWE/ODEBRANE; opcjonalny `snapMisji` — `zaladujMisje` przekazuje pobraną listę (213), `#misje-badge` index.html:273).
 - Firestore: `misje`, `uzytkownicy`. CSS: `07-components.css`. Pułapka: trigger Functions wysyła push tylko dla `status === 'nowe'`.
 
 ## marketing.js — Akcje promocyjne
@@ -88,7 +92,7 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Firestore: `pushTokens`. Zależność: `window.NativeBridge.PushNotifications` (native-entry.js). Szczegóły: `05-mniejsze.md`.
 
 ## auth.js — Logowanie/biometria (ładowany OSTATNI, uruchamia apkę)
-- `zaloguj` (360), `wyloguj` (395), `odblokujBiometria` (162, limit 2 prób), `ustawBiometrieUzytkownika` (290), `bindPrzelacznikaBiometrii` (265), `onAuthStateChanged` (427: reset stanu przy zmianie uid, start powiadomień 458).
+- `zaloguj` (360), `wyloguj` (395), `odblokujBiometria` (162, limit 2 prób), `ustawBiometrieUzytkownika` (290), `bindPrzelacznikaBiometrii` (265), `onAuthStateChanged` (427: reset stanu przy zmianie uid, profil + preferencje równolegle `Promise.all` (438–444, preferencje dostają `user.uid`), `currentUserData` i UI dopiero po nich (445–447), start powiadomień 459).
 - Blokada po bezczynności: `resetStanBlokadyBiometrycznej` (26), `sprawdzBiometrieDostepna` (37), `zaplanujTimerBezczynnosci` (67), `ustawBlokadeTresci` (121, `inert`/`aria-hidden`), `pokazBlokadeBiometryczna` (133), `ukryjBlokadeBiometryczna` (154), `rejestrujSluchaczeBezczynnosci` (225), `ustawWstepnaBlokade` (412).
 - Biometria UI: `#biometria-dd` (index.html:203–204) — opcje off/1/3/5; blokada nakładka `#blokada-biometryczna`.
 - Firestore: `uzytkownicy`, `preferencje_uzytkownika`. Pułapka: bez PIN fallback — po 2 błędach tylko „Wyloguj".
