@@ -1,17 +1,13 @@
 'use strict';
-// Cykliczne przypomnienia o notatkach admina. Czysta logika dat jest oddzielona
-// od adaptera Firebase, dzięki czemu można ją testować bez deployu i sekretów.
+// Przypomnienia o notatkach admina o stałych godzinach (9:00 i 13:00
+// Europe/Warsaw), powtarzane codziennie dla niezrealizowanych notatek.
+// Czysta logika dat jest oddzielona od adaptera Firebase, dzięki czemu
+// można ją testować bez deployu i sekretów.
 
 const { wyslijDoOdbiorcow } = require('./logika');
 
 const STREFA_NOTATEK = 'Europe/Warsaw';
-const GODZINA_PRZYPOMNIENIA = 9;
-const OPCJE_WZGLEDNE = Object.freeze([
-    { klucz: 'przed7', dni: 7, etykieta: '7 dni przed terminem' },
-    { klucz: 'przed2', dni: 2, etykieta: '2 dni przed terminem' },
-    { klucz: 'przed1', dni: 1, etykieta: '1 dzień przed terminem' },
-    { klucz: 'wDniu', dni: 0, etykieta: 'w ostatnim dniu terminu' }
-]);
+const GODZINY_PRZYPOMNIEN = Object.freeze(['9:00', '13:00']);
 
 const formatStrefy = new Intl.DateTimeFormat('en-CA', {
     timeZone: STREFA_NOTATEK,
@@ -20,31 +16,12 @@ const formatStrefy = new Intl.DateTimeFormat('en-CA', {
     hourCycle: 'h23'
 });
 
-function parsujDateCzas(wartosc) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(String(wartosc || ''));
+function parsujGodzine(wartosc) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(wartosc || ''));
     if (!m) return null;
-    const czesci = {
-        rok: Number(m[1]), miesiac: Number(m[2]), dzien: Number(m[3]),
-        godzina: m[4] === undefined ? 0 : Number(m[4]),
-        minuta: m[5] === undefined ? 0 : Number(m[5])
-    };
-    const kontrola = new Date(Date.UTC(czesci.rok, czesci.miesiac - 1, czesci.dzien));
-    if (kontrola.getUTCFullYear() !== czesci.rok
-        || kontrola.getUTCMonth() !== czesci.miesiac - 1
-        || kontrola.getUTCDate() !== czesci.dzien
-        || czesci.godzina > 23 || czesci.minuta > 59) return null;
-    return czesci;
-}
-
-function przesunDniKalendarzowe(data, dni) {
-    const przesunieta = new Date(Date.UTC(data.rok, data.miesiac - 1, data.dzien - dni));
-    return {
-        rok: przesunieta.getUTCFullYear(),
-        miesiac: przesunieta.getUTCMonth() + 1,
-        dzien: przesunieta.getUTCDate(),
-        godzina: GODZINA_PRZYPOMNIENIA,
-        minuta: 0
-    };
+    const godzina = Number(m[1]);
+    const minuta = Number(m[2]);
+    return godzina > 23 || minuta > 59 ? null : { godzina, minuta };
 }
 
 function offsetStrefyMs(czasMs) {
@@ -72,41 +49,50 @@ function czasLokalnyNaMs(czesci) {
     return wynik;
 }
 
+function dzisiejszeCzesciStrefy(terazMs) {
+    const czesci = {};
+    formatStrefy.formatToParts(new Date(terazMs)).forEach(p => {
+        if (p.type !== 'literal') czesci[p.type] = Number(p.value);
+    });
+    return { rok: czesci.year, miesiac: czesci.month, dzien: czesci.day };
+}
+
+function dataIsoCzesci(czesci) {
+    return `${String(czesci.rok).padStart(4, '0')}-${String(czesci.miesiac).padStart(2, '0')}-${String(czesci.dzien).padStart(2, '0')}`;
+}
+
+// Codzienne przypomnienia: dzisiejsze wystąpienia wybranych godzin, których
+// czas już minął, a znacznika wysyłki (data|godzina) jeszcze nie ma.
+// Stary format pola przypomnienia (obiekt) jest ignorowany.
 function przypomnieniaDoWyslania(notatka, terazMs = Date.now()) {
     if (!notatka || notatka.status === 'zrealizowana') return [];
-    const p = notatka.przypomnienia && typeof notatka.przypomnienia === 'object'
-        ? notatka.przypomnienia
-        : {};
+    const wybrane = notatka.przypomnienia;
+    if (!Array.isArray(wybrane) || !wybrane.length) return [];
     const wyslane = new Set(Array.isArray(notatka.przypomnieniaWyslane)
         ? notatka.przypomnieniaWyslane.map(String)
         : []);
+
+    const dzis = dzisiejszeCzesciStrefy(terazMs);
+    const dataDzis = dataIsoCzesci(dzis);
     const wynik = [];
-
-    if (p.wlasna) {
-        const czesci = parsujDateCzas(p.wlasna);
-        if (czesci) {
-            const czasMs = czasLokalnyNaMs(czesci);
-            const kluczWyslany = `wlasna|${czasMs}`;
-            if (czasMs <= terazMs && !wyslane.has(kluczWyslany)) {
-                wynik.push({ klucz: 'wlasna', etykieta: 'własna data', czasMs, kluczWyslany });
-            }
-        }
-    }
-
-    const termin = parsujDateCzas(notatka.termin);
-    if (termin) {
-        OPCJE_WZGLEDNE.forEach(opcja => {
-            if (!p[opcja.klucz]) return;
-            const czasMs = czasLokalnyNaMs(przesunDniKalendarzowe(termin, opcja.dni));
-            const kluczWyslany = `${opcja.klucz}|${notatka.termin}|${czasMs}`;
-            if (czasMs <= terazMs && !wyslane.has(kluczWyslany)) {
-                wynik.push({
-                    klucz: opcja.klucz, etykieta: opcja.etykieta,
-                    czasMs, kluczWyslany
-                });
-            }
+    GODZINY_PRZYPOMNIEN.forEach(godzina => {
+        if (!wybrane.includes(godzina)) return;
+        const czesciGodziny = parsujGodzine(godzina);
+        if (!czesciGodziny) return;
+        const czasMs = czasLokalnyNaMs({
+            rok: dzis.rok, miesiac: dzis.miesiac, dzien: dzis.dzien,
+            godzina: czesciGodziny.godzina, minuta: czesciGodziny.minuta
         });
-    }
+        const kluczWyslany = `${dataDzis}|${godzina}`;
+        if (czasMs <= terazMs && !wyslane.has(kluczWyslany)) {
+            wynik.push({
+                klucz: godzina,
+                etykieta: `codziennie ${godzina}`,
+                czasMs,
+                kluczWyslany
+            });
+        }
+    });
     return wynik.sort((a, b) => a.czasMs - b.czasMs);
 }
 
@@ -155,6 +141,7 @@ async function przetworzPrzypomnieniaNotatek(ctx, notatki, odbiorcy, opcje = {})
 
 module.exports = {
     STREFA_NOTATEK,
+    GODZINY_PRZYPOMNIEN,
     czasLokalnyNaMs,
     przypomnieniaDoWyslania,
     dokumentWysylki,

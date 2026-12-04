@@ -1,20 +1,15 @@
 'use strict';
 // Moduł Notatki (tylko administrator): CRUD, zdjęcie w Firebase Storage
-// i przypomnienia lokalne. Po wdrożeniu Functions te same przypomnienia
-// wysyła też cykliczny FCM, gdy aplikacja jest zamknięta.
+// i przypomnienia lokalne o stałych godzinach (9:00 i 13:00 Europe/Warsaw),
+// powtarzane codziennie dla niezrealizowanych notatek. Te same przypomnienia
+// wysyła Cloud Function (FCM), gdy aplikacja jest zamknięta.
 
 const NOTATKI_KOLEKCJA = 'notatki';
 const NOTATKI_STATUS_NIEZREALIZOWANA = 'niezrealizowana';
 const NOTATKI_STATUS_ZREALIZOWANA = 'zrealizowana';
-const NOTATKI_GODZINA_PRZYPOMNIENIA = 9;
 const NOTATKI_MAX_KB_ZDJECIA = 450;
-
-const NOTATKI_PRZYPOMNIENIA_WZGLEDNE = Object.freeze([
-    { klucz: 'przed7', dni: 7, etykieta: '7 dni przed terminem', pole: 'notatka-przyp-7' },
-    { klucz: 'przed2', dni: 2, etykieta: '2 dni przed terminem', pole: 'notatka-przyp-2' },
-    { klucz: 'przed1', dni: 1, etykieta: '1 dzień przed terminem', pole: 'notatka-przyp-1' },
-    { klucz: 'wDniu', dni: 0, etykieta: 'w ostatnim dniu terminu', pole: 'notatka-przyp-0' }
-]);
+const NOTATKI_STREFA = 'Europe/Warsaw';
+const NOTATKI_GODZINY_PRZYPOMNIEN = Object.freeze(['9:00', '13:00']);
 
 let notatkiCache = [];
 let notatkiCacheGotowy = false;
@@ -67,9 +62,12 @@ async function usunPlikZdjeciaNotatki(notatkaId, sciezka) {
 
 function normalizujNotatke(id, dane) {
     const d = dane || {};
-    const przypomnienia = d.przypomnienia && typeof d.przypomnienia === 'object'
-        ? d.przypomnienia
-        : {};
+    // Nowy model: przypomnienia to lista godzin ["9:00","13:00"], powtarzanych
+    // codziennie dopóki notatka jest niezrealizowana. Stary format (obiekt z
+    // datą własną i opcjami względnymi) jest ignorowany — nie wyzwala wysyłki.
+    const przypomnienia = Array.isArray(d.przypomnienia)
+        ? d.przypomnienia.filter(g => NOTATKI_GODZINY_PRZYPOMNIEN.includes(String(g)))
+        : [];
     return {
         id: String(id),
         tytul: String(d.tytul || ''),
@@ -80,13 +78,7 @@ function normalizujNotatke(id, dane) {
         status: d.status === NOTATKI_STATUS_ZREALIZOWANA
             ? NOTATKI_STATUS_ZREALIZOWANA
             : NOTATKI_STATUS_NIEZREALIZOWANA,
-        przypomnienia: {
-            wlasna: String(przypomnienia.wlasna || ''),
-            przed7: !!przypomnienia.przed7,
-            przed2: !!przypomnienia.przed2,
-            przed1: !!przypomnienia.przed1,
-            wDniu: !!przypomnienia.wDniu
-        },
+        przypomnienia: NOTATKI_GODZINY_PRZYPOMNIEN.filter(g => przypomnienia.includes(g)),
         przypomnieniaWyslane: Array.isArray(d.przypomnieniaWyslane)
             ? d.przypomnieniaWyslane.map(String)
             : [],
@@ -101,79 +93,79 @@ function znajdzNotatke(id) {
     return notatkiCache.find(n => n.id === String(id)) || null;
 }
 
-function pobierzTerminNotatki(notatka) {
-    if (!notatka || !notatka.termin) return null;
-    const data = pobierzDateDoObiektu(notatka.termin);
-    if (!data) return null;
-    data.setHours(0, 0, 0, 0);
-    return data;
+// Czas w Europe/Warsaw — przypomnienia są tam rozliczane także po stronie
+// Cloud Function, więc aplikacja i FCM używają tych samych znaczników wysyłki.
+function czesciCzasuWarszawa(terazMs) {
+    const czesci = {};
+    new Intl.DateTimeFormat('en-CA', {
+        timeZone: NOTATKI_STREFA,
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hourCycle: 'h23'
+    }).formatToParts(new Date(terazMs)).forEach(p => {
+        if (p.type !== 'literal') czesci[p.type] = Number(p.value);
+    });
+    return czesci;
 }
 
-function pobierzDatePrzypomnienia(notatka, klucz) {
-    if (!notatka || notatka.status === NOTATKI_STATUS_ZREALIZOWANA) return null;
-    const p = notatka.przypomnienia || {};
-    if (klucz === 'wlasna') {
-        if (!p.wlasna) return null;
-        return pobierzDateDoObiektu(p.wlasna);
-    }
-    return pobierzDatePrzypomnieniaWzglednego(notatka, klucz);
+function offsetWarszawyMs(czasMs) {
+    const c = czesciCzasuWarszawa(czasMs);
+    const jakUtc = Date.UTC(c.year, c.month - 1, c.day, c.hour, c.minute, c.second);
+    return jakUtc - Math.floor(czasMs / 1000) * 1000;
 }
 
-function pobierzDatePrzypomnieniaWzglednego(notatka, klucz) {
-    const opcja = NOTATKI_PRZYPOMNIENIA_WZGLEDNE.find(o => o.klucz === klucz);
-    const termin = pobierzTerminNotatki(notatka);
-    if (!opcja || !termin) return null;
-    termin.setHours(NOTATKI_GODZINA_PRZYPOMNIENIA, 0, 0, 0);
-    termin.setDate(termin.getDate() - opcja.dni);
-    return termin;
+// Zamiana lokalnej godziny w Europe/Warsaw na ms UTC (z obsługą zmiany czasu).
+function czasWarszawaNaMs(czesci) {
+    const jakUtc = Date.UTC(
+        czesci.rok, czesci.miesiac - 1, czesci.dzien,
+        czesci.godzina || 0, czesci.minuta || 0, 0
+    );
+    const pierwszyOffset = offsetWarszawyMs(jakUtc);
+    let wynik = jakUtc - pierwszyOffset;
+    const drugiOffset = offsetWarszawyMs(wynik);
+    if (drugiOffset !== pierwszyOffset) wynik = jakUtc - drugiOffset;
+    return wynik;
 }
 
-function czyPrzypomnienieWybrane(notatka, klucz) {
-    if (!notatka) return false;
-    const p = notatka.przypomnienia || {};
-    if (klucz === 'wlasna') return !!p.wlasna;
-    return !!p[klucz];
+function parsujGodzinePrzypomnienia(wartosc) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(wartosc || ''));
+    if (!m) return null;
+    const godzina = Number(m[1]);
+    const minuta = Number(m[2]);
+    return godzina > 23 || minuta > 59 ? null : { godzina, minuta };
 }
 
-function pobierzWybranePrzypomnienia(notatka) {
+// Dzisiejsze wystąpienia wybranych przypomnień (codzienne, niezależne od terminu).
+function pobierzWybranePrzypomnienia(notatka, terazMs = Date.now()) {
     const wynik = [];
     if (!notatka || notatka.status === NOTATKI_STATUS_ZREALIZOWANA) return wynik;
+    if (!Array.isArray(notatka.przypomnienia) || !notatka.przypomnienia.length) return wynik;
 
-    if (czyPrzypomnienieWybrane(notatka, 'wlasna')) {
-        const data = pobierzDatePrzypomnienia(notatka, 'wlasna');
-        if (data) {
-            wynik.push({
-                klucz: 'wlasna',
-                etykieta: 'własna data',
-                data,
-                kluczWyslany: `wlasna|${data.getTime()}`
-            });
-        }
-    }
-    NOTATKI_PRZYPOMNIENIA_WZGLEDNE.forEach(opcja => {
-        if (!czyPrzypomnienieWybrane(notatka, opcja.klucz)) return;
-        const data = pobierzDatePrzypomnienia(notatka, opcja.klucz);
-        if (!data) return;
+    const dzis = czesciCzasuWarszawa(terazMs);
+    const dataDzis = `${String(dzis.year).padStart(4, '0')}-${String(dzis.month).padStart(2, '0')}-${String(dzis.day).padStart(2, '0')}`;
+    NOTATKI_GODZINY_PRZYPOMNIEN.forEach(godzina => {
+        if (!notatka.przypomnienia.includes(godzina)) return;
+        const czesci = parsujGodzinePrzypomnienia(godzina);
+        if (!czesci) return;
+        const czasMs = czasWarszawaNaMs({
+            rok: dzis.year, miesiac: dzis.month, dzien: dzis.day,
+            godzina: czesci.godzina, minuta: czesci.minuta
+        });
         wynik.push({
-            klucz: opcja.klucz,
-            etykieta: opcja.etykieta,
-            data,
-            kluczWyslany: `${opcja.klucz}|${notatka.termin}|${data.getTime()}`
+            klucz: godzina,
+            etykieta: `codziennie ${godzina}`,
+            data: new Date(czasMs),
+            kluczWyslany: `${dataDzis}|${godzina}`
         });
     });
-    return wynik.sort((a, b) => a.data.getTime() - b.data.getTime());
+    return wynik;
 }
 
 function opisPrzypomnienNotatki(notatka) {
-    const lista = [];
-    if (czyPrzypomnienieWybrane(notatka, 'wlasna')) {
-        const data = pobierzDatePrzypomnienia(notatka, 'wlasna');
-        lista.push(data ? `własna: ${formatujDateCzasDoWyswietlenia(data)}` : 'własna data');
-    }
-    NOTATKI_PRZYPOMNIENIA_WZGLEDNE.forEach(opcja => {
-        if (czyPrzypomnienieWybrane(notatka, opcja.klucz)) lista.push(opcja.etykieta);
-    });
-    return lista;
+    if (!notatka || !Array.isArray(notatka.przypomnienia)) return [];
+    return NOTATKI_GODZINY_PRZYPOMNIEN
+        .filter(g => notatka.przypomnienia.includes(g))
+        .map(g => `codziennie ${g}`);
 }
 
 function czyPrzypomnienieWyslane(notatka, wpis) {
@@ -254,15 +246,27 @@ function zaplanujTimerPrzypomnienNotatek() {
         notatkiTimerPrzypomnien = null;
     }
     if (!czyAdminNotatek() || !notatkiCacheGotowy || notatkiBladOdczytu) return;
+    if (!notatkiCache.some(n => n.status !== NOTATKI_STATUS_ZREALIZOWANA
+        && Array.isArray(n.przypomnienia) && n.przypomnienia.length)) return;
 
+    // Timer sprawdza w stałych godzinach przypomnień (9:00 i 13:00 Warsaw),
+    // jako uzupełnienie FCM z Cloud Function.
     const teraz = Date.now();
+    const dzis = czesciCzasuWarszawa(teraz);
+    const dniDoSprawdzenia = [
+        { rok: dzis.year, miesiac: dzis.month, dzien: dzis.day },
+        { rok: dzis.year, miesiac: dzis.month, dzien: dzis.day + 1 }
+    ];
     let najblizszy = Infinity;
-    notatkiCache.forEach(notatka => {
-        if (notatka.status === NOTATKI_STATUS_ZREALIZOWANA) return;
-        pobierzWybranePrzypomnienia(notatka).forEach(wpis => {
-            if (czyPrzypomnienieWyslane(notatka, wpis)) return;
-            const czas = wpis.data.getTime();
-            if (czas > teraz && czas < najblizszy) najblizszy = czas;
+    dniDoSprawdzenia.forEach(dzien => {
+        NOTATKI_GODZINY_PRZYPOMNIEN.forEach(godzina => {
+            const czesci = parsujGodzinePrzypomnienia(godzina);
+            if (!czesci) return;
+            const czasMs = czasWarszawaNaMs({
+                rok: dzien.rok, miesiac: dzien.miesiac, dzien: dzien.dzien,
+                godzina: czesci.godzina, minuta: czesci.minuta
+            });
+            if (czasMs > teraz && czasMs < najblizszy) najblizszy = czasMs;
         });
     });
     if (!Number.isFinite(najblizszy)) return;
@@ -342,10 +346,9 @@ function renderujListeNotatek() {
             : `${aktywne.length} do zrobienia, ${zrealizowane.length} zrealizowanych.`;
     }
     if (notatkiCache.length === 0) {
-        const pusty = typeof pustyStan === 'function'
+        lista.innerHTML = typeof pustyStan === 'function'
             ? pustyStan('i-doc', 'Brak notatek', 'Tutaj pojawią się notatki administratora.')
             : '<div class="empty-state"><h5>Brak notatek</h5><p>Tutaj pojawią się notatki administratora.</p></div>';
-        lista.innerHTML = pusty + '<button type="button" class="btn-success notatki-pierwsza" onclick="window.otworzModalNotatki()"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>+ Dodaj pierwszą notatkę</button>';
         return;
     }
 
@@ -387,10 +390,6 @@ function renderujListeNotatek() {
                 ${chipy ? `<div class="notatka-przypomnienia">${chipy}</div>` : ''}
                 ${zdjecie ? `<button type="button" class="notatka-thumb" onclick="event.stopPropagation();window.otworzZdjecieNotatki('${idJs}')" title="Powiększ zdjęcie" aria-label="Powiększ zdjęcie notatki"><img src="${ucieczkaHtml(zdjecie)}" alt="Zdjęcie do notatki"></button>` : ''}
             </div>
-            <div class="notatka-akcje">
-                <button type="button" class="btn-info btn-sm" onclick="event.stopPropagation();window.otworzModalNotatki('${idJs}')" title="Edytuj notatkę" aria-label="Edytuj notatkę"><svg class="bi" aria-hidden="true"><use href="#bi-edit"/></svg></button>
-                <button type="button" class="btn-danger btn-sm" onclick="event.stopPropagation();window.usunNotatke('${idJs}')" title="Usuń notatkę" aria-label="Usuń notatkę"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg></button>
-            </div>
         </article>`;
     });
     lista.innerHTML = html + '</div>';
@@ -410,37 +409,19 @@ function ustawPodgladZdjeciaNotatki() {
     }
 }
 
-function ustawDostepnoscPrzypomnienNotatki() {
-    const termin = document.getElementById('notatka-termin');
-    const maTermin = !!(termin && termin.value);
-    NOTATKI_PRZYPOMNIENIA_WZGLEDNE.forEach(opcja => {
-        const pole = document.getElementById(opcja.pole);
-        if (!pole) return;
-        pole.disabled = !maTermin;
-        if (!maTermin) pole.checked = false;
-        const etykieta = pole.closest('label');
-        if (etykieta) {
-            etykieta.classList.toggle('notatka-pole-wylaczone', !maTermin);
-            etykieta.title = maTermin ? '' : 'Najpierw wybierz termin wykonania.';
-        }
+function aktualizujPodsumowaniePrzypomnienNotatki() {
+    const podsumowanie = document.getElementById('notatka-przyp-podsumowanie');
+    if (!podsumowanie) return;
+    const wybrane = NOTATKI_GODZINY_PRZYPOMNIEN.filter(g => {
+        const pole = document.getElementById(g === '9:00' ? 'notatka-przyp-9' : 'notatka-przyp-13');
+        return pole && pole.checked;
     });
-    const wlasnaChk = document.getElementById('notatka-przyp-wlasna');
-    const wlasnaData = document.getElementById('notatka-przyp-wlasna-data');
-    const wlasnaCzas = document.getElementById('notatka-przyp-wlasna-czas');
-    const wlasnaWlaczona = !!(wlasnaChk && wlasnaChk.checked);
-    if (wlasnaData) wlasnaData.disabled = !wlasnaWlaczona;
-    if (wlasnaCzas) wlasnaCzas.disabled = !wlasnaWlaczona;
-    const hint = document.getElementById('notatka-przypomnienia-hint');
-    if (hint) {
-        hint.innerText = maTermin
-            ? 'Przypomnienia względne uruchamiają się o 09:00. Możesz wybrać kilka opcji.'
-            : 'Bez terminu dostępna jest tylko własna data i godzina.';
-    }
+    podsumowanie.innerText = wybrane.length
+        ? `— codziennie: ${wybrane.join(', ')}`
+        : '— brak';
 }
 
-window.aktualizujPolaPrzypomnienNotatki = function () {
-    ustawDostepnoscPrzypomnienNotatki();
-};
+window.aktualizujPodsumowaniePrzypomnienNotatki = aktualizujPodsumowaniePrzypomnienNotatki;
 
 window.otworzModalNotatki = function (id = '') {
     if (!czyAdminNotatek() || notatkaZapisywanie) return;
@@ -451,16 +432,12 @@ window.otworzModalNotatki = function (id = '') {
     document.getElementById('notatka-termin').value = notatka ? notatka.termin : '';
     document.getElementById('notatka-status').checked = !!(notatka && notatka.status === NOTATKI_STATUS_ZREALIZOWANA);
 
-    const p = notatka ? notatka.przypomnienia : {};
-    const wlasna = String((p && p.wlasna) || '');
-    const [wlasnaData, wlasnaCzas] = wlasna.split('T');
-    document.getElementById('notatka-przyp-wlasna').checked = !!wlasna;
-    document.getElementById('notatka-przyp-wlasna-data').value = wlasnaData || '';
-    document.getElementById('notatka-przyp-wlasna-czas').value = wlasnaCzas || '';
-    NOTATKI_PRZYPOMNIENIA_WZGLEDNE.forEach(opcja => {
-        const pole = document.getElementById(opcja.pole);
-        if (pole) pole.checked = !!(p && p[opcja.klucz]);
-    });
+    const p = notatka && Array.isArray(notatka.przypomnienia) ? notatka.przypomnienia : [];
+    const chk9 = document.getElementById('notatka-przyp-9');
+    const chk13 = document.getElementById('notatka-przyp-13');
+    if (chk9) chk9.checked = p.includes('9:00');
+    if (chk13) chk13.checked = p.includes('13:00');
+    aktualizujPodsumowaniePrzypomnienNotatki();
     notatkaZdjecieRobocze = notatka ? notatka.zdjecie : '';
     notatkaZdjecieSciezkaRobocza = notatka ? notatka.zdjecieSciezka : '';
     const poleZdjecia = document.getElementById('notatka-zdjecie');
@@ -468,7 +445,6 @@ window.otworzModalNotatki = function (id = '') {
     const info = document.getElementById('notatka-zdjecie-info');
     if (info) info.innerText = '';
     ustawPodgladZdjeciaNotatki();
-    ustawDostepnoscPrzypomnienNotatki();
     document.getElementById('notatka-usun-btn').classList.toggle('hidden', !notatka);
     document.getElementById('modal-notatki').classList.remove('hidden');
 };
@@ -532,23 +508,9 @@ window.usunZdjecieNotatki = function () {
 };
 
 function pobierzDaneFormularzaNotatki() {
-    const przypomnienia = {
-        wlasna: '',
-        przed7: false,
-        przed2: false,
-        przed1: false,
-        wDniu: false
-    };
-    const wlasnaChk = document.getElementById('notatka-przyp-wlasna');
-    const wlasnaData = document.getElementById('notatka-przyp-wlasna-data');
-    const wlasnaCzas = document.getElementById('notatka-przyp-wlasna-czas');
-    const wlasnaZaznaczona = !!(wlasnaChk && wlasnaChk.checked);
-    const data = wlasnaData ? wlasnaData.value : '';
-    const czas = wlasnaCzas ? wlasnaCzas.value : '';
-    if (wlasnaZaznaczona && data && czas) przypomnienia.wlasna = `${data}T${czas}`;
-    NOTATKI_PRZYPOMNIENIA_WZGLEDNE.forEach(opcja => {
-        const pole = document.getElementById(opcja.pole);
-        przypomnienia[opcja.klucz] = !!(pole && pole.checked && !pole.disabled);
+    const przypomnienia = NOTATKI_GODZINY_PRZYPOMNIEN.filter(g => {
+        const pole = document.getElementById(g === '9:00' ? 'notatka-przyp-9' : 'notatka-przyp-13');
+        return !!(pole && pole.checked);
     });
     return {
         tytul: document.getElementById('notatka-tytul').value.trim(),
@@ -556,48 +518,15 @@ function pobierzDaneFormularzaNotatki() {
         status: document.getElementById('notatka-status').checked
             ? NOTATKI_STATUS_ZREALIZOWANA
             : NOTATKI_STATUS_NIEZREALIZOWANA,
-        przypomnienia,
-        wlasnaZaznaczona
+        przypomnienia
     };
 }
 
-function walidujPrzypomnieniaNotatki(nowe, poprzednia) {
-    if (nowe.wlasnaZaznaczona && !nowe.przypomnienia.wlasna) {
-        return 'Podaj własną datę i godzinę przypomnienia.';
-    }
-    if (nowe.przypomnienia.wlasna) {
-        const dataWlasna = pobierzDateDoObiektu(nowe.przypomnienia.wlasna);
-        if (!dataWlasna) return 'Podaj poprawną własną datę i godzinę przypomnienia.';
-        const bezZmiany = poprzednia
-            && String(poprzednia.przypomnienia.wlasna || '') === String(nowe.przypomnienia.wlasna);
-        if (dataWlasna.getTime() <= Date.now() && !bezZmiany) {
-            return 'Własna data przypomnienia musi być w przyszłości.';
-        }
-    }
-    if (!nowe.termin) return '';
-
-    const testowa = normalizujNotatke('', { ...nowe, dataUtworzenia: new Date().toISOString() });
-    const stare = poprzednia || { przypomnienia: {}, termin: '' };
-    const dzisiaj = pobierzDzisiejszaDateStr();
-    for (const opcja of NOTATKI_PRZYPOMNIENIA_WZGLEDNE) {
-        if (!nowe.przypomnienia[opcja.klucz]) continue;
-        const data = pobierzDatePrzypomnieniaWzglednego(testowa, opcja.klucz);
-        if (!data || data.getTime() > Date.now()) continue;
-        const bezZmiany = czyPrzypomnienieWybrane(stare, opcja.klucz)
-            && String(stare.termin || '') === String(nowe.termin || '');
-        if (!bezZmiany && formatujDateLokalna(data) !== dzisiaj) {
-            return `Przypomnienie „${opcja.etykieta}” wypada już w przeszłości. Odznacz je lub zmień termin.`;
-        }
-    }
-    return '';
-}
-
 function czyTeSamePrzypomnienia(a, b) {
-    const pa = a.przypomnienia || {};
-    const pb = b.przypomnienia || {};
-    return String(a.termin || '') === String(b.termin || '')
-        && String(pa.wlasna || '') === String(pb.wlasna || '')
-        && NOTATKI_PRZYPOMNIENIA_WZGLEDNE.every(opcja => !!pa[opcja.klucz] === !!pb[opcja.klucz]);
+    const pa = Array.isArray(a.przypomnienia) ? a.przypomnienia : [];
+    const pb = Array.isArray(b.przypomnienia) ? b.przypomnienia : [];
+    return pa.length === pb.length && NOTATKI_GODZINY_PRZYPOMNIEN
+        .every(g => pa.includes(g) === pb.includes(g));
 }
 
 window.zapiszNotatke = async function () {
@@ -609,11 +538,6 @@ window.zapiszNotatke = async function () {
         return;
     }
     const poprzednia = id ? znajdzNotatke(id) : null;
-    const blad = walidujPrzypomnieniaNotatki(nowe, poprzednia);
-    if (blad) {
-        alert(blad);
-        return;
-    }
 
     const teraz = new Date().toISOString();
     const zachowajWyslane = poprzednia && czyTeSamePrzypomnienia(nowe, poprzednia)

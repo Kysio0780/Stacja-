@@ -139,10 +139,11 @@ exports.wyslijRyzykoStockout = onDocumentWritten({ document: 'raporty_paliwa/{da
     });
 });
 
-// Własna data ma godzinę, dlatego skan co 15 min (nie raz dziennie).
-// Przypomnienia względne są liczone na 09:00 w Europe/Warsaw.
+// Przypomnienia o stałych godzinach 9:00 i 13:00 (Europe/Warsaw), codziennie.
+// Znaczniki wysyłki per data+godzina zapobiegają dublowaniu, a zrealizowane
+// notatki są pomijane (filtr statusu w zapytaniu i w logice wysyłki).
 exports.wyslijPrzypomnieniaNotatek = onSchedule({
-    schedule: '*/15 * * * *',
+    schedule: '0 9,13 * * *',
     timeZone: 'Europe/Warsaw',
     ...OPCJE,
     timeoutSeconds: 300

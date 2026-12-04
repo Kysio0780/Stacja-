@@ -132,6 +132,50 @@ window.zatwierdzZdjecieAparatem = async function() {
     } catch (e) { alert('Błąd zapisu zdjęcia: ' + e.message); }
 };
 
+/* ===== Wspólne wejście zdjęć: okrągły przycisk (+) z wyborem źródła ===== */
+// Wzorzec jak w czacie: klik rozwija menu „Galeria / Aparat". Kontener
+// .zdjecie-dodawanie ma data-input z id ukrytego pola <input type="file">.
+
+function zamknijWszystkieMenuZdjec() {
+    document.querySelectorAll('.zdjecie-zrodla:not(.hidden)').forEach(menu => menu.classList.add('hidden'));
+    document.querySelectorAll('.zdjecie-plus[aria-expanded="true"]')
+        .forEach(btn => btn.setAttribute('aria-expanded', 'false'));
+}
+
+window.przelaczWyborZdjecia = function (btn) {
+    const kontener = btn.closest('.zdjecie-dodawanie');
+    const menu = kontener ? kontener.querySelector('.zdjecie-zrodla') : null;
+    if (!menu) return;
+    const byloOtwarte = !menu.classList.contains('hidden');
+    zamknijWszystkieMenuZdjec();
+    if (byloOtwarte) return;
+    menu.classList.remove('hidden');
+    btn.setAttribute('aria-expanded', 'true');
+};
+
+window.zamknijWyborZdjecia = function (btn) {
+    const kontener = btn.closest('.zdjecie-dodawanie');
+    if (!kontener) return;
+    const menu = kontener.querySelector('.zdjecie-zrodla');
+    if (menu) menu.classList.add('hidden');
+    const przycisk = kontener.querySelector('.zdjecie-plus');
+    if (przycisk) przycisk.setAttribute('aria-expanded', 'false');
+};
+
+window.wybierzZdjecieZGalerii = function (btn) {
+    const kontener = btn.closest('.zdjecie-dodawanie');
+    const pole = kontener && kontener.dataset.input
+        ? document.getElementById(kontener.dataset.input)
+        : null;
+    if (!pole) return alert('Nie znaleziono pola zdjęcia.');
+    window.zamknijWyborZdjecia(btn);
+    pole.click();
+};
+
+document.addEventListener('click', event => {
+    if (!event.target.closest('.zdjecie-dodawanie')) zamknijWszystkieMenuZdjec();
+});
+
 /* ===== Konkretne miejsca użycia aparatu ===== */
 
 window.otworzAparatDlaPlanogramu = function() {

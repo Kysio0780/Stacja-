@@ -26,7 +26,7 @@
     <link rel="stylesheet" href="css/06-grafik.css?v=20261202a">
     <link rel="stylesheet" href="css/07-components.css?v=20261202a">
     <link rel="stylesheet" href="css/08-modals-zoom-gallery.css?v=20261130">
-    <link rel="stylesheet" href="css/09-modules-misc.css?v=20261204a">
+    <link rel="stylesheet" href="css/09-modules-misc.css?v=20261204b">
     <link rel="stylesheet" href="css/10-responsive.css?v=20261131">
 </head>
 <body>
@@ -545,10 +545,14 @@
                 <textarea id="marketing-opis" maxlength="1000" rows="4" placeholder="Opis akcji promocyjnej lub wydarzenia..."></textarea>
 
                 <label>Zdjęcie (opcjonalnie):</label>
-                <input type="file" id="marketing-zdjecie-input" accept="image/*">
-                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-                    <button type="button" onclick="window.dodajZdjecieMarketingAparatem()" class="btn-info" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>Zrób zdjęcie</button>
+                <div class="zdjecie-dodawanie" data-input="marketing-zdjecie-input">
+                    <button type="button" class="zdjecie-plus" onclick="window.przelaczWyborZdjecia(this)" aria-expanded="false" aria-haspopup="true" aria-label="Dodaj zdjęcie">+</button>
+                    <div class="zdjecie-zrodla hidden" role="group" aria-label="Źródło zdjęcia">
+                        <button type="button" class="btn-info btn-sm" onclick="window.wybierzZdjecieZGalerii(this)"><svg class="bi" aria-hidden="true"><use href="#bi-folder"/></svg>Galeria</button>
+                        <button type="button" class="btn-info btn-sm" onclick="window.dodajZdjecieMarketingAparatem(); window.zamknijWyborZdjecia(this)"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>Aparat</button>
+                    </div>
                 </div>
+                <input type="file" id="marketing-zdjecie-input" accept="image/*" class="hidden">
                 <div id="marketing-zdjecie-preview" style="margin-top:6px; text-align:center;"></div>
 
                 <div class="actions-row" style="margin-top:14px;">
@@ -592,10 +596,14 @@
                 <textarea id="msg-tresc-input" maxlength="4000" rows="4" placeholder="Wpisz treść wiadomości..."></textarea>
 
                 <label>Załącz zdjęcie (opcjonalnie):</label>
-                <input type="file" id="msg-zdjecie-input" accept="image/*">
-                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
-                    <button type="button" onclick="window.otworzAparatDlaWiadomosci()" class="btn-info" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>Zrób zdjęcie aparatem i wyślij</button>
+                <div class="zdjecie-dodawanie" data-input="msg-zdjecie-input">
+                    <button type="button" class="zdjecie-plus" onclick="window.przelaczWyborZdjecia(this)" aria-expanded="false" aria-haspopup="true" aria-label="Dodaj zdjęcie">+</button>
+                    <div class="zdjecie-zrodla hidden" role="group" aria-label="Źródło zdjęcia">
+                        <button type="button" class="btn-info btn-sm" onclick="window.wybierzZdjecieZGalerii(this)"><svg class="bi" aria-hidden="true"><use href="#bi-folder"/></svg>Galeria</button>
+                        <button type="button" class="btn-info btn-sm" onclick="window.otworzAparatDlaWiadomosci(); window.zamknijWyborZdjecia(this)"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>Aparat</button>
+                    </div>
                 </div>
+                <input type="file" id="msg-zdjecie-input" accept="image/*" class="hidden">
                 <div id="msg-zdjecie-preview" style="margin-top: 5px; text-align: center;"></div>
 
                 <div class="field-group" style="background: var(--preview-bg);">
@@ -1058,12 +1066,16 @@
                 
                 <div id="admin-planogram-edycja" class="field-group hidden" style="margin-top: 16px;">
                     <h5 style="color: var(--success);">⚙️ Panel Administratora (Dodaj zdjęcia)</h5>
-                    <label>Wybierz jedno lub więcej zdjęć z galerii:</label>
-                    <input type="file" id="admin-planogram-file" accept="image/*" multiple>
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;">
+                    <label>Dodaj jedno lub więcej zdjęć:</label>
+                    <div class="zdjecie-dodawanie" data-input="admin-planogram-file">
+                        <button type="button" class="zdjecie-plus" onclick="window.przelaczWyborZdjecia(this)" aria-expanded="false" aria-haspopup="true" aria-label="Dodaj zdjęcia">+</button>
+                        <div class="zdjecie-zrodla hidden" role="group" aria-label="Źródło zdjęć">
+                            <button type="button" class="btn-info btn-sm" onclick="window.wybierzZdjecieZGalerii(this)"><svg class="bi" aria-hidden="true"><use href="#bi-folder"/></svg>Galeria</button>
+                            <button type="button" class="btn-info btn-sm" onclick="window.otworzAparatDlaPlanogramu(); window.zamknijWyborZdjecia(this)"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>Aparat</button>
+                        </div>
                         <button onclick="window.dodajZdjeciaDoPlanogramu()" class="btn-success" style="margin: 0;"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>Dodaj wybrane zdjęcia</button>
-                        <button onclick="window.otworzAparatDlaPlanogramu()" class="btn-info" style="margin: 0;"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>Zrób zdjęcie aparatem</button>
                     </div>
+                    <input type="file" id="admin-planogram-file" accept="image/*" multiple class="hidden">
                 </div>
 
                 <div style="margin-top: 18px;">
@@ -1147,10 +1159,14 @@
                 <textarea id="m-komentarz" rows="3" placeholder="Wpisz uwagi..."></textarea>
 
                 <label>Zdjęcie kontrolne (opcjonalnie):</label>
-                <input type="file" id="m-zdjecie" accept="image/*">
-                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
-                    <button type="button" onclick="window.otworzAparatDlaSprzatania()" class="btn-info" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>Zrób zdjęcie aparatem</button>
+                <div class="zdjecie-dodawanie" data-input="m-zdjecie">
+                    <button type="button" class="zdjecie-plus" onclick="window.przelaczWyborZdjecia(this)" aria-expanded="false" aria-haspopup="true" aria-label="Dodaj zdjęcie">+</button>
+                    <div class="zdjecie-zrodla hidden" role="group" aria-label="Źródło zdjęcia">
+                        <button type="button" class="btn-info btn-sm" onclick="window.wybierzZdjecieZGalerii(this)"><svg class="bi" aria-hidden="true"><use href="#bi-folder"/></svg>Galeria</button>
+                        <button type="button" class="btn-info btn-sm" onclick="window.otworzAparatDlaSprzatania(); window.zamknijWyborZdjecia(this)"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>Aparat</button>
+                    </div>
                 </div>
+                <input type="file" id="m-zdjecie" accept="image/*" class="hidden">
                 <div id="m-zdjecie-preview" style="margin-top: 8px; text-align: center;"></div>
 
                 <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 18px;" id="modal-buttons-container">
@@ -1695,7 +1711,7 @@
             <textarea id="notatka-tytul" rows="4" maxlength="500" required placeholder="Co trzeba zrobić?"></textarea>
 
             <label for="notatka-termin">Termin wykonania (opcjonalnie)</label>
-            <input type="date" id="notatka-termin" onchange="window.aktualizujPolaPrzypomnienNotatki()">
+            <input type="date" id="notatka-termin">
             <label class="notatka-check" for="notatka-status">
                 <input type="checkbox" id="notatka-status">
                 <span>Notatka zrealizowana</span>
@@ -1703,38 +1719,29 @@
 
             <fieldset class="notatka-przypomnienia-panel">
                 <legend>Przypomnienia</legend>
-                <p id="notatka-przypomnienia-hint" class="text-muted" style="margin-top:0;"></p>
-
-                <label class="notatka-check" for="notatka-przyp-wlasna">
-                    <input type="checkbox" id="notatka-przyp-wlasna" onchange="window.aktualizujPolaPrzypomnienNotatki()">
-                    <span>Własna data i godzina</span>
-                </label>
-                <div class="notatka-wlasna-data">
-                    <input type="date" id="notatka-przyp-wlasna-data" aria-label="Własna data przypomnienia">
-                    <input type="time" id="notatka-przyp-wlasna-czas" aria-label="Własna godzina przypomnienia">
-                </div>
-
-                <label class="notatka-check notatka-przyp-relative" for="notatka-przyp-7">
-                    <input type="checkbox" id="notatka-przyp-7">
-                    <span>7 dni przed</span>
-                </label>
-                <label class="notatka-check notatka-przyp-relative" for="notatka-przyp-2">
-                    <input type="checkbox" id="notatka-przyp-2">
-                    <span>2 dni przed</span>
-                </label>
-                <label class="notatka-check notatka-przyp-relative" for="notatka-przyp-1">
-                    <input type="checkbox" id="notatka-przyp-1">
-                    <span>Dzień przed</span>
-                </label>
-                <label class="notatka-check notatka-przyp-relative" for="notatka-przyp-0">
-                    <input type="checkbox" id="notatka-przyp-0">
-                    <span>W dniu terminu</span>
-                </label>
+                <details id="notatka-przyp-akordeon" class="notatka-przyp-akordeon">
+                    <summary>Godziny przypomnień <span id="notatka-przyp-podsumowanie" class="text-muted"></span></summary>
+                    <label class="notatka-check" for="notatka-przyp-9">
+                        <input type="checkbox" id="notatka-przyp-9" onchange="window.aktualizujPodsumowaniePrzypomnienNotatki()">
+                        <span>9:00</span>
+                    </label>
+                    <label class="notatka-check" for="notatka-przyp-13">
+                        <input type="checkbox" id="notatka-przyp-13" onchange="window.aktualizujPodsumowaniePrzypomnienNotatki()">
+                        <span>13:00</span>
+                    </label>
+                </details>
+                <p class="text-muted" style="margin:8px 0 0;">Codzienne, dopóki notatka jest niezrealizowana. Działają też bez terminu.</p>
             </fieldset>
 
-            <label for="notatka-zdjecie"><svg class="bi" aria-hidden="true"><use href="#bi-image"/></svg>Zdjęcie (opcjonalnie)</label>
-            <input type="file" id="notatka-zdjecie" accept="image/*" onchange="window.obsluzZdjecieNotatki(event)">
-            <button type="button" class="btn-info btn-sm notatka-aparat-btn" onclick="window.otworzAparatDlaNotatki()"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>Zrób zdjęcie</button>
+            <label>Zdjęcie (opcjonalnie)</label>
+            <div class="zdjecie-dodawanie" data-input="notatka-zdjecie">
+                <button type="button" class="zdjecie-plus" onclick="window.przelaczWyborZdjecia(this)" aria-expanded="false" aria-haspopup="true" aria-label="Dodaj zdjęcie">+</button>
+                <div class="zdjecie-zrodla hidden" role="group" aria-label="Źródło zdjęcia">
+                    <button type="button" class="btn-info btn-sm" onclick="window.wybierzZdjecieZGalerii(this)"><svg class="bi" aria-hidden="true"><use href="#bi-folder"/></svg>Galeria</button>
+                    <button type="button" class="btn-info btn-sm" onclick="window.otworzAparatDlaNotatki(); window.zamknijWyborZdjecia(this)"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>Aparat</button>
+                </div>
+            </div>
+            <input type="file" id="notatka-zdjecie" accept="image/*" class="hidden" onchange="window.obsluzZdjecieNotatki(event)">
             <p id="notatka-zdjecie-info" class="text-muted" style="margin:4px 0;" aria-live="polite"></p>
             <div id="notatka-zdjecie-podglad" class="notatka-zdjecie-podglad hidden">
                 <img id="notatka-zdjecie-obraz" alt="Podgląd zdjęcia notatki">
@@ -1796,12 +1803,12 @@
     <script defer src="js/modules/statystyki.js?v=20261130"></script>
     <script defer src="js/modules/misje.js?v=20261203a"></script>
     <script defer src="js/modules/planogramy.js?v=20261129c"></script>
-    <script defer src="js/modules/aparat.js"></script>
+    <script defer src="js/modules/aparat.js?v=20261204a"></script>
     <script defer src="js/modules/sprzatanie.js?v=20261202c"></script>
     <script defer src="js/modules/liczenie.js"></script>
     <script defer src="js/modules/raporty.js?v=20261203a"></script>
     <script defer src="js/modules/sprzedaz.js?v=20261202a"></script>
-    <script defer src="js/modules/notatki.js?v=20261204c"></script>
+    <script defer src="js/modules/notatki.js?v=20261204d"></script>
     <script defer src="js/modules/push.js?v=20261130c"></script>
     <script defer src="js/core/czas-blokady.js?v=20261201"></script>
     <script defer src="js/modules/auth.js?v=20261204a"></script>
