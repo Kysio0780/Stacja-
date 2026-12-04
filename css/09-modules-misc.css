@@ -378,6 +378,11 @@
             cursor: pointer;
         }
         .notatka-check input { flex: none; }
+        .notatka-check:has(input:disabled) {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+        .notatka-check input:disabled { cursor: not-allowed; }
         .notatka-przyp-akordeon {
             margin: var(--space-2) 0;
             padding: var(--space-2) var(--space-3);

@@ -139,8 +139,9 @@ exports.wyslijRyzykoStockout = onDocumentWritten({ document: 'raporty_paliwa/{da
     });
 });
 
-// Przypomnienia o stałych godzinach 9:00 i 13:00 (Europe/Warsaw), codziennie.
-// Znaczniki wysyłki per data+godzina zapobiegają dublowaniu, a zrealizowane
+// Przypomnienia o stałych godzinach 9:00 i 13:00 (Europe/Warsaw) w dniach
+// wynikających z wybranych opcji (dni przed terminem notatki). Znaczniki
+// wysyłki per data+godzina+opcja zapobiegają dublowaniu, a zrealizowane
 // notatki są pomijane (filtr statusu w zapytaniu i w logice wysyłki).
 exports.wyslijPrzypomnieniaNotatek = onSchedule({
     schedule: '0 9,13 * * *',

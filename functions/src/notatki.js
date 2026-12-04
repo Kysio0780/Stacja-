@@ -1,13 +1,22 @@
 'use strict';
 // Przypomnienia o notatkach admina o stałych godzinach (9:00 i 13:00
-// Europe/Warsaw), powtarzane codziennie dla niezrealizowanych notatek.
-// Czysta logika dat jest oddzielona od adaptera Firebase, dzięki czemu
-// można ją testować bez deployu i sekretów.
+// Europe/Warsaw) w dniach wynikających z wybranych opcji — liczby dni przed
+// terminem notatki [5,3,2,1,0], gdzie 0 = dzień terminu. Tylko dla
+// niezrealizowanych notatek z terminem. Czysta logika dat jest oddzielona
+// od adaptera Firebase, dzięki czemu można ją testować bez deployu i sekretów.
 
 const { wyslijDoOdbiorcow } = require('./logika');
 
 const STREFA_NOTATEK = 'Europe/Warsaw';
 const GODZINY_PRZYPOMNIEN = Object.freeze(['9:00', '13:00']);
+const OPCJE_DNI = Object.freeze([5, 3, 2, 1, 0]);
+const ETYKIETY_OPCJI = Object.freeze({
+    5: '5 dni przed',
+    3: '3 dni przed',
+    2: '2 dni przed',
+    1: '1 dzień przed',
+    0: 'w dniu terminu'
+});
 
 const formatStrefy = new Intl.DateTimeFormat('en-CA', {
     timeZone: STREFA_NOTATEK,
@@ -61,33 +70,54 @@ function dataIsoCzesci(czesci) {
     return `${String(czesci.rok).padStart(4, '0')}-${String(czesci.miesiac).padStart(2, '0')}-${String(czesci.dzien).padStart(2, '0')}`;
 }
 
-// Codzienne przypomnienia: dzisiejsze wystąpienia wybranych godzin, których
-// czas już minął, a znacznika wysyłki (data|godzina) jeszcze nie ma.
-// Stary format pola przypomnienia (obiekt) jest ignorowany.
+// Normalizacja pola przypomnienia do liczb dni przed terminem. Starsze
+// formaty (obiekt względny, tablica godzin ["9:00","13:00"]) są ignorowane
+// bez migracji — nie wyzwolą wysyłki.
+function opcjePrzypomnien(wybrane) {
+    if (!Array.isArray(wybrane) || !wybrane.length) return [];
+    return [...new Set(wybrane.map(Number).filter(n => OPCJE_DNI.includes(n)))];
+}
+
+function roznicaDni(termin, dataDzis) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(termin || ''))) return null;
+    const t = termin.split('-').map(Number);
+    const d = dataDzis.split('-').map(Number);
+    return Math.round(
+        (Date.UTC(t[0], t[1] - 1, t[2]) - Date.UTC(d[0], d[1] - 1, d[2])) / 86400000
+    );
+}
+
+// Dzisiejsze wystąpienia przypomnień: opcja pasuje, gdy różnica dni
+// (termin - dzisiaj) jest wśród wybranych opcji; wysyłka po stałej godzinie
+// (9:00 lub 13:00), znacznik per data+godzina+opcja jeszcze nie ustawiony.
 function przypomnieniaDoWyslania(notatka, terazMs = Date.now()) {
     if (!notatka || notatka.status === 'zrealizowana') return [];
-    const wybrane = notatka.przypomnienia;
-    if (!Array.isArray(wybrane) || !wybrane.length) return [];
+    if (!notatka.termin) return [];
+    const wybrane = opcjePrzypomnien(notatka.przypomnienia);
+    if (!wybrane.length) return [];
     const wyslane = new Set(Array.isArray(notatka.przypomnieniaWyslane)
         ? notatka.przypomnieniaWyslane.map(String)
         : []);
 
     const dzis = dzisiejszeCzesciStrefy(terazMs);
     const dataDzis = dataIsoCzesci(dzis);
+    const roznica = roznicaDni(notatka.termin, dataDzis);
+    if (roznica === null || !wybrane.includes(roznica)) return [];
+
+    const etykieta = ETYKIETY_OPCJI[roznica] || `${roznica} dni przed`;
     const wynik = [];
     GODZINY_PRZYPOMNIEN.forEach(godzina => {
-        if (!wybrane.includes(godzina)) return;
         const czesciGodziny = parsujGodzine(godzina);
         if (!czesciGodziny) return;
         const czasMs = czasLokalnyNaMs({
             rok: dzis.rok, miesiac: dzis.miesiac, dzien: dzis.dzien,
             godzina: czesciGodziny.godzina, minuta: czesciGodziny.minuta
         });
-        const kluczWyslany = `${dataDzis}|${godzina}`;
+        const kluczWyslany = `${dataDzis}|${godzina}|opcja${roznica}`;
         if (czasMs <= terazMs && !wyslane.has(kluczWyslany)) {
             wynik.push({
                 klucz: godzina,
-                etykieta: `codziennie ${godzina}`,
+                etykieta,
                 czasMs,
                 kluczWyslany
             });
@@ -142,6 +172,8 @@ async function przetworzPrzypomnieniaNotatek(ctx, notatki, odbiorcy, opcje = {})
 module.exports = {
     STREFA_NOTATEK,
     GODZINY_PRZYPOMNIEN,
+    OPCJE_DNI,
+    ETYKIETY_OPCJI,
     czasLokalnyNaMs,
     przypomnieniaDoWyslania,
     dokumentWysylki,

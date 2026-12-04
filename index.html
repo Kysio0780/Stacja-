@@ -26,7 +26,7 @@
     <link rel="stylesheet" href="css/06-grafik.css?v=20261202a">
     <link rel="stylesheet" href="css/07-components.css?v=20261202a">
     <link rel="stylesheet" href="css/08-modals-zoom-gallery.css?v=20261130">
-    <link rel="stylesheet" href="css/09-modules-misc.css?v=20261204b">
+    <link rel="stylesheet" href="css/09-modules-misc.css?v=20261204e">
     <link rel="stylesheet" href="css/10-responsive.css?v=20261131">
 </head>
 <body>
@@ -1711,7 +1711,7 @@
             <textarea id="notatka-tytul" rows="4" maxlength="500" required placeholder="Co trzeba zrobić?"></textarea>
 
             <label for="notatka-termin">Termin wykonania (opcjonalnie)</label>
-            <input type="date" id="notatka-termin">
+            <input type="date" id="notatka-termin" oninput="window.aktualizujPodsumowaniePrzypomnienNotatki()">
             <label class="notatka-check" for="notatka-status">
                 <input type="checkbox" id="notatka-status">
                 <span>Notatka zrealizowana</span>
@@ -1720,17 +1720,29 @@
             <fieldset class="notatka-przypomnienia-panel">
                 <legend>Przypomnienia</legend>
                 <details id="notatka-przyp-akordeon" class="notatka-przyp-akordeon">
-                    <summary>Godziny przypomnień <span id="notatka-przyp-podsumowanie" class="text-muted"></span></summary>
-                    <label class="notatka-check" for="notatka-przyp-9">
-                        <input type="checkbox" id="notatka-przyp-9" onchange="window.aktualizujPodsumowaniePrzypomnienNotatki()">
-                        <span>9:00</span>
+                    <summary>Przypomnienia <span id="notatka-przyp-podsumowanie" class="text-muted"></span></summary>
+                    <label class="notatka-check" for="notatka-przyp-d5">
+                        <input type="checkbox" id="notatka-przyp-d5" onchange="window.aktualizujPodsumowaniePrzypomnienNotatki()">
+                        <span>5 dni przed</span>
                     </label>
-                    <label class="notatka-check" for="notatka-przyp-13">
-                        <input type="checkbox" id="notatka-przyp-13" onchange="window.aktualizujPodsumowaniePrzypomnienNotatki()">
-                        <span>13:00</span>
+                    <label class="notatka-check" for="notatka-przyp-d3">
+                        <input type="checkbox" id="notatka-przyp-d3" onchange="window.aktualizujPodsumowaniePrzypomnienNotatki()">
+                        <span>3 dni przed</span>
+                    </label>
+                    <label class="notatka-check" for="notatka-przyp-d2">
+                        <input type="checkbox" id="notatka-przyp-d2" onchange="window.aktualizujPodsumowaniePrzypomnienNotatki()">
+                        <span>2 dni przed</span>
+                    </label>
+                    <label class="notatka-check" for="notatka-przyp-d1">
+                        <input type="checkbox" id="notatka-przyp-d1" onchange="window.aktualizujPodsumowaniePrzypomnienNotatki()">
+                        <span>1 dzień przed</span>
+                    </label>
+                    <label class="notatka-check" for="notatka-przyp-d0">
+                        <input type="checkbox" id="notatka-przyp-d0" onchange="window.aktualizujPodsumowaniePrzypomnienNotatki()">
+                        <span>w dniu terminu</span>
                     </label>
                 </details>
-                <p class="text-muted" style="margin:8px 0 0;">Codzienne, dopóki notatka jest niezrealizowana. Działają też bez terminu.</p>
+                <p class="text-muted" style="margin:8px 0 0;">Wysyłka 9:00 i 13:00 w dniach wynikających z wyboru. Wymaga terminu.</p>
             </fieldset>
 
             <label>Zdjęcie (opcjonalnie)</label>
@@ -1808,7 +1820,7 @@
     <script defer src="js/modules/liczenie.js"></script>
     <script defer src="js/modules/raporty.js?v=20261203a"></script>
     <script defer src="js/modules/sprzedaz.js?v=20261202a"></script>
-    <script defer src="js/modules/notatki.js?v=20261204d"></script>
+    <script defer src="js/modules/notatki.js?v=20261204e"></script>
     <script defer src="js/modules/push.js?v=20261130c"></script>
     <script defer src="js/core/czas-blokady.js?v=20261201"></script>
     <script defer src="js/modules/auth.js?v=20261204a"></script>
