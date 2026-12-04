@@ -1,18 +1,18 @@
 # 02-modules.md — moduły `js/modules/`
 
-Data: 2026-12-04 10:30 (Europe/Warsaw). HEAD `main`: `bc97d37881e5e25b88a2d5a9c0dfe2197807b6d2`.
+Data: 2026-12-04 18:05 (Europe/Warsaw). HEAD `main`: `cdfb6b5c5211e70812174338245c6b87a5d23833`.
 Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | max 1 pułapka. (finanse.js → `04-finanse.md`)
 
 ## grafik.js — Grafik interaktywny (plan, święta, statystyki, urlopy)
 - `zaladujGrafikInteraktywny` (175), `renderujGrafikInteraktywny` (433), `obliczWielkanoc` (45), `pobierzPolskieSwieta` (63), `walidujObsadeGrafiku` (343), `otworzModalKomorkiGrafiku` (775), `zapiszGrafikInteraktywny` (868), `przeniesUrlopyNaKolejnyMiesiac` (922).
 - Firestore: `grafiki`, `uzytkownicy`. CSS: `06-grafik.css`, `05-tables.css`.
-- Pułapka: pierwszy zapis (create) wysyła powiadomienie push, ponowny zapis opublikowany już nie (trig­ger Functions).
+- Pułapka: pierwszy zapis (create) wysyła powiadomienie push, ponowny zapis opublikowany już nie (trigger Functions).
 - Ucieczka: identyfikatory w `onclick`/`data-emp` idą przez `ucieczkaHtml(ucieczkaJs(...))` (573, 632, 661, 670, 679, 705), `cellText` przez `ucieczkaHtml` (583).
 
 ## grafik-obecnosc.js — Potwierdzanie obecności
 - `zaladujPotwierdzeniaGrafiku` (42), `zapiszPotwierdzenieObecnosci` (115), `otworzModalObecnosciGrafiku` (207), `sprawdzObecnoscGrafikuGlobal` (303), `domyslneGodzinyPotwierdzenia` (181).
 - Firestore: `potwierdzenia_obecnosci`, `grafiki`. CSS: `06-grafik.css`, `00-variables-themes.css` (`--obecnosc-*`).
-- Awaryjny odczyt (58–72): po błędzie `getDocs` całej kolekcji jeden `query` z zakresem `where('data','>=',…)`/`where('data','<=',…)` na miesiąc — bez N+1 `getDoc` per uid × dzień; `uidyDoProb` w sygnaturze (42) nieużywany (zgodność wywołań).
+- Awaryjny odczyt (58–72): po błędzie `getDocs` całej kolekcji jeden `query` z zakresem `where('data','>=',…)`/`where('data','<=',…)` na miesiąc — bez N+1 `getDoc` per uid × dni; `uidyDoProb` w sygnaturze (42) nieużywany (zgodność wywołań).
 - Pułapka: silne sprzężenie z grafik.js (wzajemne wywołania) i grafik-druk.js.
 
 ## grafik-druk.js — Wydruk/PDF listy obecności (jsPDF + html2canvas)
@@ -85,23 +85,25 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 
 ## aparat.js — Wspólny aparat
 - `otworzAparat` (36), `zrobZdjecieAparatem` (88), `zatwierdzZdjecieAparatem` (111), `otworzAparatDlaPlanogramu/Wiadomosci/Sprzatania` (137/141/146).
+- Nowe helpers (dla Notatki, Marketing, Wiadomości, Planogramy, Sprzątanie): `przełączWyborZdjęcia` (205), `wybierzZdjęcieZGalerii` (215), `zamknijWyborZdjęcia` (230) — unified photo picker.
 - Używa `window.NativeApp.takePicture`. CSS: `08-modals-zoom-gallery.css`. Pułapka: powrót z aparatu >60 s bez interakcji wznawia timer blokady, nie blokuje od razu.
 
 ## push.js — Rejestracja tokenu FCM
 - `zapiszTokenPush` (152), `zarejestrujNatywnyPush` (68), `poprosOPowiadomieniaPush` (128), `usunTokenPush` (175), `pushDostepny` (24).
 - Firestore: `pushTokens`. Zależność: `window.NativeBridge.PushNotifications` (native-entry.js). Szczegóły: `05-mniejsze.md`.
 
-## auth.js — Logowanie/biometria (ładowany OSTATNI, uruchamia apkę)
-- `zaloguj` (360), `wyloguj` (395), `odblokujBiometria` (162, limit 2 prób), `ustawBiometrieUzytkownika` (290), `bindPrzelacznikaBiometrii` (265), `onAuthStateChanged` (427: reset stanu przy zmianie uid, profil + preferencje równolegle `Promise.all` (438–444, preferencje dostają `user.uid`), `currentUserData` i UI dopiero po nich (445–447), start powiadomień 459).
-- Blokada po bezczynności: `resetStanBlokadyBiometrycznej` (26), `sprawdzBiometrieDostepna` (37), `zaplanujTimerBezczynnosci` (67), `ustawBlokadeTresci` (121, `inert`/`aria-hidden`), `pokazBlokadeBiometryczna` (133), `ukryjBlokadeBiometryczna` (154), `rejestrujSluchaczeBezczynnosci` (225), `ustawWstepnaBlokade` (412).
+## auth.js — Logowanie/biometria (ładowany OSTATNI, uruchamia aplikację)
+- `zaloguj` (360), `wyloguj` (395), `odblokujBiometria` (162, limit 2 próby), `ustawBiometrieUzytkownika` (290), `bindPrzelacznikaBiometrii` (265), `onAuthStateChanged` (427: reset stanu przy zmianie uid, profil + preferencje równolegle `Promise.all` (438–444, preferencje dostają `user.uid`), `currentUserData` i UI dopiero po nich (445–447), start powiadomień 459).
+- Blokada po bezczynności: `resetStanBlokadyBiometrycznej` (26), `sprawdzBiometrieDostepna` (37), `zaplanujTimerBezczynnosci` (67), `ustawBlokadeTresci` (121, `inert`/`aria-hidden`), `pokazBlokadeBiometryczna` (84), `ukryjBlokadeBiometryczna` (54), `rejestrujSluchaczeBezczynnosci` (225), `ustawWstepnaBlokade` (412).
 - Biometria UI: `#biometria-dd` (index.html:210–211) — opcje off/1/3/5; blokada nakładka `#blokada-biometryczna`.
 - Firestore: `uzytkownicy`, `preferencje_uzytkownika`. Pułapka: bez PIN fallback — po 2 błędach tylko "Wyloguj".
 
 ## notatki.js — Notatki administratora (CRUD, przypomnienia, zdjęcia w Storage)
-- `sprawdzPowiadomieniaNotatkiGlobal` (308), `otworzZdjecieNotatki` (312), `aktualizujPolaPrzypomnienNotatki` (441), `otworzModalNotatki` (445), `zamknijModalNotatki` (476), `obsluzZdjecieNotatki` (509), `otworzAparatDlaNotatki` (514), `usunZdjecieNotatki` (523), `zapiszNotatke` (603), `przelaczStatusNotatki` (678), `usunNotatke` (701), `zaladujNotatki` (721), `uruchomPrzypomnieniaNotatek` (730), `zatrzymajPrzypomnieniaNotatek` (768).
+- `sprawdzPowiadomieniaNotatkiGlobal` (312), `otworzZdjecieNotatki` (316), `aktualizujPodsumowaniePrzypomnienNotatki` (424), `otworzModalNotatki` (426), `zamknijModalNotatki` (452), `obsluzZdjecieNotatki` (485), `otworzAparatDlaNotatki` (490), `usunZdjecieNotatki` (499), `zapiszNotatke` (532), `przelaczStatusNotatki` (602), `usunNotatke` (625), `zaladujNotatki` (645), `uruchomPrzypomnieniaNotatek` (654), `zatrzymajPrzypomnieniaNotatek` (692).
+- Formularz: `<details>/<summary>` accordion dla wyboru godziny przypomnienia (brak przycisku dodawania w pustym stanie; edycja/usuwanie tylko przez modal).
 - Firestore: `notatki` (status: `niezrealizowana`/`zrealizowana`, termin, przypomnienia, zdjęcie URL Storage, `zdjecieSciezka` ścieżka w Storage). CSS: `09-modules-misc.css` (`.notatki-lista-kart`, `.notatka-karta`), `08-modals-zoom-gallery.css` (modal).
-- Pułapka: zdjęcia idą do **Firebase Storage** (`notatki/{notatkaId}/...`), nie do dokumentu Firestore (limit 1 MiB); `storage-stats.js` liczy `notatki` w `KOLEKCJE_ZE_ZDJECIAMI` ale pomija Storage URL — dolicza długość linku jako bajty. Przypomnienia lokalne (`setTimeout`) działają przy otwartej apce; FCM cykliczne (`onSchedule */15 * * * *` w `functions/src/notatki.js`) pokrywa zamkniętą apkę.
+- Pułapka: zdjęcia idą do **Firebase Storage** (`notatki/{notatkaId}/...`), nie do dokumentu Firestore (limit 1 MiB); `storage-stats.js` ma `notatki` w `KOLEKCJE_ZE_ZDJECIAMI` ale pomija Storage URL — dolicza długość linku jako bajty. Przypomnienia lokalne (`setTimeout` do najbliższej granicy 9:00/13:00) działają przy otwartej apce; FCM cykliczne (`onSchedule 0 9,13 * * *` w `functions/src/notatki.js`) pokrywa zamkniętą apkę.
 
 ## Zależności (kto kogo woła, skrót)
 - router = jedyny dispatcher (woła `zaladuj*`/`sprawdz*` po `hashchange`); auth spina push/obecności/raporty/wiadomości przy starcie.
-- aparat wspólny dla planogramów/sprzątania/wiadomości; grafik ↔ grafik-obecnosc ↔ grafik-druk to najsilniej sprzężona trójka; finanse/statystyki/pracownicy/premia/liczenie/tps/misje/marketing = liście (wołane przez router).
+- aparat wspólny dla planogramów/sprzątania/wiadomości; grafik ⇄ grafik-obecnosc ⇄ grafik-druk to najsilniej sprężona trójka; finanse/statystyki/pracownicy/premia/liczenie/tps/misje/marketing = liście (wołane przez router).

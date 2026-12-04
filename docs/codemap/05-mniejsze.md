@@ -1,6 +1,6 @@
-# 05-mniejsze.md — push, FCM, tooling
+﻿# 05-mniejsze.md — push, FCM, tooling
 
-Data: 2026-12-04 10:30 (Europe/Warsaw). HEAD `main`: `bc97d37881e5e25b88a2d5a9c0dfe2197807b6d2`.
+Data: 2026-12-04 18:05 (Europe/Warsaw). HEAD `main`: `cdfb6b5c5211e70812174338245c6b87a5d23833`.
 
 ## Push w aplikacji (`js/modules/push.js`)
 
@@ -11,22 +11,25 @@ Data: 2026-12-04 10:30 (Europe/Warsaw). HEAD `main`: `bc97d37881e5e25b88a2d5a9c0
 ## Cloud Functions (produkcyjna wysyłka FCM)
 
 - `functions/src/index.js`: triggery `onDocumentCreated` — `wiadomosci/{docId}` (23, po `odbiorcyIds`), `misje/{docId}` (39, `status === 'nowe'`); region `europe-central2` (16), timeout 60 s / 256 MiB; runtime nodejs22 (`firebase.json`).
-- `functions/src/logika.js`: `wyslijDoOdbiorcow` (41), tokeny z `pushTokens` po `userId`, dedup create-only w transakcji (65–66), licznik per-uid (53/121), maskowanie tokenów, 2xx bez `message_id` = błąd.
-- `functions/src/kontekst.js`: adapter Admin SDK (42–53: `webpush.notification.icon/badge` + `android.notification.icon='ic_stat_notification'`); `IKONA`/`BADGE` z env `PUSH_ICON_URL`/`PUSH_BADGE_URL` (index.js:20–21, domyślnie `icon-192.png`/`notification-icon-192.png`).
-- Testy: `functions/src/testy.js` — `npm.cmd test` w `functions/` (QA_FUNCTIONS_OK); eksporty/region testowane 144–159, payloady FCM 162–182.
-- Triggery publicacyjne: grafik (`wyslijPublikacjeGrafiku`, pierwszy create), stockout (`wyslijRyzykoStockout`, admin), nowa misja/wiadomość/marketing, **przypomnienia Notatek (`wyslijPrzypomnieniaNotatek`, `onSchedule */15 * * * *` Europe/Warsaw, region `europe-central2`, timeout 300s)**.
+- `functions/src/logika.js`: `wyslijDoOdbiorcow` (41), tokeny z `pushTokens` po `userId`, dedup create/update w `pushWysylki` (62–78).
+- `functions/src/notatki.js`: **`wyslijPrzypomnieniaNotatek`** — `onSchedule` **`0 9,13 * * *`** (Europe/Warsaw), iteruje `notatki` status `niezrealizowana`, wysyła FCM przez `wyslijDoOdbiorcow`; czysta logika dat w `przetworzPrzypomnieniaNotatek` (testowalna bez deployu).
+- `functions/src/kontekst.js`: `utworzKontekst` (buduje payload FCM z tytułem/treścią/ikoną/dane).
 
-## Tooling (bez lokalnego gita)
+## Build APK (Capacitor)
 
-- Push na GitHub: **GitHub API + fine-grained token z Vault** (klucz `GITHUB_TOKEN`), nigdy token do plików/logów; git NIE jest instalowany ani używany. Sekwencja: backup → blob/tree/commit/refs API → `TREE_DIFF=0` na `/git/trees/main?recursive=1`.
-- Backup: `D:\OpenCode Backup\SPapp<RRRR-MM-DD-HHMM>` (robocopy bez `node_modules`) PRZED pushem.
-- Commit: wiadomość ASCII + trailer `Co-authored-by: OpenBot <335604065+openbotgit[bot]@users.noreply.github.com>`; nie wysyłaj `.github/workflows/build-apk.yml*`.
-- `node scripts/prepare-web.js` — sync do `www/` (kopiuje też `assets/`, ikony powiadomień); wymagane po każdej zmianie JS/CSS/HTML.
-- Deploy Firebase: `firebase deploy --only firestore:rules` / `--only functions` / `--only hosting` — hosting NIE jest skonfigurowany w `firebase.json` (frontend = GitHub Pages, legacy build z `main`, katalog `/`).
-- Testy: `node --check <plik>` (składnia), `npm.cmd test` w `functions/`, `scripts/test-firestore-rules.js` — TYLKO po osobnym zleceniu (reguły Firestore).
-- Mock UI w Node: `vm.runInNewContext` z mockiem `document`/`localStorage`/Firestore — do testów zachowania bez przeglądarki.
+- `capacitor.config.ts`: `appId: "pl.kysio0780.stacja"`, `webDir: "www"`, `bundledWebRuntime: false`; `android: { buildOptions: { keystorePath: ..., keystoreAlias: ... } }` (sekrety z env).
+- `package.json` scripts: `cap:build` → `npm run build && npx cap sync android`, `cap:open` → Android Studio.
+- GitHub Actions: `.github/workflows/build-apk.yml` (build na `push` do `main` + `workflow_dispatch`), artefakty: `app-release.apk`, `app-debug.apk`. **Nie usuwać `.github/workflows/build-apk.yml.w8`** (wersja 8 workflow, historia).
 
-## Build APK (nie uruchamiaj bez zlecenia)
+## Backup / Push przez GitHub API (skrypty pomocnicze)
 
-- `npm run build:apk` = `prepare:web` + `cap sync android` + `gradlew assembleDebug`; `capacitor.config.json` (`appId pl.sklepapp.stacja`, `webDir www`, `smallIcon=ic_stat_notification`).
-- Workflow `.github/workflows/build-app.yml` (workflow_dispatch; Node 24 + Java 17; signing przez `scripts/configure-signing.js`); `generate-keystore.yml` osobno.
+- `scripts/backup-to-onedrive.ps1` — kopia `sklep-app` (bez `node_modules`, `.git`) do OneDrive.
+- `scripts/push-docs-github-api.ps1` — commit + push **tylko `docs/`** przez GitHub API (fine-grained token z Vault, bez `git`, fast-forward, nie force).
+- `scripts/update-codemap-header.ps1` — aktualizuje nagłówek `HEAD` w `docs/CODEMAP.md` i `docs/codemap/*.md` na SHA z `git rev-parse HEAD` (tylko docs, nie zmienia kodu).
+
+## Harmonogram synchronizacji mapy (codemap-state.json)
+
+- Po pushu kodu: tylko nagłówek HEAD + sekcje plików dotkniętych pushem (Select-String); routine co 2h (parzyste godziny).
+- Pełny przegląd kompletności: raz dziennie 08:00, tylko gdy `pendingSinceFullReview = true` (flaga w `codemap-state.json` ustawiana po sync po zmianie kodu).
+- Commity `docs/` nie zmieniają SHA kodu w nagłówku; nagłówek zawsze wskazuje SHA **kodu**.
+- Missed policy: `run-once` — nadrabia zaległe po restarcie.
