@@ -39,6 +39,12 @@ async function utworzKontekst(db) {
             await db.collection('pushWysylki').doc(id).delete();
         },
 
+        oznaczPrzypomnienieNotatki: async (notatkaId, klucz) => {
+            await db.collection('notatki').doc(String(notatkaId)).update({
+                przypomnieniaWyslane: FieldValue.arrayUnion(String(klucz))
+            });
+        },
+
         usunToken: async (id) => {
             await db.collection('pushTokens').doc(String(id)).delete();
         },

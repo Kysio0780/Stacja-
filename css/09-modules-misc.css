@@ -245,3 +245,158 @@
         .finanse-collapsible[open] > summary::before { content: '▾ '; }
         .finanse-param-content { padding-top: var(--space-2); }
 
+        /* Notatki administratora */
+        .notatki-lista-kart {
+            display: grid;
+            gap: var(--space-3);
+        }
+        .notatka-karta {
+            min-width: 0;
+            padding: var(--space-3) var(--space-4);
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--warning);
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow-sm);
+            cursor: pointer;
+            overflow-wrap: anywhere;
+            transition: background-color 0.15s;
+        }
+        .notatka-karta:hover { background: var(--group-bg); }
+        .notatka-karta.zrealizowana { border-left-color: var(--success); }
+        .notatka-karta.po-terminie { border-left-color: var(--danger); }
+        .notatka-card-head,
+        .notatka-statusy,
+        .notatka-akcje {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+            flex-wrap: wrap;
+        }
+        .notatka-card-head { justify-content: space-between; }
+        .notatka-tresc {
+            margin: var(--space-3) 0 var(--space-2);
+            white-space: pre-line;
+            font-weight: 600;
+        }
+        .notatka-opis {
+            margin: 0 0 var(--space-2);
+            color: var(--text-muted);
+            white-space: pre-line;
+        }
+        .notatka-karta.zrealizowana .notatka-tresc { text-decoration: line-through; }
+        .notatka-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: var(--space-2) var(--space-3);
+            color: var(--text-muted);
+            font-size: 0.82em;
+        }
+        .notatka-termin,
+        .notatka-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .notatka-termin .bi { width: 14px; height: 14px; }
+        .notatka-przypomnienia {
+            display: flex;
+            flex: 1 1 220px;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+        .notatka-chip {
+            padding: 2px 7px;
+            color: var(--text-muted);
+            background: var(--preview-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            font-size: 0.92em;
+        }
+        .notatka-chip .bi { width: 12px; height: 12px; }
+        .notatka-thumb {
+            flex: 0 0 44px;
+            width: 44px;
+            height: 44px;
+            min-width: 44px;
+            min-height: 44px;
+            padding: 0;
+            margin: 0 0 0 auto;
+            overflow: hidden;
+            background: var(--preview-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            cursor: zoom-in;
+        }
+        .notatka-thumb img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .notatka-akcje {
+            justify-content: flex-end;
+            margin-top: var(--space-2);
+        }
+        .notatka-akcje .btn-sm {
+            width: 40px;
+            padding: 0;
+            margin: 0;
+        }
+        .notatka-akcje .bi { width: 16px; height: 16px; }
+        .notatki-pierwsza {
+            display: flex;
+            width: auto;
+            margin: 0 auto var(--space-4);
+        }
+        .notatka-przypomnienia-panel {
+            margin: var(--space-3) 0;
+            padding: var(--space-3);
+            background: var(--preview-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+        }
+        .notatka-przypomnienia-panel legend {
+            padding: 0 var(--space-2);
+            font-weight: 700;
+        }
+        .notatka-check {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+            margin: 8px 0;
+            color: var(--text-color);
+            cursor: pointer;
+        }
+        .notatka-check input { flex: none; }
+        .notatka-pole-wylaczone {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .notatka-wlasna-data {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(110px, 0.7fr);
+            gap: var(--space-2);
+        }
+        .notatka-aparat-btn { margin: var(--space-2) 0 0; }
+        .notatka-zdjecie-podglad {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: var(--space-2);
+            margin-top: var(--space-2);
+        }
+        .notatka-zdjecie-podglad img {
+            width: 110px;
+            height: 110px;
+            object-fit: cover;
+            background: var(--preview-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+        }
+        @media (max-width: 480px) {
+            .notatka-wlasna-data { grid-template-columns: 1fr; }
+            .notatka-thumb { margin-left: 0; }
+        }
+

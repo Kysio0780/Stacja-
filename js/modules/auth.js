@@ -452,6 +452,8 @@ onAuthStateChanged(auth, async (user) => {
             // Statystyki są dostępne dla wszystkich zalogowanych użytkowników.
             document.getElementById('tile-statystyki').style.display = 'flex';
             document.getElementById('tile-finanse').style.display = czyAdmin ? 'flex' : 'none';
+            document.getElementById('tile-notatki').style.display = czyAdmin ? 'flex' : 'none';
+            if (typeof window.uruchomPrzypomnieniaNotatek === 'function') window.uruchomPrzypomnieniaNotatek();
             if (typeof window.inicjalizujWskaznikMagazynu === 'function') window.inicjalizujWskaznikMagazynu();
             if (typeof window.sprawdzObecnoscGrafikuGlobal === 'function') window.sprawdzObecnoscGrafikuGlobal();
             if (typeof window.sprawdzBadgeRaportu === 'function') window.sprawdzBadgeRaportu();
@@ -481,6 +483,7 @@ onAuthStateChanged(auth, async (user) => {
             window.dispatchEvent(new HashChangeEvent("hashchange"));
         } else {
             if (typeof window.zatrzymajNasluchPowiadomienWiadomosci === 'function') window.zatrzymajNasluchPowiadomienWiadomosci();
+            if (typeof window.zatrzymajPrzypomnieniaNotatek === 'function') window.zatrzymajPrzypomnieniaNotatek();
             currentUserData = null;
 
             document.getElementById('error-msg').innerText = "To konto nie ma przypisanego profilu pracownika. Skontaktuj się z administratorem.";
@@ -494,6 +497,7 @@ onAuthStateChanged(auth, async (user) => {
         }
     } else {
         if (typeof window.zatrzymajNasluchPowiadomienWiadomosci === 'function') window.zatrzymajNasluchPowiadomienWiadomosci();
+        if (typeof window.zatrzymajPrzypomnieniaNotatek === 'function') window.zatrzymajPrzypomnieniaNotatek();
         currentUserData = null;
         resetStanBlokadyBiometrycznej();
         ostatniUidSesji = null;

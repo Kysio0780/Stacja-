@@ -4,7 +4,7 @@
 /* ROUTING */
 window.addEventListener("hashchange", () => {
     const hash = window.location.hash;
-    ['modul-sprzedaz', 'modul-premia', 'modul-grafik', 'modul-pracownicy', 'modul-sprzatanie', 'modul-planogram', 'modul-misje', 'modul-statystyki', 'modul-wiadomosci', 'modul-marketing', 'modul-tpsy', 'modul-liczenie', 'modul-raporty', 'modul-finanse', 'menu-tiles'].forEach(id => {
+    ['modul-sprzedaz', 'modul-premia', 'modul-grafik', 'modul-pracownicy', 'modul-sprzatanie', 'modul-planogram', 'modul-misje', 'modul-statystyki', 'modul-wiadomosci', 'modul-marketing', 'modul-tpsy', 'modul-liczenie', 'modul-raporty', 'modul-finanse', 'modul-notatki', 'menu-tiles'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
     });
 
@@ -26,6 +26,7 @@ window.addEventListener("hashchange", () => {
             if (typeof window.sprawdzObecnoscGrafikuGlobal === 'function') window.sprawdzObecnoscGrafikuGlobal();
             if (typeof window.sprawdzBadgeRaportu === 'function') window.sprawdzBadgeRaportu();
             if (typeof window.sprawdzPowiadomieniaPlanogramyGlobal === 'function') window.sprawdzPowiadomieniaPlanogramyGlobal();
+            if (typeof window.sprawdzPowiadomieniaNotatkiGlobal === 'function') window.sprawdzPowiadomieniaNotatkiGlobal();
         }
     } else if (hash === "#tpsy") {
         document.getElementById('modul-tpsy').classList.remove('hidden');
@@ -90,6 +91,10 @@ window.addEventListener("hashchange", () => {
     } else if (hash === "#raporty") {
         document.getElementById('modul-raporty').classList.remove('hidden');
         window.zaladujRaporty();
+    } else if (hash === "#notatki") {
+        if (!(currentUserData && currentUserData.rola === 'admin')) { window.location.hash = "#menu"; return; }
+        document.getElementById('modul-notatki').classList.remove('hidden');
+        if (typeof window.zaladujNotatki === 'function') window.zaladujNotatki();
     } else if (hash === "#finanse") {
         if (!(currentUserData && currentUserData.rola === 'admin')) { window.location.hash = "#menu"; return; }
         document.getElementById('modul-finanse').classList.remove('hidden');

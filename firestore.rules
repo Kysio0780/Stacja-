@@ -63,8 +63,13 @@ service cloud.firestore {
       allow write: if jestAdminem();
     }
 
+    // Notatki są prywatne dla administratora — kafelek i widok też są admin-only.
+    match /notatki/{dokument} {
+      allow read, write: if jestAdminem();
+    }
+
     match /{kolekcja}/{dokument} {
-      allow read, write: if zalogowany() && kolekcjaAplikacji(kolekcja) && kolekcja != 'uzytkownicy';
+      allow read, write: if zalogowany() && kolekcjaAplikacji(kolekcja) && kolekcja != 'uzytkownicy' && kolekcja != 'notatki';
     }
 
     // Tokeny FCM: użytkownik zapisuje i usuwa wyłącznie swój token.

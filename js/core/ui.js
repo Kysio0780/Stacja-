@@ -21,7 +21,8 @@ const ZAMYKANIE_OKIEN = {
     'modal-grafik-druk': 'zamknijModalDrukuGrafiku',
     'modal-liczenie': 'zamknijModalLiczenia',
     'modal-raport': 'zamknijModalRaportu',
-    'modal-fin-kolumny': 'zamknijModalFinKolumny'
+    'modal-fin-kolumny': 'zamknijModalFinKolumny',
+    'modal-notatki': 'zamknijModalNotatki'
 };
 
 window.toggleDropdownMenu = (e) => {

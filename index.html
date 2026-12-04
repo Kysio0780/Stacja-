@@ -26,7 +26,7 @@
     <link rel="stylesheet" href="css/06-grafik.css?v=20261202a">
     <link rel="stylesheet" href="css/07-components.css?v=20261202a">
     <link rel="stylesheet" href="css/08-modals-zoom-gallery.css?v=20261130">
-    <link rel="stylesheet" href="css/09-modules-misc.css?v=20261130">
+    <link rel="stylesheet" href="css/09-modules-misc.css?v=20261204a">
     <link rel="stylesheet" href="css/10-responsive.css?v=20261131">
 </head>
 <body>
@@ -96,6 +96,8 @@
   <symbol id="ti-statystyki" viewBox="0 0 24 24"><path d="M4 4v16h16"/><polyline points="6.8 15.6 10.4 11.4 13.6 14 18.4 7.6"/><polyline points="15.4 7.6 18.4 7.6 18.4 10.6"/></symbol>
   <!-- Finanse: portfel z karta -->
   <symbol id="ti-finanse" viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="12.5" rx="2.4"/><path d="M3.5 10.5h17"/><path d="M15.8 14.6h2.4"/><path d="M6.5 6.5V5.2a1.4 1.4 0 0 1 1.7-1.4l8.6 1.9"/></symbol>
+  <!-- Notatki: dokument z liniami -->
+  <symbol id="ti-notatki" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/><path d="M9 12h6M9 16h6"/></symbol>
 </svg>
     <!-- Stacja UI — sprite ikon SVG -->
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -289,6 +291,11 @@
                 <div class="tile tile-gray admin-only-tile" onclick="window.otworzModul('finanse')" id="tile-finanse" style="display: none;">
                     <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-finanse"/></svg></span>
                     <span>Finanse</span>
+                </div>
+                <div class="tile tile-gray admin-only-tile" onclick="window.otworzModul('notatki')" id="tile-notatki" style="display: none;">
+                    <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-notatki"/></svg></span>
+                    <span>Notatki</span>
+                    <span id="notatki-badge" class="notification-badge danger hidden">!</span>
                 </div>
             </div>
         </div>
@@ -1644,6 +1651,17 @@
                 <div id="finanse-budzet-container"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
             </div>
         </div>
+
+        <!-- MODUŁ NOTATKI (tylko administrator) -->
+        <div id="modul-notatki" class="hidden">
+            <div class="module-nav-bar">
+                <h3><svg class="ti ti-sm ti-gray" aria-hidden="true"><use href="#ti-notatki"/></svg>Notatki</h3>
+                <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
+            </div>
+            <button type="button" class="btn-success" style="margin-bottom:12px;" onclick="window.otworzModalNotatki()"><svg class="bi" aria-hidden="true"><use href="#bi-plus"/></svg>+ Dodaj notatkę</button>
+            <p id="notatki-podsumowanie" class="text-muted" aria-live="polite">Ładowanie notatek...</p>
+            <div id="notatki-lista" aria-live="polite"></div>
+        </div>
     </div>
 
     <!-- MODAL: nowa kolumna w analizie budżetu -->
@@ -1666,6 +1684,71 @@
         </div>
     </div>
 
+    <!-- MODAL: notatka -->
+    <div id="modal-notatki" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="notatka-modal-tytul" onclick="if (event.target === this) window.zamknijModalNotatki()">
+        <div class="modal-content modal-sm">
+            <button type="button" class="modal-close" onclick="window.zamknijModalNotatki()" aria-label="Zamknij okno"><svg class="icon" aria-hidden="true"><use href="#bi-close"/></svg></button>
+            <h4 id="notatka-modal-tytul">Nowa notatka</h4>
+            <input type="hidden" id="notatka-id">
+
+            <label for="notatka-tytul">Treść notatki *</label>
+            <textarea id="notatka-tytul" rows="4" maxlength="500" required placeholder="Co trzeba zrobić?"></textarea>
+
+            <label for="notatka-termin">Termin wykonania (opcjonalnie)</label>
+            <input type="date" id="notatka-termin" onchange="window.aktualizujPolaPrzypomnienNotatki()">
+            <label class="notatka-check" for="notatka-status">
+                <input type="checkbox" id="notatka-status">
+                <span>Notatka zrealizowana</span>
+            </label>
+
+            <fieldset class="notatka-przypomnienia-panel">
+                <legend>Przypomnienia</legend>
+                <p id="notatka-przypomnienia-hint" class="text-muted" style="margin-top:0;"></p>
+
+                <label class="notatka-check" for="notatka-przyp-wlasna">
+                    <input type="checkbox" id="notatka-przyp-wlasna" onchange="window.aktualizujPolaPrzypomnienNotatki()">
+                    <span>Własna data i godzina</span>
+                </label>
+                <div class="notatka-wlasna-data">
+                    <input type="date" id="notatka-przyp-wlasna-data" aria-label="Własna data przypomnienia">
+                    <input type="time" id="notatka-przyp-wlasna-czas" aria-label="Własna godzina przypomnienia">
+                </div>
+
+                <label class="notatka-check notatka-przyp-relative" for="notatka-przyp-7">
+                    <input type="checkbox" id="notatka-przyp-7">
+                    <span>7 dni przed</span>
+                </label>
+                <label class="notatka-check notatka-przyp-relative" for="notatka-przyp-2">
+                    <input type="checkbox" id="notatka-przyp-2">
+                    <span>2 dni przed</span>
+                </label>
+                <label class="notatka-check notatka-przyp-relative" for="notatka-przyp-1">
+                    <input type="checkbox" id="notatka-przyp-1">
+                    <span>Dzień przed</span>
+                </label>
+                <label class="notatka-check notatka-przyp-relative" for="notatka-przyp-0">
+                    <input type="checkbox" id="notatka-przyp-0">
+                    <span>W dniu terminu</span>
+                </label>
+            </fieldset>
+
+            <label for="notatka-zdjecie"><svg class="bi" aria-hidden="true"><use href="#bi-image"/></svg>Zdjęcie (opcjonalnie)</label>
+            <input type="file" id="notatka-zdjecie" accept="image/*" onchange="window.obsluzZdjecieNotatki(event)">
+            <button type="button" class="btn-info btn-sm notatka-aparat-btn" onclick="window.otworzAparatDlaNotatki()"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>Zrób zdjęcie</button>
+            <p id="notatka-zdjecie-info" class="text-muted" style="margin:4px 0;" aria-live="polite"></p>
+            <div id="notatka-zdjecie-podglad" class="notatka-zdjecie-podglad hidden">
+                <img id="notatka-zdjecie-obraz" alt="Podgląd zdjęcia notatki">
+                <button type="button" class="btn-danger btn-sm" onclick="window.usunZdjecieNotatki()"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Usuń zdjęcie</button>
+            </div>
+
+            <div class="actions-row" style="margin-top:16px;">
+                <button type="button" id="notatka-usun-btn" class="btn-danger hidden" onclick="window.usunNotatke(document.getElementById('notatka-id').value)"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Usuń</button>
+                <button type="button" class="btn-neutral" onclick="window.zamknijModalNotatki()">Anuluj</button>
+                <button type="button" id="notatka-zapisz-btn" class="btn-success" onclick="window.zapiszNotatke()"><svg class="bi" aria-hidden="true"><use href="#bi-save"/></svg>Zapisz</button>
+            </div>
+        </div>
+    </div>
+
     <!-- SKRYPTY FIREBASE -->
     <!-- Konfiguracja Firebase -->
     <script defer src="js/config.js?v=20261130a"></script>
@@ -1676,18 +1759,20 @@
         import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword, EmailAuthProvider, reauthenticateWithCredential, deleteUser } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
         import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, addDoc, query, where, limit, runTransaction, onSnapshot, writeBatch, documentId } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { getMessaging, getToken, deleteToken } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging.js";
+        import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js";
         window.FB = {
             initializeApp, deleteApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
             onAuthStateChanged, updatePassword, EmailAuthProvider, reauthenticateWithCredential, deleteUser,
             getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
             doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, addDoc,
             query, where, limit, runTransaction, onSnapshot, writeBatch, documentId,
-            getMessaging, getToken, deleteToken
+            getMessaging, getToken, deleteToken,
+            getStorage, storageRef, uploadBytes, getDownloadURL, deleteObject
         };
     </script>
 
     <!-- Skrypty aplikacji: KOLEJNOŚĆ MA ZNACZENIE (defer zachowuje kolejność z dokumentu). auth.js zawsze na końcu. -->
-    <script defer src="js/core/firebase.js?v=20261203a"></script>
+    <script defer src="js/core/firebase.js?v=20261204a"></script>
     <script defer src="js/core/state.js"></script>
     <!-- Most do natywnych pluginów Capacitora — w zwykłej przeglądarce plik nie istnieje i jest ignorowany. -->
     <script defer src="js/vendor/capacitor-native.js"></script>
@@ -1695,10 +1780,10 @@
 
     <script defer src="js/core/utils.js?v=20261202a"></script>
     <script defer src="js/core/storage-stats.js?v=20261203a"></script>
-    <script defer src="js/core/ui.js?v=20261130b"></script>
+    <script defer src="js/core/ui.js?v=20261204a"></script>
     <script defer src="js/core/zoom.js"></script>
     <script defer src="js/core/settings.js?v=20261203a"></script>
-    <script defer src="js/core/router.js?v=20261201b"></script>
+    <script defer src="js/core/router.js?v=20261204a"></script>
     <script defer src="js/modules/grafik.js?v=20261203a"></script>
     <script defer src="js/modules/grafik-druk.js?v=20261129a"></script>
     <script defer src="js/modules/grafik-obecnosc.js?v=20261203a"></script>
@@ -1716,9 +1801,10 @@
     <script defer src="js/modules/liczenie.js"></script>
     <script defer src="js/modules/raporty.js?v=20261203a"></script>
     <script defer src="js/modules/sprzedaz.js?v=20261202a"></script>
+    <script defer src="js/modules/notatki.js?v=20261204c"></script>
     <script defer src="js/modules/push.js?v=20261130c"></script>
     <script defer src="js/core/czas-blokady.js?v=20261201"></script>
-    <script defer src="js/modules/auth.js?v=20261203a"></script>
+    <script defer src="js/modules/auth.js?v=20261204a"></script>
 
     <!-- Offline: service worker cache'uje powłokę aplikacji. Pomijany przy otwarciu z pliku. -->
     <script>

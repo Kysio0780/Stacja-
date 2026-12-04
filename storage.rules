@@ -1,0 +1,18 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function jestAdminem() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/uzytkownicy/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/uzytkownicy/$(request.auth.uid)).data.rola == 'admin';
+    }
+
+    // Jedno opcjonalne zdjęcie notatki. Pozostałe ścieżki są domyślnie zablokowane.
+    match /notatki/{notatkaId}/{plik} {
+      allow read, delete: if jestAdminem();
+      allow create, update: if jestAdminem()
+        && request.resource.size <= 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+  }
+}

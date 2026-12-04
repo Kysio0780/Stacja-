@@ -8,12 +8,14 @@ const {
     getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
     doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, addDoc,
     query, where, limit, runTransaction, onSnapshot, writeBatch, documentId,
-    getMessaging, getToken, deleteToken
+    getMessaging, getToken, deleteToken,
+    getStorage, storageRef, uploadBytes, getDownloadURL, deleteObject
 } = window.FB;
 
 const firebaseConfig = window.FIREBASE_CONFIG;
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const storage = getStorage(app);
 
 /* Trwały cache Firestore: zapisy wykonane bez sieci trafiają do kolejki na urządzeniu
    i wysyłają się same po odzyskaniu połączenia. Gdy przeglądarka nie pozwoli

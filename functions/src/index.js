@@ -1,12 +1,14 @@
 'use strict';
-// Cloud Functions v2 (Firebase): natychmiastowy FCM po zapisie wiadomości lub misji.
+// Cloud Functions v2 (Firebase): FCM po zapisie dokumentów i cykliczne przypomnienia.
 // Żadnych sekretów w kodzie — poświadczenia Admin SDK pochodzą z ADC/Firebase.
 
 const { onDocumentCreated, onDocumentUpdated, onDocumentWritten } = require('firebase-functions/v2/firestore');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { initializeApp, getApps } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 
 const { wyslijDoOdbiorcow, TRESC_NOWEJ_MISJI } = require('./logika');
+const { przetworzPrzypomnieniaNotatek } = require('./notatki');
 const { utworzKontekst } = require('./kontekst');
 
 if (!getApps().length) initializeApp();
@@ -132,6 +134,31 @@ exports.wyslijRyzykoStockout = onDocumentWritten({ document: 'raporty_paliwa/{da
         tytul: 'Ryzyko Stockout',
         tresc: 'Paliwa bez zapasu: ' + ryzyko.join(', '),
         watek: 'raport_paliw_' + String(event.params.data),
+        ikona: IKONA,
+        badge: BADGE
+    });
+});
+
+// Własna data ma godzinę, dlatego skan co 15 min (nie raz dziennie).
+// Przypomnienia względne są liczone na 09:00 w Europe/Warsaw.
+exports.wyslijPrzypomnieniaNotatek = onSchedule({
+    schedule: '*/15 * * * *',
+    timeZone: 'Europe/Warsaw',
+    ...OPCJE,
+    timeoutSeconds: 300
+}, async () => {
+    const ctx = await utworzKontekst(db);
+    const [uzytkownicy, snap] = await Promise.all([
+        ctx.listaUzytkownikow(),
+        db.collection('notatki').where('status', '==', 'niezrealizowana').get()
+    ]);
+    const odbiorcy = uzytkownicy.filter(u => u.rola === 'admin').map(u => u.id);
+    if (!odbiorcy.length) {
+        ctx.log('Pominięto przypomnienia notatek: brak administratorów');
+        return;
+    }
+    const notatki = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    await przetworzPrzypomnieniaNotatek(ctx, notatki, odbiorcy, {
         ikona: IKONA,
         badge: BADGE
     });
