@@ -1711,13 +1711,13 @@
             <textarea id="notatka-tytul" rows="4" maxlength="500" required placeholder="Co trzeba zrobić?"></textarea>
 
             <label for="notatka-termin">Termin wykonania (opcjonalnie)</label>
-            <input type="date" id="notatka-termin" oninput="window.aktualizujPodsumowaniePrzypomnienNotatki()">
+            <input type="date" id="notatka-termin" oninput="window.aktualizujPodsumowaniePrzypomnienNotatki()" onchange="window.aktualizujPodsumowaniePrzypomnienNotatki()">
             <label class="notatka-check" for="notatka-status">
                 <input type="checkbox" id="notatka-status">
                 <span>Notatka zrealizowana</span>
             </label>
 
-            <fieldset class="notatka-przypomnienia-panel">
+            <fieldset class="notatka-przypomnienia-panel" onclick="window.aktualizujPodsumowaniePrzypomnienNotatki()">
                 <legend>Przypomnienia</legend>
                 <details id="notatka-przyp-akordeon" class="notatka-przyp-akordeon">
                     <summary>Przypomnienia <span id="notatka-przyp-podsumowanie" class="text-muted"></span></summary>
