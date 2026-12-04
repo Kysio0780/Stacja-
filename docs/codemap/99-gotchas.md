@@ -1,6 +1,6 @@
 ﻿# 99-gotchas.md — pułapki i twarde reguły
 
-Data: 2026-12-04 18:05 (Europe/Warsaw). HEAD `main`: `cdfb6b5c5211e70812174338245c6b87a5d23833`.
+Data: 2026-12-04 20:10 (Europe/Warsaw). HEAD `main`: `d940b9a379eb422b5d0974483ad2ebad03f88ac9`.
 
 ## Firestore i uprawnienia
 
@@ -27,9 +27,10 @@ Data: 2026-12-04 18:05 (Europe/Warsaw). HEAD `main`: `cdfb6b5c5211e7081217433824
 
 ## Timer przypomnień Notatek
 
-- Lokalny (`js/modules/notatki.js`): `uruchomPrzypomnieniaNotatek` (654) — `setTimeout` do najbliższej granicy **9:00 / 13:00** (Europe/Warsaw), powtarza co 24h dla niezrealizowanych; `zatrzymajPrzypomnieniaNotatek` (692) czyści timery.
-- Cloud Function (`functions/src/notatki.js`): `onSchedule` **`0 9,13 * * *`** (cron), wysyła FCM przez `wyslijDoOdbiorcow`; pokrywa zamkniętą apkę.
+- Lokalny (`js/modules/notatki.js`): `uruchomPrzypomnieniaNotatek` (691) — `setTimeout` do najbliższej granicy **9:00 / 13:00** (Europe/Warsaw) w dniach pasujących do wybranych opcji `[5,3,2,1,0]`; `zatrzymajPrzypomnieniaNotatek` (729) czyści timery.
+- Cloud Function (`functions/src/notatki.js`): `onSchedule` **`0 9,13 * * *`** (cron), filtruje `status == 'niezrealizowana'`, opcje dni przed terminem, wysyła FCM przez `wyslijDoOdbiorcow`; pokrywa zamkniętą apkę.
 - **Dwie warstwy** (lokalna + FCM) = bezpiecznik; nie usuwać żadnej bez zastąpienia.
+- **Zmiana terminu** zeruje znaczniki wysyłki (`przypomnieniaWyslane`) — są powiązane z opcją-dni (`data|godzina|opcjaN`).
 
 ## Biometria — brak PIN fallback
 

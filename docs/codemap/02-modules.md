@@ -1,6 +1,6 @@
-# 02-modules.md — moduły `js/modules/`
+﻿# 02-modules.md — moduły `js/modules/`
 
-Data: 2026-12-04 18:05 (Europe/Warsaw). HEAD `main`: `cdfb6b5c5211e70812174338245c6b87a5d23833`.
+Data: 2026-12-04 20:10 (Europe/Warsaw). HEAD `main`: `d940b9a379eb422b5d0974483ad2ebad03f88ac9`.
 Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | max 1 pułapka. (finanse.js → `04-finanse.md`)
 
 ## grafik.js — Grafik interaktywny (plan, święta, statystyki, urlopy)
@@ -85,7 +85,7 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 
 ## aparat.js — Wspólny aparat
 - `otworzAparat` (36), `zrobZdjecieAparatem` (88), `zatwierdzZdjecieAparatem` (111), `otworzAparatDlaPlanogramu/Wiadomosci/Sprzatania` (137/141/146).
-- Nowe helpers (dla Notatki, Marketing, Wiadomości, Planogramy, Sprzątanie): `przełączWyborZdjęcia` (205), `wybierzZdjęcieZGalerii` (215), `zamknijWyborZdjęcia` (230) — unified photo picker.
+- Nowe helpers (dla Notatki, Marketing, Wiadomości, Planogramy, Sprzątanie): `przełączWyborZdjęcia` (145), `wybierzZdjęcieZGalerii` (165), `zamknijWyborZdjecia` (156) — unified photo picker.
 - Używa `window.NativeApp.takePicture`. CSS: `08-modals-zoom-gallery.css`. Pułapka: powrót z aparatu >60 s bez interakcji wznawia timer blokady, nie blokuje od razu.
 
 ## push.js — Rejestracja tokenu FCM
@@ -98,10 +98,12 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Biometria UI: `#biometria-dd` (index.html:210–211) — opcje off/1/3/5; blokada nakładka `#blokada-biometryczna`.
 - Firestore: `uzytkownicy`, `preferencje_uzytkownika`. Pułapka: bez PIN fallback — po 2 błędach tylko "Wyloguj".
 
-## notatki.js — Notatki administratora (CRUD, przypomnienia, zdjęcia w Storage)
-- `sprawdzPowiadomieniaNotatkiGlobal` (312), `otworzZdjecieNotatki` (316), `aktualizujPodsumowaniePrzypomnienNotatki` (424), `otworzModalNotatki` (426), `zamknijModalNotatki` (452), `obsluzZdjecieNotatki` (485), `otworzAparatDlaNotatki` (490), `usunZdjecieNotatki` (499), `zapiszNotatke` (532), `przelaczStatusNotatki` (602), `usunNotatke` (625), `zaladujNotatki` (645), `uruchomPrzypomnieniaNotatek` (654), `zatrzymajPrzypomnieniaNotatek` (692).
-- Formularz: `<details>/<summary>` accordion dla wyboru godziny przypomnienia (brak przycisku dodawania w pustym stanie; edycja/usuwanie tylko przez modal).
-- Firestore: `notatki` (status: `niezrealizowana`/`zrealizowana`, termin, przypomnienia, zdjęcie URL Storage, `zdjecieSciezka` ścieżka w Storage). CSS: `09-modules-misc.css` (`.notatki-lista-kart`, `.notatka-karta`), `08-modals-zoom-gallery.css` (modal).
+## notatki.js — Notatki administratora (CRUD, przypomnienia dni przed terminem, zdjęcia w Storage)
+- `sprawdzPowiadomieniaNotatkiGlobal` (340), `otworzZdjecieNotatki` (344), `aktualizujPodsumowaniePrzypomnienNotatki` (464), `otworzModalNotatki` (466), `zamknijModalNotatki` (492), `obsluzZdjecieNotatki` (525), `otworzAparatDlaNotatki` (530), `usunZdjecieNotatki` (539), `zapiszNotatke` (569), `przelaczStatusNotatki` (639), `usunNotatke` (662), `zaladujNotatki` (682), `uruchomPrzypomnieniaNotatek` (691), `zatrzymajPrzypomnieniaNotatek` (729).
+- Model przypomnień: **liczby dni przed terminem** `[5,3,2,1,0]` (0 = dzień terminu), godziny wysyłki **stałe 9:00 i 13:00** (Europe/Warsaw) w dniach pasujących do opcji; notatka bez terminu = brak przypomnień; znaczniki wysyłki `RRRR-MM-DD|godzina|opcjaN`; zmiana terminu zeruje znaczniki; stare formaty (obiekt względny, tablica godzin) normalizowane do `[]`.
+- Formularz: `<details>/<summary>` accordion (`#notatka-przyp-akordeon`, linia 1722 w index.html) z checkboxami `#notatka-przyp-d5/d3/d2/d1/d0`; podsumowanie w `#notatka-przyp-podsumowanie`; opcje wyłączone (`disabled`) bez terminu (CSS `:has(input:disabled)`).
+- Lista: chipy opcji (`.notatka-chip`) na karcie, badge statusu, termin, zdjęcie (klik → zoom).
+- Firestore: `notatki` (status: `niezrealizowana`/`zrealizowana`, termin, `przypomnienia` = tablica dni, `przypomnieniaWyslane` = znaczniki, zdjęcie URL Storage, `zdjecieSciezka` ścieżka w Storage). CSS: `09-modules-misc.css` (`.notatki-lista-kart` 249, `.notatka-karta` 253, `.notatka-chip` 296, `.notatka-przypomnienia-panel` 361, accordion 386), `08-modals-zoom-gallery.css` (modal).
 - Pułapka: zdjęcia idą do **Firebase Storage** (`notatki/{notatkaId}/...`), nie do dokumentu Firestore (limit 1 MiB); `storage-stats.js` ma `notatki` w `KOLEKCJE_ZE_ZDJECIAMI` ale pomija Storage URL — dolicza długość linku jako bajty. Przypomnienia lokalne (`setTimeout` do najbliższej granicy 9:00/13:00) działają przy otwartej apce; FCM cykliczne (`onSchedule 0 9,13 * * *` w `functions/src/notatki.js`) pokrywa zamkniętą apkę.
 
 ## Zależności (kto kogo woła, skrót)

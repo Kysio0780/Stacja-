@@ -1,6 +1,6 @@
 ﻿# 05-mniejsze.md — push, FCM, tooling
 
-Data: 2026-12-04 18:05 (Europe/Warsaw). HEAD `main`: `cdfb6b5c5211e70812174338245c6b87a5d23833`.
+Data: 2026-12-04 20:10 (Europe/Warsaw). HEAD `main`: `d940b9a379eb422b5d0974483ad2ebad03f88ac9`.
 
 ## Push w aplikacji (`js/modules/push.js`)
 
@@ -12,7 +12,7 @@ Data: 2026-12-04 18:05 (Europe/Warsaw). HEAD `main`: `cdfb6b5c5211e7081217433824
 
 - `functions/src/index.js`: triggery `onDocumentCreated` — `wiadomosci/{docId}` (23, po `odbiorcyIds`), `misje/{docId}` (39, `status === 'nowe'`); region `europe-central2` (16), timeout 60 s / 256 MiB; runtime nodejs22 (`firebase.json`).
 - `functions/src/logika.js`: `wyslijDoOdbiorcow` (41), tokeny z `pushTokens` po `userId`, dedup create/update w `pushWysylki` (62–78).
-- `functions/src/notatki.js`: **`wyslijPrzypomnieniaNotatek`** — `onSchedule` **`0 9,13 * * *`** (Europe/Warsaw), iteruje `notatki` status `niezrealizowana`, wysyła FCM przez `wyslijDoOdbiorcow`; czysta logika dat w `przetworzPrzypomnieniaNotatek` (testowalna bez deployu).
+- `functions/src/notatki.js`: **`wyslijPrzypomnieniaNotatek`** — `onSchedule` **`0 9,13 * * *`** (Europe/Warsaw), iteruje `notatki` status `niezrealizowana`, filtruje opcje dni przed terminem `[5,3,2,1,0]` (0 = dzień terminu), wysyła FCM przez `wyslijDoOdbiorcow`; czysta logika dat w `przypomnieniaDoWyslania` (testowalna bez deployu); znaczniki dedupu per `data|godzina|opcjaN`.
 - `functions/src/kontekst.js`: `utworzKontekst` (buduje payload FCM z tytułem/treścią/ikoną/dane).
 
 ## Build APK (Capacitor)

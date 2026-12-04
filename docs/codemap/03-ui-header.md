@@ -1,6 +1,6 @@
 ﻿# 03-ui-header.md — kafelki menu, modal TPS, header
 
-Data: 2026-12-04 18:05 (Europe/Warsaw). HEAD `main`: `cdfb6b5c5211e70812174338245c6b87a5d23833`.
+Data: 2026-12-04 20:10 (Europe/Warsaw). HEAD `main`: `d940b9a379eb422b5d0974483ad2ebad03f88ac9`.
 
 ## Kafelki menu głównego
 
@@ -28,9 +28,10 @@ Data: 2026-12-04 18:05 (Europe/Warsaw). HEAD `main`: `cdfb6b5c5211e7081217433824
 
 ## Moduł Notatki — widok i UI
 
-- Kontener `#modul-notatki` (index.html:1656) — widoczny tylko dla admina (router + `czyAdminNotatek()`).
-- Lista notatek: `.notatki-lista-kart` (grid `repeat(auto-fill, minmax(280px,1fr))`), karta `.notatka-karta` z badgem statusu (zielony/zrealizowana, czerwony/niezrealizowana), terminem, przypomnieniami, zdjęciem (klik → zoom).
+- Kontener `#modul-notatki` (index.html:1672) — widoczny tylko dla admina (router + `czyAdminNotatek()`).
+- Podsumowanie `#notatki-podsumowanie` (1678) — liczba aktywnych/zrealizowanych.
+- Lista notatek: `.notatki-lista-kart` (grid `repeat(auto-fill, minmax(280px,1fr))`), karta `.notatka-karta` z badgem statusu (zielony/zrealizowana, czerwony/niezrealizowana), terminem, chipami przypomnień (`.notatka-chip` — etykiety np. "5 dni przed", "w dniu terminu"), zdjęciem (klik → zoom).
 - Pusty stan: komunikat "Brak notatek" — **brak przycisku dodawania** (dodawanie przez FAB w headerze modułu).
 - Edycja/usuwanie: **tylko przez modal** (`otworzModalNotatki` / `usunNotatke`), brak inline edycji.
-- Modal `#notatki-modal` (index.html:1700–1760): `<details>/<summary>` accordion dla wyboru godziny przypomnienia (9:00 / 13:00), zdjęcie z podglądem + kamera/galeria (unified via `aparat.js` helpers), przyciski Zapisz/Anuluj/Usuń.
-- CSS: `09-modules-misc.css` (`.notatki-lista-kart`, `.notatka-karta`, `.notatka-przypomnienia`, accordion), `08-modals-zoom-gallery.css` (modal).
+- Modal `#modal-notatki` (index.html:1704–1768): `<details>/<summary>` accordion `#notatka-przyp-akordeon` dla wyboru opcji przypomnień (checkboxy `#notatka-przyp-d5/d3/d2/d1/d0`), podsumowanie `#notatka-przyp-podsumowanie` (wyświetla wybrane etykiety lub "— wymagany termin" gdy brak terminu), termin `#notatka-termin` (oninput → aktualizacja podsumowania), zdjęcie z podglądem + kamera/galeria (unified via `aparat.js` helpers: `przełączWyborZdjęcia`/`wybierzZdjęcieZGalerii`/`zamknijWyborZdjecia`), przyciski Zapisz/Anuluj/Usuń.
+- CSS: `09-modules-misc.css` (`.notatki-lista-kart` 249, `.notatka-karta` 253, `.notatka-chip` 296, `.notatka-przypomnienia-panel` 361, `.notatka-check:has(input:disabled)` 381, accordion 386), `08-modals-zoom-gallery.css` (modal).
