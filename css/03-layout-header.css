@@ -101,8 +101,7 @@
         .close-app-btn:hover { background: var(--danger); color: #ffffff; border-color: var(--danger); }
 
         /* Pływający przycisk informacji — zawsze w prawym dolnym rogu ekranu */
-        .floating-info-btn,
-        .floating-tutorial-btn {
+        .floating-info-btn {
             width: 38px;
             height: 38px;
             border-radius: 50%;
@@ -110,12 +109,6 @@
             padding: 0;
             flex-shrink: 0;
         }
-        .floating-tutorial-btn {
-            background: var(--primary);
-            color: #ffffff;
-            border: 1px solid var(--primary);
-        }
-        .floating-tutorial-btn:hover { background: var(--primary-dark, #1d4ed8); border-color: var(--primary-dark, #1d4ed8); }
         .floating-btns-container {
             position: fixed;
             right: calc(14px + env(safe-area-inset-right, 0px));
