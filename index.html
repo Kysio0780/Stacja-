@@ -143,7 +143,10 @@
     <!-- PANEL GŁÓWNY -->
     <div id="app-screen" class="card hidden">
         
-        <button class="info-btn floating-info-btn" onclick="window.otworzModalInfo()" title="Informacje o aplikacji" aria-label="Informacje o aplikacji">i</button>
+        <div class="floating-btns-container">
+            <button class="info-btn floating-info-btn" onclick="window.otworzModalInfo()" title="Informacje o aplikacji" aria-label="Informacje o aplikacji">i</button>
+            <button class="info-btn floating-tutorial-btn" onclick="window.otworzTutorial()" title="Tutorial" aria-label="Tutorial"><svg class="bi" aria-hidden="true"><use href="#bi-skip"/></svg></button>
+        </div>
 
         <div class="app-header-bar">
             <div style="display:flex; align-items:center; gap:8px;">
@@ -1212,24 +1215,46 @@
         <div id="modal-info-app" class="modal-overlay hidden" role="dialog" aria-modal="true" style="z-index: 1500;">
             <div class="modal-content" style="max-width: 480px;">
                 <h4>Instrukcja obsługi aplikacji</h4>
-                <p class="text-muted">Witamy w systemie obsługi sklepu. Podsumowanie dostępnych modułów:</p>
+                <p class="text-muted">Witamy w systemie obsługi sklepu. Podsumowanie dostępnych modułów (kolejność jak w menu):</p>
                 <ul style="font-size: 0.92em; line-height: 1.6; padding-left: 20px;">
                     <li><strong><svg class="ti ti-sm ti-green" aria-hidden="true"><use href="#ti-sprzedaz"/></svg>Sprzedaż:</strong> Raporty dzienne (Kawa, HD, Sklep) i plany miesięczne.</li>
-                    <li><strong><svg class="ti ti-sm ti-yellow" aria-hidden="true"><use href="#ti-premia"/></svg>Premia:</strong> Kalkulator premii, warunki i premie dodatkowe.</li>
-                    <li><strong><svg class="ti ti-sm ti-yellow" aria-hidden="true"><use href="#ti-marketing"/></svg>Marketing:</strong> Akcje promocyjne i wydarzenia z opisem i opcjonalnym zdjęciem. Wpisy dodaje, edytuje i usuwa administrator.</li>
-                    <li><strong><svg class="ti ti-sm ti-blue" aria-hidden="true"><use href="#ti-wiadomosci"/></svg>Wiadomości:</strong> Wewnętrzna poczta z wątkami, priorytetami i załącznikami.</li>
-                    <li><strong><svg class="ti ti-sm ti-blue" aria-hidden="true"><use href="#ti-misje"/></svg>Misje:</strong> Zadania dla pracowników przypisywane przez kierownika.</li>
+                    <li><strong><svg class="ti ti-sm ti-green" aria-hidden="true"><use href="#ti-raporty"/></svg>Raporty:</strong> Paliwo (stan, dostawy, alerty) i liczniki.</li>
+                    <li><strong><svg class="ti ti-sm ti-brown" aria-hidden="true"><use href="#ti-sprzatanie"/></svg>Sprzątanie i Półki:</strong> Czystość, daty ważności, zgodność z planogramem, zdjęcie kontrolne.</li>
                     <li><strong><svg class="ti ti-sm ti-brown" aria-hidden="true"><use href="#ti-tpsy"/></svg>TPSy:</strong> Kontrola terminów przydatności do spożycia.</li>
-                    <li><strong><svg class="ti ti-sm ti-brown" aria-hidden="true"><use href="#ti-sprzatanie"/></svg>Sprzątanie:</strong> Czystość, daty ważności i zgodność z planogramem.</li>
-                    <li><strong><svg class="ti ti-sm ti-brown" aria-hidden="true"><use href="#ti-planogramy"/></svg>Planogramy:</strong> Zdjęcia ułożenia towaru na półkach.</li>
-                    <li><strong><svg class="ti ti-sm ti-brown" aria-hidden="true"><use href="#ti-liczenie"/></svg>Liczenie:</strong> Stany faktyczne i historia liczeń.</li>
-                    <li><strong><svg class="ti ti-sm ti-green" aria-hidden="true"><use href="#ti-raporty"/></svg>Raporty:</strong> Paliwo i liczniki.</li>
-                    <li><strong><svg class="ti ti-sm ti-blue" aria-hidden="true"><use href="#ti-grafik"/></svg>Grafik:</strong> Grafik miesięczny, bilans godzin, urlopy i wydruk obecności.</li>
+                    <li><strong><svg class="ti ti-sm ti-brown" aria-hidden="true"><use href="#ti-liczenie"/></svg>Liczenie:</strong> Kategorie towarowe, liczenia z plusami/minusami, historia i sumy.</li>
+                    <li><strong><svg class="ti ti-sm ti-brown" aria-hidden="true"><use href="#ti-planogramy"/></svg>Planogramy:</strong> Zdjęcia ułożenia towaru na półkach (dodawanie tylko admin).</li>
+                    <li><strong><svg class="ti ti-sm ti-yellow" aria-hidden="true"><use href="#ti-premia"/></svg>Premia:</strong> Kalkulator premii, puule i warunki (konfiguracja tylko admin).</li>
+                    <li><strong><svg class="ti ti-sm ti-blue" aria-hidden="true"><use href="#ti-grafik"/></svg>Grafik:</strong> Tabela miesięczna, potwierdzanie obecności, bilans godzin, wydruk PDF (edycja tylko admin).</li>
+                    <li><strong><svg class="ti ti-sm ti-blue" aria-hidden="true"><use href="#ti-wiadomosci"/></svg>Wiadomości:</strong> Wewnętrzna poczta z wątkami, priorytetami, załącznikami i aparatem.</li>
+                    <li><strong><svg class="ti ti-sm ti-blue" aria-hidden="true"><use href="#ti-misje"/></svg>Misje:</strong> Zadania dla pracowników (tworzenie tylko admin).</li>
+                    <li><strong><svg class="ti ti-sm ti-yellow" aria-hidden="true"><use href="#ti-marketing"/></svg>Marketing:</strong> Akcje promocyjne i wydarzenia z opisem i zdjęciem (dodawanie/edycja/usuwanie tylko admin).</li>
+                    <li><strong><svg class="ti ti-sm ti-gray" aria-hidden="true"><use href="#ti-pracownicy"/></svg>Pracownicy (admin):</strong> Dane pracowników, typ umowy, wynagrodzenie, Akademia Orłów, Vitay.</li>
+                    <li><strong><svg class="ti ti-sm ti-gray" aria-hidden="true"><use href="#ti-statystyki"/></svg>Statystyki (admin):</strong> Raporty statystyczne.</li>
+                    <li><strong><svg class="ti ti-sm ti-gray" aria-hidden="true"><use href="#ti-finanse"/></svg>Finanse (admin):</strong> Prognoza premii, rozliczenie wynagrodzeń (UOP/UZ), analiza budżetu.</li>
+                    <li><strong><svg class="ti ti-sm ti-gray" aria-hidden="true"><use href="#ti-notatki"/></svg>Notatki (admin):</strong> Notatki z terminem, zdjęciem i przypomnieniami (5/3/2/1 dzień przed i w dniu terminu, wysyłka 9:00/13:00).</li>
                 </ul>
                 <p class="text-muted" style="margin:10px 0 0 0; font-size:0.85em;">Dostęp do aplikacji można dodatkowo zabezpieczyć odciskiem palca lub twarzą (blokada biometryczna).</p>
-                <div style="margin-top: 18px;">
+                <div style="margin-top: 18px; display: flex; gap: 8px; flex-wrap: wrap;">
                     <button onclick="window.zamknijModalInfo()" class="btn-neutral" style="margin:0;">Rozumiem</button>
+                    <button onclick="window.otworzTutorial(); window.zamknijModalInfo()" class="btn-primary" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-skip"/></svg> Tutorial</button>
                 </div>
+            </div>
+        </div>
+
+        <!-- MODAL TUTORIAL -->
+        <div id="modal-tutorial" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Tutorial SPapp" style="z-index: 1500; padding: 0;">
+            <div class="tutorial-container" style="width: 100%; height: 100%; display: flex; flex-direction: column;">
+                <div class="tutorial-header" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border-color); background: var(--card-bg); flex-shrink: 0;">
+                    <h4 style="margin: 0; color: var(--primary);">Tutorial SPapp</h4>
+                    <button class="modal-close" onclick="window.zamknijTutorial()" aria-label="Zamknij tutorial"><svg class="icon" aria-hidden="true"><use href="#bi-close"/></svg></button>
+                </div>
+                <div class="tutorial-slides" id="tutorial-slides" style="flex: 1; overflow: hidden; position: relative;"></div>
+                <nav class="tutorial-nav" aria-label="Nawigacja tutorialu" style="display: flex; align-items: center; justify-content: space-between; padding: 0 16px 16px; position: relative; z-index: 2; background: var(--bg-color); border-top: 1px solid var(--border-color); flex-shrink: 0;">
+                    <button class="tutorial-nav-btn" id="tutorial-btn-prev" aria-label="Poprzedni slajd" disabled style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-color); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; cursor: pointer; box-shadow: var(--shadow-sm); touch-action: manipulation;">‹</button>
+                    <div class="tutorial-nav-dots" id="tutorial-dots" aria-hidden="true" style="display: flex; gap: 6px; position: absolute; left: 50%; transform: translateX(-50%);"></div>
+                    <span class="tutorial-nav-counter" id="tutorial-counter" style="font-size: 0.75rem; color: var(--text-muted); font-variant-numeric: tabular-nums;">1 / 11</span>
+                    <button class="tutorial-nav-btn" id="tutorial-btn-next" aria-label="Następny slajd" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-color); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; cursor: pointer; box-shadow: var(--shadow-sm); touch-action: manipulation;">›</button>
+                </nav>
             </div>
         </div>
 
@@ -1823,6 +1848,7 @@
     <script defer src="js/modules/notatki.js?v=20261204e"></script>
     <script defer src="js/modules/push.js?v=20261130c"></script>
     <script defer src="js/core/czas-blokady.js?v=20261201"></script>
+    <script defer src="js/modules/tutorial.js?v=20261205a"></script>
     <script defer src="js/modules/auth.js?v=20261204a"></script>
 
     <!-- Offline: service worker cache'uje powłokę aplikacji. Pomijany przy otwarciu z pliku. -->

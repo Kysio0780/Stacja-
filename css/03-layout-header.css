@@ -101,15 +101,35 @@
         .close-app-btn:hover { background: var(--danger); color: #ffffff; border-color: var(--danger); }
 
         /* Pływający przycisk informacji — zawsze w prawym dolnym rogu ekranu */
-        .floating-info-btn {
+        .floating-info-btn,
+        .floating-tutorial-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            font-size: 16px;
+            padding: 0;
+            flex-shrink: 0;
+        }
+        .floating-tutorial-btn {
+            background: var(--primary);
+            color: #ffffff;
+            border: 1px solid var(--primary);
+        }
+        .floating-tutorial-btn:hover { background: var(--primary-dark, #1d4ed8); border-color: var(--primary-dark, #1d4ed8); }
+        .floating-btns-container {
             position: fixed;
             right: calc(14px + env(safe-area-inset-right, 0px));
             bottom: calc(14px + env(safe-area-inset-bottom, 0px));
             z-index: 900;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: flex-end;
             opacity: 0.75;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
         }
-        .floating-info-btn:hover { opacity: 1; }
+        .floating-btns-container:hover { opacity: 1; }
+        body.modal-open .floating-btns-container { display: none; }
 
         /* Przycisk zamknięcia aplikacji — lewy górny róg ekranów (logowanie, blokada biometryczna). */
         .corner-close-btn {
@@ -213,4 +233,3 @@
         @media (max-width: 339px) {
             #header-storage-usage .bi { display: none; }
         }
-        body.modal-open .floating-info-btn { display: none; }

@@ -15,6 +15,14 @@ planogramy, liczenia, misje i wiadomości wewnętrzne. Backendem jest **Firebase
   oraz metatagi `apple-mobile-web-app-capable`. Po „Dodaj do ekranu głównego" aplikacja działa bez paska przeglądarki.
 - Po zmianach w JS/CSS zrób **Ctrl+F5** (twarde odświeżenie), żeby nie wziąć starej wersji z cache.
 
+## Tutorial w aplikacji
+
+Aplikacja zawiera wbudowany tutorial (11 slajdów) dla nowych użytkowników:
+- **Jak wejść**: w głównym ekranie kliknij pływający przycisk ▶ (obok przycisku **i** w prawym dolnym rogu) LUB otwórz przycisk **(i)** → **Tutorial**.
+- **Zawartość**: 11 slajdów pokrywających moduły pracownika — Sprzedaż, Raporty, Sprzątanie i Półki, TPSy, Liczenie, Planogramy, Premia, Grafik, Wiadomości, Misje, Marketing (bez opcji admin).
+- **Nawigacja**: strzałki klawiatury (←/→), swipe na dotyku, kropki postępu, licznik „n / 11”, zamykanie Esc / przycisk X.
+- Plik modułu: `js/modules/tutorial.js` (ładowany przed `auth.js`).
+
 ## Struktura
 
 ```
@@ -41,18 +49,19 @@ js/vendor/                  lokalne kopie jsPDF i html2canvas (generowanie PDF)
 |---|---|---|
 | Sprzedaż | Raporty dzienne, tabela miesięczna z celem dziennym (plan / dni miesiąca), plany i analizy | wszyscy (plany edytuje admin) |
 | Raporty | Raport operacyjny: paliwa (stan OK / dostawa per paliwo, alert StockOut), liczniki, historia i statystyki | wszyscy (historia i progi paliw tylko admin) |
-| Sprzątanie | Kontrola półek: czystość, daty, planogram, zdjęcie kontrolne | wszyscy |
-| Planogramy | Zdjęcia półek z galerii lub aparatu, galeria i zoom | wszyscy (dodawanie tylko admin) |
+| Sprzątanie i Półki | Kontrola półek: czystość, daty, planogram, zdjęcie kontrolne | wszyscy |
 | TPSy | Terminy przydatności towarów | wszyscy |
 | Liczenie | Kategorie towarowe, liczenia z plusami/minusami, historia i sumy | wszyscy (kategorie i wyniki edytuje admin) |
+| Planogramy | Zdjęcia półek z galerii lub aparatu, galeria i zoom | wszyscy (dodawanie tylko admin) |
 | Premia | Kalkulator premii, puule i warunki | wszyscy (konfiguracja tylko admin) |
 | Grafik | Tabela grafiku, potwierdzanie obecności, podgląd i wydruk PDF listy obecności | wszyscy (edycja tylko admin) |
-| Wiadomości | Wewnętrzna poczta z załącznikami i aparatem | wszyscy |
+| Wiadomości | Wewnętrzna poczta z wątkami, priorytetami, załącznikami i aparatem | wszyscy |
 | Misje | Zadania dla pracowników (można przypisać wielu naraz) | wszyscy (tworzenie tylko admin) |
 | Marketing | Akcje promocyjne i wydarzenia sprzedażowe z opisem i opcjonalnym zdjęciem | wszyscy (dodawanie, edycja i usuwanie tylko admin) |
-| Finanse | Prognoza premii ze sprzedaży, rozliczenie wynagrodzeń (UOP/UZ, premie P1/P2) i analiza budżetu | tylko admin |
 | Pracownicy | Dane pracowników: typ umowy (UoP / Zlecenie / brak — admin), data końca lub czas nieokreślony, wynagrodzenie podstawowe lub stawka godzinowa, login Akademia orłów i numer Vitay | tylko admin |
 | Statystyki | Raporty statystyczne | tylko admin |
+| Finanse | Prognoza premii ze sprzedaży, rozliczenie wynagrodzeń (UOP/UZ, premie P1/P2) i analiza budżetu | tylko admin |
+| Notatki | Notatki z terminem, zdjęciem i przypomnieniami (opcje: 5/3/2/1 dzień przed i w dniu terminu, wysyłka stała 9:00 i 13:00, bez terminu = brak przypomnień) | tylko admin |
 
 ## Zasady kodu
 
@@ -60,7 +69,7 @@ js/vendor/                  lokalne kopie jsPDF i html2canvas (generowanie PDF)
 2. Pliki JS współdzielą zakres globalny; funkcje wołane z HTML (`onclick="..."`) są przypisywane na `window`.
 3. Nowe moduły ładują dane z Firestore bezpośrednio; zapisy zdjęć przechodzą przez `kompresujObraz()` z `utils.js`
    (max 1500 px, JPEG 0.80, limit ~495 kB na string base64 — dokument Firestore ma limit 1 MiB).
-4. Aparat (`js/modules/aparat.js`) jest współdzielony przez planogramy, wiadomości i sprzątanie — przyjmuje callback z plikiem.
+4. Aparat (`js/modules/aparat.js`) jest współdzielony przez planogramy, wiadomości, sprzątanie, marketing i notatki — okrągły przycisk (+) z menu Galeria/Aparat, przyjmuje callback z plikiem.
 5. Preferencje (motyw, rozmiar i krój czcionki) są zapisywane per użytkownik w `preferencje_uzytkownika/{uid}`;
    `localStorage` służy tylko jako wygląd przed zalogowaniem. Dostępne kroje: Inter, Roboto, Open Sans, Lato, Montserrat, Poppins.
 6. Raporty operacyjne zapisują się w dwóch osobnych dokumentach: `raporty_paliwa/{YYYY-MM-DD}` i
@@ -85,10 +94,21 @@ js/vendor/                  lokalne kopie jsPDF i html2canvas (generowanie PDF)
 - odczyt kolekcji `marketing` dla wszystkich, zapis tylko dla admina,
 - odczyt i zapis kolekcji `finanse_prognoza`, `finanse_rozliczenie`, `finanse_budzet` wyłącznie dla admina,
 - odczyt `grafiki`, `sprzedaz`, `potwierdzenia_obecnosci`, `misje` oraz **`raporty_operacyjne`** (statystyki liczą się w przeglądarce),
+- odczyt/zapis kolekcji `notatki` (tylko admin; zdjęcia w Firebase Storage pod `notatki/{id}/`),
 - zapis `preferencje_uzytkownika`, `potwierdzenia_obecnosci`, `raporty_operacyjne`, `zdjecia` w kolekcjach modułów,
 - zapis `system_ustawienia` (kategorie liczeń, progi paliw) wyłącznie dla admina.
 
 Bez odpowiednich reguł zapytania listujące (`getDocs`) zostaną odrzucone — moduł pokaże wtedy błąd ładowania.
+
+### Model przypomnień (Notatki)
+
+Przypomnienia są powiązane z terminem notatki. Dostępne opcje (liczba dni przed terminem):
+`5`, `3`, `2`, `1`, `0` (0 = w dniu terminu). Godziny wysyłki są stałe: **9:00** i **13:00** (strefa Europe/Warsaw, z DST).
+Notatka bez terminu — brak przypomnień (opcje nieaktywne). Tylko dla niezrealizowanych notatek.
+Format w dokumencie: `przypomnienia: [5,3,2,1,0]`. Stare formaty (obiekt względny, tablica godzin `["9:00","13:00"]`) są ignorowane bez migracji.
+Idempotencja: znacznik wysyłki na dokumencie `w_{YYYY-MM-DD}|{godzina}|{opcja}` (np. `w_2026-12-05|9:00|3`); arrayUnion.
+Cloud Function: cron `0 9,13 * * *` Europe/Warsaw; dla dzisiejszej daty liczy różnicę dni do terminu i wysyła FCM, jeśli różnica należy do wybranych opcji.
+Lokalny timer w aplikacji: wybudzenie na najbliższą granicę 9/13, ta sama logika dopasowania opcji.
 
 ## Aplikacja Android (APK)
 

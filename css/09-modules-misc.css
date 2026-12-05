@@ -418,3 +418,202 @@
             .notatka-thumb { margin-left: 0; }
         }
 
+        /* Tutorial */
+        .tutorial-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            background: var(--bg-color);
+        }
+        .tutorial-slides {
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+        .tutorial-slide {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            pointer-events: none;
+            padding: calc(env(safe-area-inset-top, 0px) + 24px) 20px calc(env(safe-area-inset-bottom, 0px) + 24px);
+        }
+        .tutorial-slide.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(0);
+            pointer-events: auto;
+            z-index: 1;
+        }
+        .tutorial-slide.prev { transform: translateX(-100%); }
+        .tutorial-slide.next { transform: translateX(100%); }
+        .tutorial-slide__icon {
+            width: 72px;
+            height: 72px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            flex-shrink: 0;
+        }
+        .tutorial-slide__icon svg {
+            width: 36px;
+            height: 36px;
+        }
+        .tutorial-slide__title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-align: center;
+            margin: 0 0 6px;
+            color: var(--text-color);
+        }
+        .tutorial-slide__desc {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin: 0 0 20px;
+            max-width: 520px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .tutorial-slide__steps {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            gap: 10px;
+            max-width: 520px;
+            margin-left: auto;
+            margin-right: auto;
+            flex: 1;
+            overflow-y: auto;
+        }
+        .tutorial-slide__step {
+            display: flex;
+            gap: 12px;
+            padding: 12px 14px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: var(--shadow-sm);
+        }
+        .tutorial-slide__step-num {
+            flex-shrink: 0;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: #fff;
+            font-size: 0.7rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .tutorial-slide__step-text {
+            font-size: 0.9rem;
+            line-height: 1.4;
+            color: var(--text-color);
+        }
+        .tutorial-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px 16px;
+            position: relative;
+            z-index: 2;
+            background: var(--bg-color);
+            border-top: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+        .tutorial-nav-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            color: var(--text-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+            touch-action: manipulation;
+        }
+        .tutorial-nav-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+        .tutorial-nav-dots {
+            display: flex;
+            gap: 6px;
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .tutorial-nav-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--border-color);
+            transition: background 0.2s, transform 0.2s;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+        }
+        .tutorial-nav-dot.active {
+            background: var(--primary);
+            transform: scale(1.25);
+        }
+        .tutorial-nav-counter {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        @media (min-width: 600px) {
+            .tutorial-slide {
+                padding: 60px 40px 60px;
+            }
+            .tutorial-slide__icon {
+                width: 96px;
+                height: 96px;
+                border-radius: 22px;
+            }
+            .tutorial-slide__icon svg {
+                width: 44px;
+                height: 44px;
+            }
+            .tutorial-slide__title {
+                font-size: 1.75rem;
+            }
+            .tutorial-slide__desc {
+                font-size: 1rem;
+            }
+            .tutorial-slide__step {
+                padding: 14px 18px;
+            }
+            .tutorial-slide__step-num {
+                width: 30px;
+                height: 30px;
+                font-size: 0.75rem;
+            }
+            .tutorial-slide__step-text {
+                font-size: 0.95rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .tutorial-slide {
+                transition: none;
+            }
+            .tutorial-nav-dot {
+                transition: none;
+            }
+        }
+
