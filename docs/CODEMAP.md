@@ -1,6 +1,6 @@
-﻿# CODEMAP — indeks (SPapp, Kysio0780/Stacja-)
+# CODEMAP — indeks (SPapp, Kysio0780/Stacja-)
 
-Data: 2026-12-04 20:10 (Europe/Warsaw). HEAD `main`: `d940b9a379eb422b5d0974483ad2ebad03f88ac9`.
+Data: 2026-12-05 10:27 (Europe/Warsaw). HEAD `main`: `18037e60993af58df7d30a3a9493b6227c22bc2f`.
 Mapa kodu jest podzielona na pliki per obszar: czytaj TYLKO plik swojego obszaru (~600–1200 tokenów).
 
 ## Gdzie co jest
@@ -11,8 +11,8 @@ Mapa kodu jest podzielona na pliki per obszar: czytaj TYLKO plik swojego obszaru
 | Moduły biznesowe | `docs/codemap/02-modules.md` | całość | 19 modułów z tego pliku (+`finanse.js` → `04-finanse.md`, +`notatki.js`, razem 20 plików w `js/modules/`): funkcje `window.*` (linia), kolekcje Firestore, CSS, po 1 pułapce |
 | UI: kafelki, modal TPS, header | `docs/codemap/03-ui-header.md` | całość | kafelki menu i przełącznik "Układ menu", wskaźnik rozmiaru zdjęć, dropdown, modal TPS, kafelek Notatki |
 | Moduł Finanse | `docs/codemap/04-finanse.md` | całość | bilans (wariant 2), "Premia suma", prognoza, budżet |
-| Push, FCM, tooling | `docs/codemap/05-mniejsze.md` | całość | push.js, FCM/ikona, build APK, backup, push przez GitHub API, onSchedule przypomnienia Notatek (0 9,13 * * *) |
-| Pułapki i reguły | `docs/codemap/99-gotchas.md` | całość | reguły Firestore, admin, service worker, cache-busting, encoding, reguły notatki |
+| Push, FCM, tooling | `docs/codemap/05-mniejsze.md` | całość | push.js, FCM/ikona, triggery Functions + testy.js, build APK, backup, push przez GitHub API, onSchedule przypomnienia Notatek (0 9,13 * * *) |
+| Pułapki i reguły | `docs/codemap/99-gotchas.md` | całość | reguły Firestore (także finanse_*), admin, service worker, cache-busting, encoding, reguły notatki |
 
 ## Nie czytaj
 
@@ -23,7 +23,7 @@ Mapa kodu jest podzielona na pliki per obszar: czytaj TYLKO plik swojego obszaru
 
 ## Zasady (zawsze obowiązujące)
 
-1. Kolejność skryptów w `index.html` (linie 1671–1721) jest krytyczna: config → core → moduły → `czas-blokady.js` → `auth.js` zawsze ostatni (uruchamia apkę).
+1. Kolejność skryptów w `index.html` (linie 1773-1826) jest krytyczna: config → core → moduły → `czas-blokady.js` → `auth.js` zawsze ostatni (uruchamia apkę).
 2. Brak bundlera w runtime: wszystkie moduły ładują się przez `<script defer>` w jednym zakresie globalnym `window`; stan współdzielony w `js/core/state.js`.
 3. Wzorzec admina: `currentUserData.rola === 'admin'` (profil `uzytkownicy/{uid}.rola`) — nie wymyślaj innej ścieżki/claimu.
 4. Push na GitHub zawsze po backupie do `D:\OpenCode Backup`, przez GitHub API z tokenem z Vault (bez lokalnego gita), commit z trailerem `Co-authored-by: OpenBot <335604065+openbotgit[bot]@users.noreply.github.com>`.

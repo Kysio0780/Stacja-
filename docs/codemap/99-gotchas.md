@@ -1,17 +1,17 @@
-﻿# 99-gotchas.md — pułapki i twarde reguły
+# 99-gotchas.md — pułapki i twarde reguły
 
-Data: 2026-12-04 20:10 (Europe/Warsaw). HEAD `main`: `d940b9a379eb422b5d0974483ad2ebad03f88ac9`.
+Data: 2026-12-05 10:27 (Europe/Warsaw). HEAD `main`: `18037e60993af58df7d30a3a9493b6227c22bc2f`.
 
 ## Firestore i uprawnienia
 
 - Reguły `firestore.rules`: `jestAdminem()` = `uzytkownicy/{uid}.data.rola == 'admin'` (11–15); `tpsy` ma osobny match (52–56): read/create/update dla zalogowanych, delete TYLKO admin; **`notatki` ma osobny match (67–69): read/write TYLKO admin (admin-only moduł)**; `/uzytkownicy/{dokument}` (61–64): read dla zalogowanych, write TYLKO admin (blokada eskalacji `rola='admin'`), a reguła ogólna (71–73) dodatkowo wyklucza `uzytkownicy` i `notatki`; reszta przez `kolekcjaAplikacji` (22–49); `pushTokens`/`pushObecnosc`/`pushWysylki` z ograniczeniami per-uid, read=false.
-- Autoryzacja zawsze po stronie reguł (serwer), nie tylko ukrycia przycisku w UI.
+- Autoryzacja zawsze po stronie reguł (serwer), nie tylko ukrycia przycisku w UI. Uwaga: `finanse_prognoza`/`finanse_rozliczenie`/`finanse_budzet` siedzą w `kolekcjaAplikacji` (44–46), czyli czyta/pisze je każdy zalogowany — moduł jest tylko ukryty w UI.
 - Testy reguł/emulatora Firestore uruchamiaj TYLKO po osobnym zleceniu użytkownika; bez emulatora `scripts/test-firestore-rules.js` daje tylko testy statyczne (brak Javy w środowisku).
 
 ## Service Worker i cache
 
-- `sw.js` cache `spapp-shell-v30` (linia 7); nawigacja zawsze z sieci (cache jako fallback); `skipWaiting` + `clients.claim` (linia 21–22) — nowy SW przejmuje kontrolę od razu.
-- Cache-busting: `index.html` ma `?v=...` na każdym skrypcie/CSS (linia 1671–1727); wersja generowana przez `npm run build` (hash zawartości).
+- `sw.js` cache `spapp-shell-v30` (linia 7); nawigacja zawsze z sieci (cache jako fallback); `skipWaiting` (14) + `clients.claim` (22) — nowy SW przejmuje kontrolę od razu.
+- Cache-busting: `index.html` ma `?v=...` przy każdym CSS (linie 20–30) i skrypcie (1773–1826); wersje wpisywane ręcznie (data, np. `20261204a`) — `scripts/prepare-web.js` ich NIE generuje.
 - `sw.js` NIE cache'uje `functions/**` ani Firestore — same statyczne assety.
 
 ## Encoding i BOM
@@ -22,7 +22,7 @@ Data: 2026-12-04 20:10 (Europe/Warsaw). HEAD `main`: `d940b9a379eb422b5d0974483a
 ## Zdjęcia: data URL vs Storage
 
 - Planogramy, Wiadomości, Sprzątanie → zdjęcia jako **data URL w dokumencie Firestore** (limit 1 MiB/dokument, kompresja `utils.js`).
-- **Notatki → zdjęcia w Firebase Storage** (`notatki/{notatkaId}/...`), w dokumencie tylko URL + `zdjecieSciezka` ścieżka w Storage.
+- **Notatki → zdjęcia w Firebase Storage** (`notatki/{notatkaId}/...`), w dokumencie tylko URL + `zdjecieSciezka` ścieżka w Storage. `storage.rules` (11–16): ścieżka `notatki/{notatkaId}/{plik}` tylko dla admina (`jestAdminem()` 4–8), max 2 MB, `image/(jpeg|png|webp)`; reszta ścieżek zablokowana — nowy moduł ze zdjęciami w Storage wymaga dopisania reguły.
 - `storage-stats.js`: `KOLEKCJE_ZE_ZDJECIAMI` = `[planogramy, wiadomosci, sprzatanie]` — **Notatki NIE** (licznik dolicza długość linku, nie rozmiar pliku).
 
 ## Timer przypomnień Notatek
@@ -42,7 +42,7 @@ Data: 2026-12-04 20:10 (Europe/Warsaw). HEAD `main`: `d940b9a379eb422b5d0974483a
 
 - `router.js` jedyny dispatcher: `hashchange` → `otworzModul` → woła `window.zaladuj*` / `sprawdz*`.
 - **Moduł niezaładuje się** = brak `window.zaladujXxx` → router loguje błąd, UI zostaje puste. Sprawdź `index.html` kolejność `<script>` (core → modules → auth OSTATNI).
-- `auth.js` ładuje się ostatnio (1721) i uruchamia aplikację (`onAuthStateChanged` 427).
+- `auth.js` ładuje się ostatnio (1826) i uruchamia aplikację (`onAuthStateChanged` 427).
 
 ## GitHub Actions / Capacitor
 

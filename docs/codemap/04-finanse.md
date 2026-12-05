@@ -1,35 +1,39 @@
-﻿# 04-finanse.md — moduł Finanse (tylko admin)
+# 04-finanse.md — moduł Finanse (tylko admin)
 
-Data: 2026-12-04 20:10 (Europe/Warsaw). HEAD `main`: `d940b9a379eb422b5d0974483ad2ebad03f88ac9`.
-Plik: `js/modules/finanse.js`. Zakładki: prognoza / rozliczenie / budżet (`przelaczTabFinanse` 1091; widoki `#finanse-view-*`, index.html:1632+).
+Data: 2026-12-05 10:27 (Europe/Warsaw). HEAD `main`: `18037e60993af58df7d30a3a9493b6227c22bc2f`.
+Plik: `js/modules/finanse.js` (1130 linii). Zakładki: prognoza / rozliczenie / budżet — `window.przelaczTabFinanse` (1091) przełącza `#finanse-view-prognoza` (index.html:1655), `#finanse-view-rozliczenie` (1660), `#finanse-view-budzet` (1665) i woła odpowiedni `zaladuj*`.
+Stałe: `FIN_KATEGORIE` (8–12: kawa, hd, sklep), `FIN_KOSZTY` (14–30: VAT, PIT4/5, wynagrodzenia, ZUS, leasing, …), kolekcje `finanse_prognoza` (32), `finanse_rozliczenie` (33), `finanse_budzet` (34).
+Okresy: `finPobierzOkres` (117), `finPobierzOkresPrognozy` (138), `finZmienOkresWidoku` (142), `window.zmienOkresFinanse` (150), `window.zmienOkresFinanseRozliczenie` (151), `window.zmienOkresFinanseBudzet` (152), kontrolki buduje `finWbudujKontrolkiOkresu` (155) na `DOMContentLoaded` (1102–1110).
+
+## Prognoza premii (zakładka)
+
+- `window.zaladujFinansePrognoza` (272) → `finPobierzDanePrognozy` (190): jedno `Promise.all` — `finanse_prognoza/{rok}` (197, nadpisania admina), `plany_miesieczne` (198), `sprzedaz` (199); cache roczny `finansePrognozaCache` (38), dzień graniczny z ostatniego raportu sprzedaży (208–212).
+- `finObliczMiesiac` (254–267): prognoza = wykonanie/plan/dzień × dni, próg `prog`, premia od nadwyżki ponad próg × `stawka`.
+- Zapis: `window.zapiszFinansePrognoza` (386, `setDoc(finanse_prognoza/{rok}, {merge:true})`), `window.zapiszFinanseParametr` (396), `window.zapiszFinanseProwizjePodstawowa` (406), `window.finPobierzZeSprzedazy` (415).
 
 ## Rozliczenie wynagrodzeń
 
-- `zaladujFinanseRozliczenie` (492); `finPobierzRozliczenie` (431, dokument `finanse_rozliczenie/{rok-miesiac}`); domyślne podstawa/stawka z Pracowników zapisywane przy pierwszym wyświetleniu miesiąca (`finZapiszDomyslneRozliczenie` 443, `async`: JEDEN `await setDoc(..., {merge:true})` na dokument miesiąca w `try/catch` → `true/false`; wartości zbierane per miesiąc w `domyslneMiesiaca` (538–539) i `domyslneMiesiecy` (521), zapisywane po renderze (650–657) — max jeden zapis na miesiąc, przy `false` jeden `alert`) — późniejsze zmiany nie nadpisują.
-- Pre-pass: `przygotujUop` (540) / `przygotujUz` (548) → `wierszeUop`/`wierszeUz` (559–560) i sumy startowe (562–570) — sumy przy renderze; po każdej zmianie pola przelicza `przeliczRozliczenie` (666).
-- Zapis: `zapiszFinanseRozliczenie` (678) — `writeBatch` partiami po 500 (wiersze + dokument miesiąca + `finanse_podsumowanie/{rok}`), błąd tylko `console.warn` (brak rollback UI).
-- Podsumowanie roczne: `finanse_podsumowanie/{rok}` (pole `miesiace` = mapa miesiąc → {brutto, netto, premia, dodatki}); render w zakładce Prognoza (1000–1030).
+- `window.zaladujFinanseRozliczenie` (492): `Promise.all` — `finPobierzRozliczenie` (431) per miesiąc, `pobierzListePracownikow`, prognoza roku, `grafiki/{rok-MM}` (503–505); podział UoP / zlecenie przez `finCzyZlecenie` (458, pole `umowa`).
+- Domyślne podstawy/stawki z Pracowników: `finZapiszDomyslneRozliczenie` (443) — jeden `setDoc({merge:true})` na dokument miesiąca; wartości zbierane w `domyslneMiesiaca` (538–539) / `domyslneMiesiecy` (521), zapisywane po renderze (646–657), przy `false` jeden `alert`. Koszty pracodawcy UoP: `FIN_KOSZTY_PRACODAWCY` (455 = 1,2048).
+- Pre-pass wierszy: `przygotujUop` (540) / `przygotujUz` (548) → `wierszeUop`/`wierszeUz` (559–560), sumy startowe (562–570); `finWynagrodzeniePracownika` (463), `finGodzinyZGrafiku` (478).
+- Po zmianie pola: `window.przeliczRozliczenie` (666). Zapis pola: `window.zapiszFinanseRozliczenie` (747) — `setDoc(finanse_rozliczenie/{rok-MM}, {pracownicy:{id:{pole}}}, {merge:true})` na jedno pole, bez batcha; błąd = `alert` (`finNormalizujPole` 743).
+- Podsumowanie roczne liczone w locie z wierszy (`sumy`, 362–367) — **nie ma już dokumentu `finanse_podsumowanie`**.
 
-## Prognoza (zakładka)
+## Analiza budżetu (zakładka)
 
-- `zaladujFinansePrognoza` (980); pobiera `sprzedaz` (rok), `finanse_rozliczenie/*` (rok), `finanse_podsumowanie/{rok}`, `premie_statusy/*` (rok), `premie_dodatkowe/*` (rok).
-- Oblicza: planowany brutto/netto per miesiąc, premia szacunkowa (z `premie_pule` + warunków), sugerowana baza/stawka na kolejny miesiąc.
-- Wykres: `narysujWykresFinansowy` (1050, Chart.js) — dane z `sprzedaz` + `finanse_rozliczenie`.
-
-## Budżet (zakładka)
-
-- `zaladujFinanseBudzet` (1120); dokument `finanse_budzet/{rok}` (pola: `planowane`, `wydatki` kategorie).
-- Edycja inline w tabeli; `zapiszFinanseBudzet` (1180) — `setDoc(..., {merge:true})`.
+- `window.zaladujFinanseBudzet` (903) → `finPobierzBudzet` (760): 12 dokumentów `finanse_budzet/{rok}-{MM}`.
+- Kolumny budżetu to ustawienie roczne w `finanse_budzet/{rok}-kolumny` (`FIN_KOLUMNY_BUDZETU` 35): `finDomyslneKolumnyBudzetu` (769), `finPobierzKolumnyBudzetu` (776), `finZapiszKolumnyBudzetu` (793); edycja: `window.finDodajKolumny` (821), modal `otworzModalFinKolumny` (834) / `zamknijModalFinKolumny` (843) / `zapiszModalFinKolumny` (847), `window.finUsunKolumny` (854), `window.finPrzesunKolumny` (867).
+- Zapis wartości: `window.zapiszFinanseBudzet` (1079, `setDoc(..., {merge:true})` na miesiąc, potem `window.przeliczBudzet` 1011); `window.finOznaczOplacone` (886). Stare dane z polem `przychod` czyta `finPrzychodZBudzetu` (801).
 
 ## Firestore
 
-- Kolekcje: `finanse_rozliczenie` (dokument per miesiąc), `finanse_podsumowanie` (dokument per rok), `finanse_budzet` (dokument per rok), `sprzedaz`, `premie_pule`, `premie_statusy`, `premie_dodatkowe`, `uzytkownicy`.
-- Uprawnienia: **tylko admin** (`firestore.rules`: `finanse_*` match = read/write admin).
+- Kolekcje: `finanse_prognoza` (dokument per rok), `finanse_rozliczenie` (per `rok-MM`), `finanse_budzet` (per `rok-MM` + `rok-kolumny`), dodatkowo `plany_miesieczne`, `sprzedaz`, `grafiki`, `uzytkownicy`.
+- Uprawnienia: UI chowa moduł przed nie-adminami (router `#finanse` 98–101), ale reguły **nie mają osobnego matcha** — `finanse_prognoza`, `finanse_rozliczenie`, `finanse_budzet` są w `kolekcjaAplikacji` (`firestore.rules:44–46`), więc czyta i pisze każdy zalogowany. Nie traktuj ukrycia kafelka jako zabezpieczenia.
 
 ## CSS
 
-- `05-tables.css`, `07-components.css`, `09-modules-misc.css` (finanse-specyficzne od 120).
+- `05-tables.css`, `07-components.css`, `09-modules-misc.css` (finanse od 136: `.finanse-okresy`, `.finanse-tabs`, `.finanse-panel`).
 
 ## Pułapka
 
-- `finZapiszDomyslneRozliczenie` robi merge na dokumencie miesiąca — jeśli dokument już istnieje (np. ręcznie utworzony), **nie nadpisze** istniejących pól `domyslnePodstawa`/`domyslneStawka`. Trzeba czyścić dokument lub pisać bez merge.
+- `finZapiszDomyslneRozliczenie` robi merge na dokumencie miesiąca — jeśli dokument już istnieje, **nie nadpisze** istniejących `podstawa`/`stawka`. Zmiana danych pracownika działa tylko na przyszłe miesiące; korekta wymaga ręcznej edycji w tabeli rozliczenia.
