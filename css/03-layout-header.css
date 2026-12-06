@@ -93,13 +93,18 @@
             padding: 0;
             flex-shrink: 0;
             fill: none;
-            stroke: var(--text-color);
+            stroke: var(--text-muted, #808080);
             stroke-width: 1.8;
             stroke-linecap: round;
             stroke-linejoin: round;
             margin: 0;
+            background: transparent;
+            border: none;
+            color: var(--text-muted, #808080);
+            opacity: 0.75;
         }
-        .info-btn:hover { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+        .info-btn:hover { background: transparent; opacity: 1; }
+        .close-app-btn { color: var(--text-color); opacity: 1; }
         .close-app-btn:hover { background: var(--danger); color: #ffffff; border-color: var(--danger); }
 
         /* Pływający przycisk informacji — zawsze w prawym dolnym rogu ekranu */
