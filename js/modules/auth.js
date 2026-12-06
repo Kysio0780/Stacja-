@@ -257,10 +257,17 @@ function rejestrujSluchaczeBezczynnosci() {
 rejestrujSluchaczeBezczynnosci();
 document.addEventListener('DOMContentLoaded', () => {
     rejestrujSluchaczeBezczynnosci();
+    odswiezTloLogowania();
     // Wczesne sprawdzenie dostępności biometrii — brak pluginu wyłącza blokadę
     // na czas sesji, zanim ktokolwiek zdąży zobaczyć nakładkę.
     sprawdzBiometrieDostepna();
 });
+
+// Tło bramkowe (assets/tla) na body tylko wtedy, gdy ekran logowania jest widoczny.
+function odswiezTloLogowania() {
+    const login = document.getElementById('login-screen');
+    document.body.classList.toggle('tlo-logowania', !!login && !login.classList.contains('hidden'));
+}
 
 function bindPrzelacznikaBiometrii() {
     const pole = document.getElementById('biometria-dd');
@@ -433,6 +440,7 @@ onAuthStateChanged(auth, async (user) => {
         }
         ustawWstepnaBlokade();
         document.getElementById('login-screen').classList.add('hidden');
+        odswiezTloLogowania();
         document.getElementById('app-screen').classList.remove('hidden');
         ustawBiezacaDateWNaglowku();
         const [docSnap] = await Promise.all([
@@ -491,6 +499,7 @@ onAuthStateChanged(auth, async (user) => {
             resetStanBlokadyBiometrycznej();
             ukryjBlokadeBiometryczna();
             document.getElementById('login-screen').classList.remove('hidden');
+            odswiezTloLogowania();
             document.getElementById('app-screen').classList.add('hidden');
             const wskaznikRozmiaru = document.getElementById('header-storage-usage');
             if (wskaznikRozmiaru) wskaznikRozmiaru.classList.add('hidden');
@@ -504,6 +513,7 @@ onAuthStateChanged(auth, async (user) => {
         ukryjBlokadeBiometryczna();
 
         document.getElementById('login-screen').classList.remove('hidden');
+        odswiezTloLogowania();
         document.getElementById('app-screen').classList.add('hidden');
         const wskaznikRozmiaru = document.getElementById('header-storage-usage');
         if (wskaznikRozmiaru) wskaznikRozmiaru.classList.add('hidden');

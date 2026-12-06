@@ -86,3 +86,26 @@
         @media (prefers-reduced-motion: reduce) {
             .skeleton-line, .skeleton-box { animation: none; }
         }
+
+        /* ---------- Tla bramkowe: ekran logowania i blokada biometryczna (assets/tla) ---------- */
+        /* Klasa .tlo-logowania na body toggluje auth.js przy pokazywaniu/ukrywaniu #login-screen */
+        [data-theme="mint-light"] body.tlo-logowania { background: url('../assets/tla/tlo-logowanie-mint-light.svg') center / cover no-repeat; }
+        [data-theme="sky-light"] body.tlo-logowania { background: url('../assets/tla/tlo-logowanie-sky-light.svg') center / cover no-repeat; }
+        [data-theme="sepia-light"] body.tlo-logowania { background: url('../assets/tla/tlo-logowanie-sepia-light.svg') center / cover no-repeat; }
+        [data-theme="gray-light"] body.tlo-logowania { background: url('../assets/tla/tlo-logowanie-gray-light.svg') center / cover no-repeat; }
+        [data-theme="lavender-light"] body.tlo-logowania { background: url('../assets/tla/tlo-logowanie-lavender-light.svg') center / cover no-repeat; }
+        [data-theme="midnight-blue"] body.tlo-logowania { background: url('../assets/tla/tlo-logowanie-midnight-blue.svg') center / cover no-repeat; }
+        [data-theme="forest-dark"] body.tlo-logowania { background: url('../assets/tla/tlo-logowanie-forest-dark.svg') center / cover no-repeat; }
+        [data-theme="steel-dark"] body.tlo-logowania { background: url('../assets/tla/tlo-logowanie-steel-dark.svg') center / cover no-repeat; }
+        [data-theme="plum-dark"] body.tlo-logowania { background: url('../assets/tla/tlo-logowanie-plum-dark.svg') center / cover no-repeat; }
+
+        #blokada-biometryczna { background: var(--bg-color); }
+        [data-theme="mint-light"] #blokada-biometryczna { background: url('../assets/tla/tlo-logowanie-mint-light.svg') center / cover no-repeat; }
+        [data-theme="sky-light"] #blokada-biometryczna { background: url('../assets/tla/tlo-logowanie-sky-light.svg') center / cover no-repeat; }
+        [data-theme="sepia-light"] #blokada-biometryczna { background: url('../assets/tla/tlo-logowanie-sepia-light.svg') center / cover no-repeat; }
+        [data-theme="gray-light"] #blokada-biometryczna { background: url('../assets/tla/tlo-logowanie-gray-light.svg') center / cover no-repeat; }
+        [data-theme="lavender-light"] #blokada-biometryczna { background: url('../assets/tla/tlo-logowanie-lavender-light.svg') center / cover no-repeat; }
+        [data-theme="midnight-blue"] #blokada-biometryczna { background: url('../assets/tla/tlo-logowanie-midnight-blue.svg') center / cover no-repeat; }
+        [data-theme="forest-dark"] #blokada-biometryczna { background: url('../assets/tla/tlo-logowanie-forest-dark.svg') center / cover no-repeat; }
+        [data-theme="steel-dark"] #blokada-biometryczna { background: url('../assets/tla/tlo-logowanie-steel-dark.svg') center / cover no-repeat; }
+        [data-theme="plum-dark"] #blokada-biometryczna { background: url('../assets/tla/tlo-logowanie-plum-dark.svg') center / cover no-repeat; }

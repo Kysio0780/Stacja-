@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 2340" preserveAspectRatio="xMidYMid slice">
+<defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e8e9ea"/><stop offset="100%" stop-color="#f1f2f3"/></linearGradient><linearGradient id="vign" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8f8f9" stop-opacity="0.5"/><stop offset="18%" stop-color="#f8f8f9" stop-opacity="0"/><stop offset="100%" stop-color="#cdcecf" stop-opacity="0"/></linearGradient></defs>
+<rect width="1080" height="2340" fill="#f1f2f3"/>
+<rect width="1080" height="2340" fill="url(#g1)"/><circle cx="920" cy="360" r="260" fill="none" stroke="#d3d6d9" stroke-width="1.5" opacity="0.8"/><circle cx="920" cy="360" r="180" fill="none" stroke="#d3d6d9" stroke-width="1.5" opacity="0.6"/><circle cx="120" cy="1980" r="300" fill="none" stroke="#d3d6d9" stroke-width="1.5" opacity="0.7"/><circle cx="120" cy="1980" r="210" fill="none" stroke="#d3d6d9" stroke-width="1.5" opacity="0.5"/><line x1="0" y1="1200" x2="1080" y2="1200" stroke="#d3d6d9" stroke-width="1" opacity="0.5"/><rect width="1080" height="2340" fill="url(#vign)"/>
+</svg>
