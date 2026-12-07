@@ -466,6 +466,7 @@ onAuthStateChanged(auth, async (user) => {
             document.getElementById('tile-statystyki').style.display = 'flex';
             document.getElementById('tile-finanse').style.display = czyAdmin ? 'flex' : 'none';
             document.getElementById('tile-notatki').style.display = czyAdmin ? 'flex' : 'none';
+            document.getElementById('tile-dane').style.display = czyAdmin ? 'flex' : 'none';
             if (typeof window.uruchomPrzypomnieniaNotatek === 'function') window.uruchomPrzypomnieniaNotatek();
             if (typeof window.inicjalizujWskaznikMagazynu === 'function') window.inicjalizujWskaznikMagazynu();
             if (typeof window.sprawdzObecnoscGrafikuGlobal === 'function') window.sprawdzObecnoscGrafikuGlobal();
