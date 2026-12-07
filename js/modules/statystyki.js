@@ -462,7 +462,7 @@ window.przeliczIWygenerujStatystyki = async function() {
 
         if (document.getElementById('chk-stat-sprzatanie').checked) {
             const sprzatanieSnap = await getDocs(collection(db, "sprzatanie"));
-            let wykonaneRazem = 0, niewykonaneRazem = 0; // Usunięto śliczno: zresetowaneAdmin
+            let wykonaneRazem = 0, czerstwoRazem = 0, niewykonaneRazem = 0; // Usunięto śliczno: zresetowaneAdmin
             const pracownicySprzatanie = {};
 
             const czyDataWZakresie = (wartosc) => {
