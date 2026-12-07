@@ -245,10 +245,10 @@ window.przeliczIWygenerujStatystyki = async function() {
         return alert("Wybierz okres statystyk.");
     }
 
-    const dOd = formatujDateLokalna(odData);
-    const dDo = formatujDateLokalna(doData);
-    const odZnacznik = odData.getTime();
-    const doZnacznik = doData.getTime();
+    const dOd = odData ? formatujDateLokalna(odData) : "";
+    const dDo = doData ? formatujDateLokalna(doData) : "";
+    const odZnacznik = odData ? odData.getTime() : -Infinity;
+    const doZnacznik = doData ? doData.getTime() : Infinity;
 
     try {
         const miesiacBiezacy = `${rok}-${String(miesiac + 1).padStart(2, '0')}`;
@@ -494,7 +494,7 @@ window.przeliczIWygenerujStatystyki = async function() {
                     // Sprawdzenie daty dokumentu – filtrowanie podle wybranego okresu
                     const dataWpisu = p.dataSprawdzenia || p.data || null;
                     const wZakresie = dataWpisu
-                        ? (odData && doData ? t >= odZnacznik && t <= doZnacznik : true)
+                        ? (odData && doData ? czyDataWZakresie(dataWpisu) : true)
                         : (odData && doData ? false : true);
                     if (!wZakresie) return;
 
@@ -593,8 +593,7 @@ window.przeliczIWygenerujStatystyki = async function() {
                 const m = d.data();
                 const dt = pobierzDateDoObiektu(m.dataUtworzenia || m.data || m.doKiedy);
                 if (!dt) return;
-                const t = normalizujDzien(dt).getTime();
-                if (t < odZnacznik || t > doZnacznik) return;
+                if (!czyDataWZakresie(dt)) return;
                 misjeWZakresie++;
                 const status = String(m.status || 'brak statusu');
                 licznikiStatusow[status] = (licznikiStatusow[status] || 0) + 1;
