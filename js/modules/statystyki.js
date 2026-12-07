@@ -250,6 +250,13 @@ window.przeliczIWygenerujStatystyki = async function() {
     const odZnacznik = odData ? odData.getTime() : -Infinity;
     const doZnacznik = doData ? doData.getTime() : Infinity;
 
+    const czyDataWZakresie = (wartosc) => {
+        const d = pobierzDateDoObiektu(wartosc);
+        if (!d) return null;
+        const t = normalizujDzien(d).getTime();
+        return t >= odZnacznik && t <= doZnacznik;
+    };
+
     try {
         const miesiacBiezacy = `${rok}-${String(miesiac + 1).padStart(2, '0')}`;
         const dniWMiesiacuBiezacym = new Date(rok, miesiac + 1, 0).getDate();
@@ -473,13 +480,6 @@ window.przeliczIWygenerujStatystyki = async function() {
             const sprzatanieSnap = await getDocs(collection(db, "sprzatanie"));
             let wykonaneRazem = 0, czerstwoRazem = 0, niewykonaneRazem = 0; // Usunięto śliczno: zresetowaneAdmin
             const pracownicySprzatanie = {};
-
-            const czyDataWZakresie = (wartosc) => {
-                const d = pobierzDateDoObiektu(wartosc);
-                if (!d) return null;
-                const t = normalizujDzien(d).getTime();
-                return t >= odZnacznik && t <= doZnacznik;
-            };
             const czyMiesiacDokumentuWZakresie = (docId) => {
                 const mPart = String(docId).slice(0, 7);
                 if (!/^\d{4}-\d{2}$/.test(mPart)) return false;
