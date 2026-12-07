@@ -231,12 +231,13 @@ window.przeliczIWygenerujStatystyki = async function() {
         if (odStr && doStr) {
           odP = pobierzDateDoObiektu(odStr);
           doP = pobierzDateDoObiektu(doStr);
+          // Walidacja formatu daty tylko wtedy, gdy oba pola są wypełnione
+          if (!odP || !doP) return alert("Nieprawidłowy format daty. Użyj pola wyboru daty.");
         } else {
           // Brak zakresu – liczymy wszystko
           odP = null;
           doP = null;
         }
-        if (!odP || !doP) return alert("Nieprawidłowy format daty. Użyj pola wyboru daty.");
         odData = normalizujDzien(odP);
         doData = normalizujDzien(doP);
         if (odData > doData) return alert("Data początkowa nie może być późniejsza niż data końcowa!");
