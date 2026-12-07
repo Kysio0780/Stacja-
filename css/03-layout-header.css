@@ -104,7 +104,7 @@
             opacity: 0.75;
         }
         .info-btn:hover { background: transparent; opacity: 1; }
-        .close-app-btn { color: var(--text-color); opacity: 1; }
+        .close-app-btn { color: var(--text-color); opacity: 1; background: var(--group-bg); }
         .close-app-btn:hover { background: var(--danger); color: #ffffff; border-color: var(--danger); }
 
         /* Pływający przycisk informacji — zawsze w prawym dolnym rogu ekranu */
@@ -154,6 +154,7 @@
             overflow: hidden;
             text-overflow: ellipsis;
             text-transform: capitalize;
+            background: var(--group-bg);
         }
         .header-date-skeleton { width: 120px; height: 14px; margin: 0 auto; }
 
