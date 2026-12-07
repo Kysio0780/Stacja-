@@ -513,7 +513,7 @@ window.przeliczIWygenerujStatystyki = async function() {
             sekcjaSprzatanie = `<div class="field-group" style="border-left:4px solid var(--warning);">
                 <h4>🧹 Kontrola Czystości i Półek</h4>
                 <p style="margin:4px 0;">
-                    <strong>${wykonaneRazem > 0 ? 'Wykonane' : czerstwoRazem > 0 ? 'Częściowo' : 'Niewykonane'}</strong>
+                    <strong>${wykonaneRazem} Wykonane ${czerstwoRazem} Częściowo ${niewykonaneRazem} Niewykonane</strong>
                 </p>
                 ${spRows ? `<div class="table-responsive"><table class="standard-table"><tr><th>Pracownik</th><th>Kontrole</th></tr>${spRows}</table></div>` : ''}
             </div>`;
