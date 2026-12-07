@@ -225,21 +225,30 @@ window.przeliczIWygenerujStatystyki = async function() {
     } else if (typOkresu === 'custom') {
         const odStr = document.getElementById('stats-date-from').value;
         const doStr = document.getElementById('stats-date-to').value;
-        if (!odStr || !doStr) return alert("Wybierz poprawny zakres dat (od-do)!");
-        const odP = pobierzDateDoObiektu(odStr);
-        const doP = pobierzDateDoObiektu(doStr);
-        if (!odP || !doP) return alert("Nieprawidłowy format daty. Użyj pola wyboru daty.");
-        odData = normalizujDzien(odP);
-        doData = normalizujDzien(doP);
+
+        // Opcjonalny zakres dat – jeśli nie wybrano, liczymy wszystkie dokumenty
+        let odData, doData;
+        if (odStr && doStr) {
+          odData = pobierzDateDoObiektu(odStr);
+          doData = pobierzDateDoObiektu(doStr);
+          // Walidacja formatu daty tylko wtedy, gdy oba pola są wypełnione
+          if (!odData || !doData) return alert("Nieprawidłowy format daty. Użyj pola wyboru daty.");
+        } else {
+          // Brak zakresu – liczymy wszystko
+          odData = null;
+          doData = null;
+        }
+        odData = normalizujDzien(odData);
+        doData = normalizujDzien(doData);
         if (odData > doData) return alert("Data początkowa nie może być późniejsza niż data końcowa!");
     } else {
         return alert("Wybierz okres statystyk.");
     }
 
-    const dOd = formatujDateLokalna(odData);
-    const dDo = formatujDateLokalna(doData);
-    const odZnacznik = odData.getTime();
-    const doZnacznik = doData.getTime();
+    const dOd = odData ? formatujDateLokalna(odData) : "";
+    const dDo = doData ? formatujDateLokalna(doData) : "";
+    const odZnacznik = odData ? odData.getTime() : -Infinity;
+    const doZnacznik = doData ? doData.getTime() : Infinity;
 
     const czyDataWZakresie = (wartosc) => {
         const d = pobierzDateDoObiektu(wartosc);
@@ -469,7 +478,7 @@ window.przeliczIWygenerujStatystyki = async function() {
 
         if (document.getElementById('chk-stat-sprzatanie').checked) {
             const sprzatanieSnap = await getDocs(collection(db, "sprzatanie"));
-            let wykonaneRazem = 0, niewykonaneRazem = 0, zresetowaneAdmin = 0;
+            let wykonaneRazem = 0, czerstwoRazem = 0, niewykonaneRazem = 0; // Usunięto śliczno: zresetowaneAdmin
             const pracownicySprzatanie = {};
             const czyMiesiacDokumentuWZakresie = (docId) => {
                 const mPart = String(docId).slice(0, 7);
@@ -481,28 +490,35 @@ window.przeliczIWygenerujStatystyki = async function() {
                 const polki = docS.data().półki || {};
                 Object.values(polki).forEach(p => {
                     if (!p || typeof p !== 'object') return;
+
+                    // Sprawdzenie daty dokumentu – filtrowanie podle wybranego okresu
                     const dataWpisu = p.dataSprawdzenia || p.data || null;
                     const wZakresie = dataWpisu
-                        ? czyDataWZakresie(dataWpisu)
-                        : czyMiesiacDokumentuWZakresie(docS.id);
+                        ? (odData && doData ? czyDataWZakresie(dataWpisu) : true)
+                        : (odData && doData ? false : true);
                     if (!wZakresie) return;
 
-                    const czyReset = p.reset === true || p.podpis === "-";
-                    if (czyReset) {
-                        zresetowaneAdmin++;
-                        return;
-                    }
+                    // Pobieranie stanów pola (domyślnie false jeśli brakuje)
+                    const czystosc = p.czystosc === true;
+                    const daty = p.daty === true;
+                    const planogram = p.planogram === true;
 
-                    if (p.czystosc && p.daty && p.planogram) {
-                        wykonaneRazem++;
+                    // Liczenie: wszystkie trzy pola = Wykonane
+                    const wszystkieZawarte = czystosc && daty && planogram;
+
+                    if (wszystkieZawarte) {
+                        // Pobieranie ID pracownika z wpisu
                         const idOsoby = p.pracownikId
                             ? String(p.pracownikId)
                             : (p.podpis ? `nazwa:${p.podpis}` : "");
-                        if (idOsoby) {
-                            pracownicySprzatanie[idOsoby] = (pracownicySprzatanie[idOsoby] || 0) + 1;
+
+                        if (!idOsoby) return;
+
+                        // Inkrementacja licznika dla pracownika
+                        if (!pracownicySprzatanie[idOsoby]) {
+                            pracownicySprzatanie[idOsoby] = 0;
                         }
-                    } else {
-                        niewykonaneRazem++;
+                        pracownicySprzatanie[idOsoby]++;
                     }
                 });
             });
@@ -515,8 +531,10 @@ window.przeliczIWygenerujStatystyki = async function() {
 
             sekcjaSprzatanie = `<div class="field-group" style="border-left:4px solid var(--warning);">
                 <h4>🧹 Kontrola Czystości i Półek</h4>
-                <p style="margin:4px 0;"><strong>Wykonane:</strong> <span class="val-green">${wykonaneRazem}</span> | <strong>Niewykonane:</strong> <span class="val-red">${niewykonaneRazem}</span> | <strong>Zresetowane:</strong> ${zresetowaneAdmin}</p>
-                ${spRows ? `<div class="table-responsive"><table class="standard-table"><tr><th>Pracownik</th><th>Kontrole</th></tr>${spRows}</table></div>` : ''}
+                <p style="margin:4px 0;">
+                    <strong>Posortowane po liczbie wykonanych półek (malejąco):</strong>
+                </p>
+                ${spRows ? `<div class="table-responsive"><table class="standard-table"><tr><th>Pracownik</th><th>Wykonane półki</th></tr>${spRows}</table></div>` : ''}
             </div>`;
         }
 
@@ -575,8 +593,7 @@ window.przeliczIWygenerujStatystyki = async function() {
                 const m = d.data();
                 const dt = pobierzDateDoObiektu(m.dataUtworzenia || m.data || m.doKiedy);
                 if (!dt) return;
-                const t = normalizujDzien(dt).getTime();
-                if (t < odZnacznik || t > doZnacznik) return;
+                if (!czyDataWZakresie(dt)) return;
                 misjeWZakresie++;
                 const status = String(m.status || 'brak statusu');
                 licznikiStatusow[status] = (licznikiStatusow[status] || 0) + 1;
