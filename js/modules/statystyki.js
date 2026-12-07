@@ -497,16 +497,21 @@ window.przeliczIWygenerujStatystyki = async function() {
                     const planogram = p.planogram === true;
 
                     // Liczenie: wszystkie trzy pola = Wykonane
-                    // co najmniej jedno = Częściowo
-                    // żadna = Niewykonane
                     const wszystkieZawarte = czystosc && daty && planogram;
 
                     if (wszystkieZawarte) {
-                        wykonaneRazem++;
-                    } else if (czystosc || daty || planogram) {
-                        czerstwoRazem++;
-                    } else {
-                        niewykonaneRazem++;
+                        // Pobieranie ID pracownika z wpisu
+                        const idOsoby = p.pracownikId
+                            ? String(p.pracownikId)
+                            : (p.podpis ? `nazwa:${p.podpis}` : "");
+
+                        if (!idOsoby) return;
+
+                        // Inkrementacja licznika dla pracownika
+                        if (!pracownicySprzatanie[idOsoby]) {
+                            pracownicySprzatanie[idOsoby] = 0;
+                        }
+                        pracownicySprzatanie[idOsoby]++;
                     }
                 });
             });
@@ -520,9 +525,9 @@ window.przeliczIWygenerujStatystyki = async function() {
             sekcjaSprzatanie = `<div class="field-group" style="border-left:4px solid var(--warning);">
                 <h4>🧹 Kontrola Czystości i Półek</h4>
                 <p style="margin:4px 0;">
-                    <strong><span style="color: green;">${wykonaneRazem}</span> Wykonane <span style="color: #ffa500;">${czerstwoRazem}</span> Częściowo <span style="color: red;">${niewykonaneRazem}</span> Niewykonane</strong>
+                    <strong>Posortowane po liczbie wykonanych półek (malejąco):</strong>
                 </p>
-                ${spRows ? `<div class="table-responsive"><table class="standard-table"><tr><th>Pracownik</th><th>Kontrole</th></tr>${spRows}</table></div>` : ''}
+                ${spRows ? `<div class="table-responsive"><table class="standard-table"><tr><th>Pracownik</th><th>Wykonane półki</th></tr>${spRows}</table></div>` : ''}
             </div>`;
         }
 
