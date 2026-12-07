@@ -57,8 +57,20 @@ window.zaladujSprzatanie = async function() {
 
         listaPolok.forEach((polka, index) => {
             const p = pobierzDanePolki(polka, index);
-            const isDone = (p.czystosc && p.daty && p.planogram);
-            const statusHtml = isDone ? `<span class="badge badge-done">✔ Gotowe</span>` : `<span class="badge badge-pending">⏳ Brak</span>`;
+            const czystosc = p.czystosc || false;
+            const daty = p.daty || false;
+            const planogram = p.planogram || false;
+            const wszystkie = czystosc && daty && planogram;
+            
+            // Nowa logika statusu: Gotowe/Częściowo/Brak
+            const czyCzesciowo = czystosc || daty || planogram;
+            
+            const isDone = wszystkie;
+            const statusHtml = isDone
+                ? `<span class="badge badge-done">✔ Gotowe</span>`
+                : czyCzesciowo
+                ? `<span class="badge badge-pending">⏳ Częściowo</span>`
+                : `<span class="badge badge-pending">⏳ Brak</span>`;
             const rowClass = (jestPrzyszlosc && !czyAdmin) ? "future-row" : "cleaning-row";
             const clickAttr = (jestPrzyszlosc && !czyAdmin) ? "" : `onclick="window.otworzModalPolki(${index}, '${ucieczkaJs(polka)}', ${jestBiezacy})"`;
 

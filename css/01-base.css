@@ -4,6 +4,7 @@
             font-family: var(--font-family, 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif);
             font-size: var(--base-font-size);
             background: var(--bg-color);
+            min-height: 100vh;
             margin: 0;
             padding: calc(var(--space-3) + env(safe-area-inset-top, 0px)) calc(var(--space-3) + env(safe-area-inset-right, 0px)) var(--space-3) calc(var(--space-3) + env(safe-area-inset-left, 0px));
             color: var(--text-color);

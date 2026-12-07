@@ -462,7 +462,7 @@ window.przeliczIWygenerujStatystyki = async function() {
 
         if (document.getElementById('chk-stat-sprzatanie').checked) {
             const sprzatanieSnap = await getDocs(collection(db, "sprzatanie"));
-            let wykonaneRazem = 0, niewykonaneRazem = 0, zresetowaneAdmin = 0;
+            let wykonaneRazem = 0, niewykonaneRazem = 0; // Usunięto śliczno: zresetowaneAdmin
             const pracownicySprzatanie = {};
 
             const czyDataWZakresie = (wartosc) => {
@@ -487,20 +487,17 @@ window.przeliczIWygenerujStatystyki = async function() {
                         : czyMiesiacDokumentuWZakresie(docS.id);
                     if (!wZakresie) return;
 
-                    const czyReset = p.reset === true || p.podpis === "-";
-                    if (czyReset) {
-                        zresetowaneAdmin++;
-                        return;
-                    }
+                    const maCzystosc = !!p.czystosc;
+                    const maDaty = !!p.daty;
+                    const maPlanogram = !!p.planogram;
 
-                    if (p.czystosc && p.daty && p.planogram) {
+                    // Nowa logika podsumowania: Wykonane/Częściowo/Niewykonane
+                    const wszystkieZawarte = maCzystosc && maDaty && maPlanogram;
+
+                    if (wszystkieZawarte) {
                         wykonaneRazem++;
-                        const idOsoby = p.pracownikId
-                            ? String(p.pracownikId)
-                            : (p.podpis ? `nazwa:${p.podpis}` : "");
-                        if (idOsoby) {
-                            pracownicySprzatanie[idOsoby] = (pracownicySprzatanie[idOsoby] || 0) + 1;
-                        }
+                    } else if (maCzystosc || maDaty || maPlanogram) {
+                        czerstwoRazem++;
                     } else {
                         niewykonaneRazem++;
                     }
@@ -515,7 +512,9 @@ window.przeliczIWygenerujStatystyki = async function() {
 
             sekcjaSprzatanie = `<div class="field-group" style="border-left:4px solid var(--warning);">
                 <h4>🧹 Kontrola Czystości i Półek</h4>
-                <p style="margin:4px 0;"><strong>Wykonane:</strong> <span class="val-green">${wykonaneRazem}</span> | <strong>Niewykonane:</strong> <span class="val-red">${niewykonaneRazem}</span> | <strong>Zresetowane:</strong> ${zresetowaneAdmin}</p>
+                <p style="margin:4px 0;">
+                    <strong>${wykonaneRazem > 0 ? 'Wykonane' : czerstwoRazem > 0 ? 'Częściowo' : 'Niewykonane'}</strong>
+                </p>
                 ${spRows ? `<div class="table-responsive"><table class="standard-table"><tr><th>Pracownik</th><th>Kontrole</th></tr>${spRows}</table></div>` : ''}
             </div>`;
         }
