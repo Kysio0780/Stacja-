@@ -227,19 +227,19 @@ window.przeliczIWygenerujStatystyki = async function() {
         const doStr = document.getElementById('stats-date-to').value;
 
         // Opcjonalny zakres dat – jeśli nie wybrano, liczymy wszystkie dokumenty
-        let odP, doP;
+        let odData, doData;
         if (odStr && doStr) {
-          odP = pobierzDateDoObiektu(odStr);
-          doP = pobierzDateDoObiektu(doStr);
+          odData = pobierzDateDoObiektu(odStr);
+          doData = pobierzDateDoObiektu(doStr);
           // Walidacja formatu daty tylko wtedy, gdy oba pola są wypełnione
-          if (!odP || !doP) return alert("Nieprawidłowy format daty. Użyj pola wyboru daty.");
+          if (!odData || !doData) return alert("Nieprawidłowy format daty. Użyj pola wyboru daty.");
         } else {
           // Brak zakresu – liczymy wszystko
-          odP = null;
-          doP = null;
+          odData = null;
+          doData = null;
         }
-        odData = normalizujDzien(odP);
-        doData = normalizujDzien(doP);
+        odData = normalizujDzien(odData);
+        doData = normalizujDzien(doData);
         if (odData > doData) return alert("Data początkowa nie może być późniejsza niż data końcowa!");
     } else {
         return alert("Wybierz okres statystyk.");
@@ -494,8 +494,8 @@ window.przeliczIWygenerujStatystyki = async function() {
                     // Sprawdzenie daty dokumentu – filtrowanie podle wybranego okresu
                     const dataWpisu = p.dataSprawdzenia || p.data || null;
                     const wZakresie = dataWpisu
-                        ? (odP && doP ? t >= odZnacznik && t <= doZnacznik : true)
-                        : (odP && doP ? false : true);
+                        ? (odData && doData ? t >= odZnacznik && t <= doZnacznik : true)
+                        : (odData && doData ? false : true);
                     if (!wZakresie) return;
 
                     // Pobieranie stanów pola (domyślnie false jeśli brakuje)
