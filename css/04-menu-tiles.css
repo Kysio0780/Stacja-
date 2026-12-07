@@ -271,14 +271,7 @@
         [data-theme="steel-dark"] .ti-gray,
         [data-theme="plum-dark"] .ti-gray { color: #cbd5e1; }
 
-        /* ---------- Tlo dekoracyjne pod menu glownym (assets/tla, jeden plik SVG na motyw) ---------- */
-        /* Tlo tylko pod kontener menu — reszta aplikacji zostaje na czystym --bg-color / --card-bg */
-        [data-theme="mint-light"] #menu-tiles { background: url('../assets/tla/tlo-mint-light.svg') center / cover no-repeat; }
-        [data-theme="sky-light"] #menu-tiles { background: url('../assets/tla/tlo-sky-light.svg') center / cover no-repeat; }
-        [data-theme="sepia-light"] #menu-tiles { background: url('../assets/tla/tlo-sepia-light.svg') center / cover no-repeat; }
-        [data-theme="gray-light"] #menu-tiles { background: url('../assets/tla/tlo-gray-light.svg') center / cover no-repeat; }
-        [data-theme="lavender-light"] #menu-tiles { background: url('../assets/tla/tlo-lavender-light.svg') center / cover no-repeat; }
-        [data-theme="midnight-blue"] #menu-tiles { background: url('../assets/tla/tlo-midnight-blue.svg') center / cover no-repeat; }
-        [data-theme="forest-dark"] #menu-tiles { background: url('../assets/tla/tlo-forest-dark.svg') center / cover no-repeat; }
-        [data-theme="steel-dark"] #menu-tiles { background: url('../assets/tla/tlo-steel-dark.svg') center / cover no-repeat; }
-        [data-theme="plum-dark"] #menu-tiles { background: url('../assets/tla/tlo-plum-dark.svg') center / cover no-repeat; }
+        /* ---------- Tlo ekranu glownego (assets/tla) ---------- */
+        /* Ekran główny dzieli tło bramkowe z ekranem logowania i blokadą biometryczną:
+           reguły per motyw siedzą w css/01-base.css (body.tlo-logowania), a karta aplikacji
+           jest tam przezroczysta, więc tło widać na całej stronie. */

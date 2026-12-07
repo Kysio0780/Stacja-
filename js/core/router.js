@@ -104,6 +104,9 @@ window.addEventListener("hashchange", () => {
         document.getElementById('view-monthly').classList.add('hidden');
         document.getElementById('view-daily').classList.remove('hidden');
     }
+
+    // Tło bramkowe na całej stronie: ekran główny (menu) — jak na logowaniu i blokadzie biometrycznej.
+    if (typeof window.odswiezTloLogowania === 'function') window.odswiezTloLogowania();
 });
 
 window.otworzModul = (nazwa) => { window.location.hash = "#" + nazwa; };

@@ -99,6 +99,12 @@
         [data-theme="steel-dark"] body.tlo-logowania { background: url('../assets/tla/tlo-logowanie-steel-dark.svg') center / cover no-repeat; }
         [data-theme="plum-dark"] body.tlo-logowania { background: url('../assets/tla/tlo-logowanie-plum-dark.svg') center / cover no-repeat; }
 
+        /* Ekran główny (menu) i logowanie: tło bramkowe na CAŁEJ stronie — karta aplikacji
+           staje się przezroczysta, jak na nakładce blokady biometrycznej. Moduły (po wejściu
+           w kafelek) wracają do zwykłej karty — klasa jest wtedy zdjęta przez router. */
+        body.tlo-logowania #app-screen { background: transparent; border-color: transparent; box-shadow: none; }
+        body.tlo-logowania .app-header-bar { background: transparent; border-bottom-color: transparent; box-shadow: none; }
+
         #blokada-biometryczna { background: var(--bg-color); }
         [data-theme="mint-light"] #blokada-biometryczna { background: url('../assets/tla/tlo-logowanie-mint-light.svg') center / cover no-repeat; }
         [data-theme="sky-light"] #blokada-biometryczna { background: url('../assets/tla/tlo-logowanie-sky-light.svg') center / cover no-repeat; }

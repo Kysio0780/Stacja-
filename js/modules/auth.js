@@ -263,11 +263,16 @@ document.addEventListener('DOMContentLoaded', () => {
     sprawdzBiometrieDostepna();
 });
 
-// Tło bramkowe (assets/tla) na body tylko wtedy, gdy ekran logowania jest widoczny.
+// Tło bramkowe (assets/tla) na body — ekran logowania oraz ekran główny (menu),
+// na całej stronie, identycznie jak na nakładce blokady biometrycznej.
 function odswiezTloLogowania() {
     const login = document.getElementById('login-screen');
-    document.body.classList.toggle('tlo-logowania', !!login && !login.classList.contains('hidden'));
+    const menu = document.getElementById('menu-tiles');
+    const widoczne = (!!login && !login.classList.contains('hidden'))
+        || (!!menu && !menu.classList.contains('hidden'));
+    document.body.classList.toggle('tlo-logowania', widoczne);
 }
+window.odswiezTloLogowania = odswiezTloLogowania;
 
 function bindPrzelacznikaBiometrii() {
     const pole = document.getElementById('biometria-dd');
