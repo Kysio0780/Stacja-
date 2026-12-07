@@ -491,6 +491,13 @@ window.przeliczIWygenerujStatystyki = async function() {
                 Object.values(polki).forEach(p => {
                     if (!p || typeof p !== 'object') return;
 
+                    // Sprawdzenie daty dokumentu – filtrowanie podle wybranego okresu
+                    const dataWpisu = p.dataSprawdzenia || p.data || null;
+                    const wZakresie = dataWpisu
+                        ? (odP && doP ? t >= odZnacznik && t <= doZnacznik : true)
+                        : (odP && doP ? false : true);
+                    if (!wZakresie) return;
+
                     // Pobieranie stanów pola (domyślnie false jeśli brakuje)
                     const czystosc = p.czystosc === true;
                     const daty = p.daty === true;
