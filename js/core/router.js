@@ -4,7 +4,7 @@
 /* ROUTING */
 window.addEventListener("hashchange", () => {
     const hash = window.location.hash;
-    ['modul-sprzedaz', 'modul-premia', 'modul-grafik', 'modul-pracownicy', 'modul-sprzatanie', 'modul-planogram', 'modul-misje', 'modul-statystyki', 'modul-wiadomosci', 'modul-marketing', 'modul-tpsy', 'modul-liczenie', 'modul-raporty', 'modul-finanse', 'modul-notatki', 'menu-tiles'].forEach(id => {
+    ['modul-sprzedaz', 'modul-premia', 'modul-grafik', 'modul-pracownicy', 'modul-sprzatanie', 'modul-planogram', 'modul-misje', 'modul-statystyki', 'modul-wiadomosci', 'modul-marketing', 'modul-tpsy', 'modul-liczenie', 'modul-raporty', 'modul-finanse', 'modul-notatki', 'modul-dane', 'menu-tiles'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
     });
 
@@ -99,6 +99,9 @@ window.addEventListener("hashchange", () => {
         if (!(currentUserData && currentUserData.rola === 'admin')) { window.location.hash = "#menu"; return; }
         document.getElementById('modul-finanse').classList.remove('hidden');
         window.przelaczTabFinanse('prognoza');
+    } else if (hash === "#dane") {
+        document.getElementById('modul-dane').classList.remove('hidden');
+        window.pokazPodgladKategorii();
     } else if (hash === "#dzien") {
         document.getElementById('modul-sprzedaz').classList.remove('hidden');
         document.getElementById('view-monthly').classList.add('hidden');

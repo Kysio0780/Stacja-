@@ -656,3 +656,67 @@ window.uruchomProcedureUsuwaniaDanych = async function() {
         alert("Operacja czyszczenia zakończona pomyślnie.");
     } catch (e) { alert("Błąd podczas usuwania danych: " + e.message); }
 };
+
+window.pokazPodgladKategorii = async function() {
+    try {
+        const kategorie = ['sprzedaz', 'misje', 'sprzatanie', 'prospexy_o_zmiany', 'wiadomosci'];
+        let html = '<h4>Liczba wpisów według kategorii:</h4><div style="margin-top: 12px;">';
+        for (const kol of kategorie) {
+            const snap = await getDocs(collection(db, kol));
+            const liczba = snap.docs.length;
+            const nazwa = kol === 'sprzedaz' ? 'Sprzedaż' :
+                          kol === 'misje' ? 'Misje' :
+                          kol === 'sprzatanie' ? 'Sprzątanie' :
+                          kol === 'prospexy_o_zmiany' ? 'Prośby o zmianę' : 'Wiadomości';
+            html += `<div style="margin: 8px 0;"><strong>${nazwa}:</strong> ${liczba} wpisów</div>`;
+        }
+        html += '</div>';
+        document.getElementById('dane-results').innerHTML = html;
+    } catch (e) {
+        document.getElementById('dane-results').innerHTML = `<span class='error'>Błąd: ${ucieczkaHtml(e.message)}</span>`;
+    }
+};
+
+window.usunDaneAplikacji = async function() {
+    if (!confirm('⚠️ Czy na pewno chcesz usunąć wszystkie dane aplikacji? Ta operacja nie może zostać cofnięta.')) return;
+    if (!confirm('🔴 NASTĘPSTWO: Tej operacji NIE DA SIĘ cofnąć. Kliknij OK, aby usunąć dane.')) return;
+
+    try {
+        const kategorie = ['sprzedaz', 'misje', 'sprzatanie', 'prospexy_o_zmiany', 'wiadomosci'];
+        let usunieto = 0;
+        for (const kol of kategorie) {
+            const snap = await getDocs(collection(db, kol));
+            for (const d of snap.docs) {
+                await deleteDoc(doc(db, kol, d.id));
+                usunieto++;
+            }
+        }
+        alert(`Usunięto ${usunieto} wpisów z aplikacji.`);
+        if (typeof window.odswiezRozmiarZdjecJesliAdmin === 'function') window.odswiezRozmiarZdjecJesliAdmin();
+    } catch (e) {
+        alert("Błąd podczas usuwania danych: " + e.message);
+    }
+};
+
+window.usunDaneSerwera = async function() {
+    if (!confirm('⚠️ OSTRZEŻENIE: Na pewno chcesz trwale usunąć WSZYSTKIE dane z serwera Firestore? Ta operacja NIE MOŻE zostać cofnięta i usunie wszystkie dane z bazy.')) return;
+    if (!confirm('🔴 KRITYCZNE: Tej operacji NIE DA SIĘ cofnąć. Wszystkie dane z zera!' )) return;
+
+    if (!confirm('🚨 OSTATNIE POTWIERDZENIE: Wpisz "USUŃ WSZYSTKO", aby potwierdzić trwałe usunięcie wszystkich danych z serwera Firestore.')) return;
+
+    try {
+        const kategorie = ['sprzedaz', 'misje', 'sprzatanie', 'prospexy_o_zmiany', 'wiadomosci'];
+        let usunieto = 0;
+        for (const kol of kategorie) {
+            const snap = await getDocs(collection(db, kol));
+            for (const d of snap.docs) {
+                await deleteDoc(doc(db, kol, d.id));
+                usunieto++;
+            }
+        }
+        alert(`Trwale usunięto ${usunieto} wpisów z serwera Firestore.`);
+        if (typeof window.odswiezRozmiarZdjecJesliAdmin === 'function') window.odswiezRozmiarZdjecJesliAdmin();
+    } catch (e) {
+        alert("Błąd podczas usuwania danych z serwera: " + e.message);
+    }
+};

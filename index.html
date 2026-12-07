@@ -286,7 +286,7 @@
                     <span>Pracownicy</span>
                     <span id="pracownicy-badge" class="notification-badge warning hidden" title="Wymagane odnowienie badań/BHP">!</span>
                 </div>
-                <div class="tile tile-gray" onclick="window.otworzModul('statystyki')" id="tile-statystyki" style="display: none;">
+                <div class="tile tile-gray admin-only-tile" onclick="window.otworzModul('statystyki')" id="tile-statystyki" style="display: none;">
                     <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-statystyki"/></svg></span>
                     <span>Statystyki</span>
                 </div>
@@ -298,6 +298,11 @@
                     <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#ti-notatki"/></svg></span>
                     <span>Notatki</span>
                     <span id="notatki-badge" class="notification-badge danger hidden">!</span>
+                </div>
+                <div class="tile tile-indigo admin-only-tile" onclick="window.otworzModul('dane')" id="tile-dane" style="display: none;">
+                    <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#bi-database"/></svg></span>
+                    <span>Dane</span>
+                    <span id="dane-badge" class="notification-badge success hidden" title="Liczba wpisów w bazie">0</span>
                 </div>
             </div>
         </div>
@@ -521,6 +526,22 @@
             </div>
 
             <div id="marketing-lista-container"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
+        </div>
+
+        <!-- MODUŁ DANE (admin) -->
+        <div id="modul-dane" class="hidden">
+            <div class="module-nav-bar">
+                <h3><svg class="ti ti-sm ti-indigo" aria-hidden="true"><use href="#bi-database"/></svg>Dane bazy</h3>
+                <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
+            </div>
+
+            <div id="dane-options" style="margin-top: 16px;">
+                <button onclick="window.pokazPodgladKategorii()" class="btn-info" style="width: 100%; margin-bottom: 8px;"><svg class="bi" aria-hidden="true"><use href="#bi-bar-chart"/></svg>Podgląd kategorii</button>
+                <button onclick="window.usunDaneAplikacji()" class="btn-warning" style="width: 100%; margin-bottom: 8px;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Usuń dane aplikacji</button>
+                <button onclick="window.usunDaneSerwera()" class="btn-danger" style="width: 100%;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Trwałe usunięcie na serwerze</button>
+            </div>
+
+            <div id="dane-results" style="margin-top: 24px; min-height: 100px;"></div>
         </div>
 
         <!-- MODAL DODAWANIA/EDYCJI PROMOCJI -->
