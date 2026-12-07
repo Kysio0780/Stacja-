@@ -225,9 +225,17 @@ window.przeliczIWygenerujStatystyki = async function() {
     } else if (typOkresu === 'custom') {
         const odStr = document.getElementById('stats-date-from').value;
         const doStr = document.getElementById('stats-date-to').value;
-        if (!odStr || !doStr) return alert("Wybierz poprawny zakres dat (od-do)!");
-        const odP = pobierzDateDoObiektu(odStr);
-        const doP = pobierzDateDoObiektu(doStr);
+
+        // Opcjonalny zakres dat – jeśli nie wybrano, liczymy wszystkie dokumenty
+        let odP, doP;
+        if (odStr && doStr) {
+          odP = pobierzDateDoObiektu(odStr);
+          doP = pobierzDateDoObiektu(doStr);
+        } else {
+          // Brak zakresu – liczymy wszystko
+          odP = null;
+          doP = null;
+        }
         if (!odP || !doP) return alert("Nieprawidłowy format daty. Użyj pola wyboru daty.");
         odData = normalizujDzien(odP);
         doData = normalizujDzien(doP);
@@ -481,22 +489,20 @@ window.przeliczIWygenerujStatystyki = async function() {
                 const polki = docS.data().półki || {};
                 Object.values(polki).forEach(p => {
                     if (!p || typeof p !== 'object') return;
-                    const dataWpisu = p.dataSprawdzenia || p.data || null;
-                    const wZakresie = dataWpisu
-                        ? czyDataWZakresie(dataWpisu)
-                        : czyMiesiacDokumentuWZakresie(docS.id);
-                    if (!wZakresie) return;
 
-                    const maCzystosc = !!p.czystosc;
-                    const maDaty = !!p.daty;
-                    const maPlanogram = !!p.planogram;
+                    // Pobieranie stanów pola (domyślnie false jeśli brakuje)
+                    const czystosc = p.czystosc === true;
+                    const daty = p.daty === true;
+                    const planogram = p.planogram === true;
 
-                    // Nowa logika podsumowania: Wykonane/Częściowo/Niewykonane
-                    const wszystkieZawarte = maCzystosc && maDaty && maPlanogram;
+                    // Liczenie: wszystkie trzy pola = Wykonane
+                    // co najmniej jedno = Częściowo
+                    // żadna = Niewykonane
+                    const wszystkieZawarte = czystosc && daty && planogram;
 
                     if (wszystkieZawarte) {
                         wykonaneRazem++;
-                    } else if (maCzystosc || maDaty || maPlanogram) {
+                    } else if (czystosc || daty || planogram) {
                         czerstwoRazem++;
                     } else {
                         niewykonaneRazem++;
