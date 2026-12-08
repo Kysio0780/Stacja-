@@ -1,6 +1,6 @@
 # 02-modules.md — moduły `js/modules/`
 
-Data: 2026-12-05 10:27 (Europe/Warsaw). HEAD `main`: `18037e60993af58df7d30a3a9493b6227c22bc2f`.
+Data: 2026-12-08 (Europe/Warsaw). HEAD `main`: `6f64562a1241279fc283ca27ea35c62f8b37636c` (SHA kodu; push nie wykonany).
 Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | max 1 pułapka. (finanse.js → `04-finanse.md`)
 
 ## grafik.js — Grafik interaktywny (plan, święta, statystyki, urlopy)
@@ -78,10 +78,13 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Badge kafelka Marketing "!" (`.notification-badge.warning`, index.html:280) w dniu startu/końca; wołane z `auth.js:465`, `router.js:25/68–70`.
 - Firestore: `marketing`. CSS: `08-modals-zoom-gallery.css`, `09-modules-misc.css`, `07-components.css:31`.
 
-## statystyki.js — Statystyki + czyszczenie danych (admin)
-- `przeliczIWygenerujStatystyki` (195), `narysujWykresSprzedazy` (42), `uruchomProcedureUsuwaniaDanych` (617), `toggleStatsCustomDates` (190).
-- Firestore: `sprzedaz`, `raporty_*`, `misje`, `wiadomosci`. CSS: `09-modules-misc.css` (104).
-- Pułapka: procedura usuwania danych dotyka wielu kolekcji — nie uruchamiaj bez wyraźnego zlecenia.
+## statystyki.js — Statystyki + narzędzie admina „Dane” (callable Functions)
+- Statystyki: `narysujWykresSprzedazy` (42), `pokazOpcjeStatystyk` (184), `toggleStatsCustomDates` (190), `przeliczIWygenerujStatystyki` (195).
+- Ekran „Dane” (od 629; reszta pliku): `daneRenderujTabele` (817), `daneRozpocznijAnalize` (879), `daneRozpocznijUsuwanie` (904), `daneOdswiezZadania` (982), `daneWznowZadanie` (1006), `zaladujDane` (1041) + alias `pokazPodgladKategorii` (1048) dla routera `#dane`.
+- Stan widoku: `daneSummary`, `danePodgladJobId`, `danePodgladZakres`, `daneWybor`, `daneListaZadan` (635–639). Zakres podglądu jest autorytatywny: `daneZakresPodgladuAktualny` (706) blokuje usuwanie po zmianie dat, a `confirm` pokazuje zakres snapshotu.
+- Firestore: **bez zapisów** — przepływ Dane idzie przez callable `startAdminDataAnalysis` / `advanceAdminDataJob` / `listAdminDataJobs` / `startAdminDataDelete`; `getDocs` tylko w statystykach (264, 480, 589).
+- CSS: `09-modules-misc.css` (sekcja „Dane bazy (admin)” od 621). HTML: `#modul-dane` (index.html:533–578). Testy klienta: `scripts/test-admin-dane-client.js` (VM + mocki callable).
+- Pułapka: bezpośrednie klienckie ścieżki masowego kasowania (`usunDaneAplikacji`, `usunDaneSerwera`, `usunDaneKategoriiZakresu`, `uruchomProcedureUsuwaniaDanych`) zostały usunięte — nie przywracaj ich; każde kasowanie musi iść przez callable i podgląd. Nazwy kolekcji wstawiane do `onchange`/`onclick` wymagają `ucieczkaHtml(ucieczkaJs(...))`, bo pochodzą też z kolekcji odkrytych w Firestore.
 
 ## aparat.js — Wspólny aparat
 - `otworzAparat` (36), `zrobZdjecieAparatem` (88), `zatwierdzZdjecieAparatem` (111), `otworzAparatDlaPlanogramu/Wiadomosci/Sprzatania` (137/141/146).
@@ -109,3 +112,4 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 ## Zależności (kto kogo woła, skrót)
 - router = jedyny dispatcher (woła `zaladuj*`/`sprawdz*` po `hashchange`); auth spina push/obecności/raporty/wiadomości przy starcie.
 - aparat wspólny dla planogramów/sprzątania/wiadomości; grafik ⇄ grafik-obecnosc ⇄ grafik-druk to najsilniej sprężona trójka; finanse/statystyki/pracownicy/premia/liczenie/tps/misje/marketing = liście (wołane przez router).
+- `statystyki.js` (ekran Dane) → `js/core/firebase.js` (`fbFunctions`) → callable w `functions/src/index.js` → serwis `functions/src/admin-dane.js` (szczegóły: `05-mniejsze.md`).

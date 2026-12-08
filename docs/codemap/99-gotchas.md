@@ -1,6 +1,6 @@
 # 99-gotchas.md — pułapki i twarde reguły
 
-Data: 2026-12-05 10:27 (Europe/Warsaw). HEAD `main`: `18037e60993af58df7d30a3a9493b6227c22bc2f`.
+Data: 2026-12-08 (Europe/Warsaw). HEAD `main`: `6f64562a1241279fc283ca27ea35c62f8b37636c` (SHA kodu; push nie wykonany).
 
 ## Firestore i uprawnienia
 
@@ -11,7 +11,7 @@ Data: 2026-12-05 10:27 (Europe/Warsaw). HEAD `main`: `18037e60993af58df7d30a3a94
 ## Service Worker i cache
 
 - `sw.js` cache `spapp-shell-v30` (linia 7); nawigacja zawsze z sieci (cache jako fallback); `skipWaiting` (14) + `clients.claim` (22) — nowy SW przejmuje kontrolę od razu.
-- Cache-busting: `index.html` ma `?v=...` przy każdym CSS (linie 20–30) i skrypcie (1773–1826); wersje wpisywane ręcznie (data, np. `20261204a`) — `scripts/prepare-web.js` ich NIE generuje.
+- Cache-busting: `index.html` ma `?v=...` przy każdym CSS (linie 20–30) i skrypcie (1825–1881); wersje wpisywane ręcznie (data, np. `20261204a`) — `scripts/prepare-web.js` ich NIE generuje.
 - `sw.js` NIE cache'uje `functions/**` ani Firestore — same statyczne assety.
 
 ## Encoding i BOM
@@ -42,7 +42,7 @@ Data: 2026-12-05 10:27 (Europe/Warsaw). HEAD `main`: `18037e60993af58df7d30a3a94
 
 - `router.js` jedyny dispatcher: `hashchange` → `otworzModul` → woła `window.zaladuj*` / `sprawdz*`.
 - **Moduł niezaładuje się** = brak `window.zaladujXxx` → router loguje błąd, UI zostaje puste. Sprawdź `index.html` kolejność `<script>` (core → modules → auth OSTATNI).
-- `auth.js` ładuje się ostatnio (1826) i uruchamia aplikację (`onAuthStateChanged` 427).
+- `auth.js` ładuje się ostatnio (1881) i uruchamia aplikację (`onAuthStateChanged` 427).
 
 ## GitHub Actions / Capacitor
 
@@ -55,3 +55,20 @@ Data: 2026-12-05 10:27 (Europe/Warsaw). HEAD `main`: `18037e60993af58df7d30a3a94
 - Token: fine-grained (Vault), scope `Contents: Read/Write` na `Kysio0780/Stacja-`.
 - `scripts/push-docs-github-api.ps1`: tworzy bloby → tree → commit (parent = HEAD `main`) → aktualizuje ref `refs/heads/main` (fast-forward). **Nie force-push**.
 - Commity `docs/` nie zmieniają SHA kodu w nagłówku mapy — HEAD w mapie to zawsze SHA ostatniego commitu **kodu**.
+
+## Narzędzie admina „Dane” (analiza + usuwanie zakresowe)
+
+- **Pierwszy `advanceAdminDataJob` po `startAdminDataDelete` to preflight, nie kasowanie.** Serwer porównuje żywy zestaw kandydatów ze snapshotem podglądu; przy drifcie zapisuje `status: 'wymaga_ponownego_podgladu'` i **rzuca** `failed-precondition` (`functions/src/admin-dane.js:741`). Klient musi rozpoznać ten błąd i wyczyścić podgląd (`daneToBladNieaktualnegoPodgladu`, `statystyki.js:736`) — status nie wraca w wyniku.
+- **Zakres dat w UI jest wyłącznie zakresem podglądu.** `startAdminDataDelete` nie przyjmuje `from/to`; bierze je z zadania analizy (`admin-dane.js:900`). Zmiana pól dat musi blokować usuwanie (`daneZakresPodgladuAktualny`, `statystyki.js:706`), inaczej potwierdzenie pokazywałoby inny zakres niż faktycznie kasowany.
+- **29 kolekcji aplikacji + `admin_data_jobs` = 30 wpisów analizy.** `admin_data_jobs` jest wewnętrzna i chroniona (`protected`): widoczna z liczbą dokumentów, nigdy nie wybieralna do usunięcia. Kolekcje bez potwierdzonej daty (`planogramy`, `prosby_o_zmiany`, `system_ustawienia`, `zdjecia`, `uzytkownicy`, `preferencje_uzytkownika`, `push*`, `finanse_*`, `premie_dodatkowe`) mają `dateSupported = false` — fail-closed, brak fallbacku na `updatedAt`.
+- **`grafiki` ma resolver daty:** ID `RRRR-MM`, `kind: month`. `planogramy` resolera nie ma (tylko `dataUmieszczenia`/`updatedAt` — daty techniczne).
+- **`eligibleDocuments` ≠ `eligibleEntries`:** dokument liczony raz, wpisy zagnieżdżone (np. `półki` w `sprzatanie`) osobno; tabela pokazuje dokumenty, podgląd potwierdzenia dodatkowo liczbę wpisów.
+- **`DANE` = strefa `Europe/Warsaw`:** dzień to pełny dzień kalendarzowy, a `warsawDayEndMs` = 1 ms przed następną północą (23 h/25 h przy DST). Nie licz zakresu stałymi 24 h.
+- **Zadanie jest własnością admina:** `advanceAdminDataJob`/`listAdminDataJobs`/`startAdminDataDelete` sprawdzają `ownerUid` i ponownie czytają `uzytkownicy/{uid}.rola` przy każdym kroku; zmiana roli w trakcie blokuje dalsze kroki bez mutacji.
+- **Preflight i odczyt celów nie są stronicowane** (`db.collection(nazwa).get()`, `cele.get()` bez limitu) — przy bardzo dużych kolekcjach ryzyko przekroczenia limitu 60 s / 256 MiB funkcji.
+- **`usunDaneRaportow` (`js/modules/raporty.js`)** nadal kasuje bezpośrednio z klienta i **nie** korzysta z callable „Dane” — osobny zakres, jeśli ma być ujednolicone.
+
+## Mapa kodu — utrzymanie
+
+- Po pushu kodu aktualizuj `docs/CODEMAP.md` i pliki `docs/codemap/*` **osobnym commitem docs**; nagłówek wskazuje SHA commita kodu, nie commita docs.
+- Sprawdzaj numery linii w stanie bieżącego commita — po dodaniu modułu Dane przesunęły się wszystkie `<script defer>` (config 1825 → auth 1881) i numeracja w `functions/src/index.js`.

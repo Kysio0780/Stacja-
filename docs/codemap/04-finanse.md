@@ -1,6 +1,6 @@
 # 04-finanse.md — moduł Finanse (tylko admin)
 
-Data: 2026-12-05 10:27 (Europe/Warsaw). HEAD `main`: `18037e60993af58df7d30a3a9493b6227c22bc2f`.
+Data: 2026-12-08 (Europe/Warsaw). HEAD `main`: `6f64562a1241279fc283ca27ea35c62f8b37636c` (SHA kodu; push nie wykonany).
 Plik: `js/modules/finanse.js` (1130 linii). Zakładki: prognoza / rozliczenie / budżet — `window.przelaczTabFinanse` (1091) przełącza `#finanse-view-prognoza` (index.html:1655), `#finanse-view-rozliczenie` (1660), `#finanse-view-budzet` (1665) i woła odpowiedni `zaladuj*`.
 Stałe: `FIN_KATEGORIE` (8–12: kawa, hd, sklep), `FIN_KOSZTY` (14–30: VAT, PIT4/5, wynagrodzenia, ZUS, leasing, …), kolekcje `finanse_prognoza` (32), `finanse_rozliczenie` (33), `finanse_budzet` (34).
 Okresy: `finPobierzOkres` (117), `finPobierzOkresPrognozy` (138), `finZmienOkresWidoku` (142), `window.zmienOkresFinanse` (150), `window.zmienOkresFinanseRozliczenie` (151), `window.zmienOkresFinanseBudzet` (152), kontrolki buduje `finWbudujKontrolkiOkresu` (155) na `DOMContentLoaded` (1102–1110).
@@ -37,3 +37,7 @@ Okresy: `finPobierzOkres` (117), `finPobierzOkresPrognozy` (138), `finZmienOkres
 ## Pułapka
 
 - `finZapiszDomyslneRozliczenie` robi merge na dokumencie miesiąca — jeśli dokument już istnieje, **nie nadpisze** istniejących `podstawa`/`stawka`. Zmiana danych pracownika działa tylko na przyszłe miesiące; korekta wymaga ręcznej edycji w tabeli rozliczenia.
+
+## Powiązanie z narzędziem admina „Dane”
+
+- `finanse_prognoza`, `finanse_rozliczenie`, `finanse_budzet` **nie mają potwierdzonej daty biznesowej** w zapisie (tylko ID okresu/`updatedAt`), więc w narzędziu „Dane” są widoczne, ale `dateSupported = false` — nie można ich usunąć operacją zakresową (fail-closed). Reguły dat: `functions/src/admin-dane.js` (`KATALOG_KOLEKCJI`).

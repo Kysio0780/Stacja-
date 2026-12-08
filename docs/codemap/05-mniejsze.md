@@ -1,21 +1,26 @@
 # 05-mniejsze.md — push, FCM, tooling
 
-Data: 2026-12-05 10:27 (Europe/Warsaw). HEAD `main`: `18037e60993af58df7d30a3a9493b6227c22bc2f`.
+Data: 2026-12-08 (Europe/Warsaw). HEAD `main`: `6f64562a1241279fc283ca27ea35c62f8b37636c` (SHA kodu; push nie wykonany).
 
 ## Push w aplikacji (`js/modules/push.js`)
 
 - `pushDostepny` (24), `zarejestrujNatywnyPush` (68), `poprosOPowiadomieniaPush` (128), `zapiszTokenPush` (152), `usunTokenPush` (175).
-- Firestore: `pushTokens` (token+userId+data); `pushObecnosc`/`pushWysylki` zapisują Functions (`logika.js`), nie `push.js`. Web: import `firebase-messaging.js` w inline-module (`index.html:1780`) + rejestracja `sw.js` (`index.html:1832`); natywnie: `window.NativeBridge.PushNotifications` (native-entry.js:22).
+- Firestore: `pushTokens` (token+userId+data); `pushObecnosc`/`pushWysylki` zapisują Functions (`logika.js`), nie `push.js`. Web: import `firebase-messaging.js` w inline-module (`index.html:1832`) + rejestracja `sw.js` (`index.html:1887`); natywnie: `window.NativeBridge.PushNotifications` (native-entry.js:22).
 - Foreground: flaga w `pushObecnosc` supresuje wysyłkę <120 s (`logika.js:5` `MAX_OBECNOSCI_MS`).
 
-## Cloud Functions (produkcyjna wysyłka FCM)
+## Cloud Functions (FCM + callable admina „Dane”)
 
-- `functions/src/index.js`: `OPCJE` region `europe-central2` + timeout/pamięć (17–21); triggerery — `onDocumentCreated`: `wiadomosci/{docId}` (25), `misje/{docId}` (41), `marketing/{docId}` (100); `onDocumentUpdated`: zmiana statusu misji (59); `onDocumentWritten`: `grafiki/{miesiac}` publikacja (79), `raporty_paliwa/{data}` ryzyko stockoutu (119); `onSchedule` przypomnienia Notatek (146).
+- `functions/src/index.js` (221 linii): `OPCJE` region `europe-central2` + timeout/pamięć (26–30); triggerery — `onDocumentCreated`: `wiadomosci/{docId}` (34), `misje/{docId}` (50), `marketing/{docId}` (109); `onDocumentUpdated`: zmiana statusu misji (68); `onDocumentWritten`: `grafiki/{miesiac}` publikacja (88), `raporty_paliwa/{data}` ryzyko stockoutu (128); `onSchedule` przypomnienia Notatek (200).
+- **Callable admina „Dane”** (155–196): `adminDataDeps()` (155) wstrzykuje `db` + `FieldValue.delete()`; `mapujBladAdminData` (159) mapuje `AdminDataError` → `HttpsError`, inne błędy przepuszcza. Eksporty `onCall` w `europe-central2`: `startAdminDataAnalysis` (164), `advanceAdminDataJob` (172), `listAdminDataJobs` (180), `startAdminDataDelete` (188).
+- `functions/src/admin-dane.js` (1004 linie): katalog 29 kolekcji aplikacji + chroniona `admin_data_jobs` (`KATALOG_KOLEKCJI` 217); `warsawDayStartMs` (63) / `warsawDayEndMs` (111) — koniec dnia = 1 ms przed następną północą warszawską (DST); resolver `resolveAdminDataDate` (366); katalog do UI `listAdminDataCollections` (378); `hasDateSupport` (400) / `getDateSupportType` (408); klasyfikacja `classifyAdminDataDocument` (450); `AdminDataError` (492); strażnicy `wymaganAdmin` (500) / `sprawdzRoleAdmina` (507); serwis zadań: `startAdminDataAnalysis` (611), krok skanu `krokAnaliza` (639), krok usuwania z preflightem `krokUsuwanie` (741), `advanceAdminDataJob` (851), `listAdminDataJobs` (877), `startAdminDataDelete` (900).
+- Reguły dat: tylko jawne pola biznesowe lub ID okresu, bez fallbacku na `updatedAt`; marketing (`dataOd`/`dataDo`) liczy przecięcie do podglądu, a kasuje tylko pełne zawarcie; `sprzatanie` usuwa wyłącznie dopasowane wpisy `półki.*`; `plany_miesieczne`/`grafiki`/`premie_*` po formacie ID (`RRRR-MM`); `raporty_*` po ID `YYYY-MM-DD`.
 - `functions/src/logika.js`: `wyslijDoOdbiorcow` (41), tokeny z `pushTokens` po `userId`, dedup create w `pushWysylki` po `documentId + '_' + uid` (65–78), czyszczenie błędnych tokenów.
-- `functions/src/index.js` **`wyslijPrzypomnieniaNotatek`** (146–167) — `onSchedule` **`0 9,13 * * *`** (147), `timeZone: 'Europe/Warsaw'` (148), filtr `status == 'niezrealizowana'` (155), odbiorcy = admini (157), logika w `notatki.js`.
+- `functions/src/index.js` **`wyslijPrzypomnieniaNotatek`** (200–220) — `onSchedule` **`0 9,13 * * *`** (201), `timeZone: 'Europe/Warsaw'` (202), filtr `status == 'niezrealizowana'` (209), odbiorcy = admini (211), logika w `notatki.js`.
 - `functions/src/notatki.js`: stałe `STREFA_NOTATEK` (10), `GODZINY_PRZYPOMNIEN` (11 = 9:00/13:00), `OPCJE_DNI` (12 = `[5,3,2,1,0]`); czysta logika `przypomnieniaDoWyslania` (93), `dokumentWysylki` (129); `przetworzPrzypomnieniaNotatek` (134) wysyła FCM i dopisuje znaczniki `data|godzina|opcjaN` (eksport 172).
 - `functions/src/kontekst.js`: `utworzKontekst` (7) — getDoc/listy/tokeny/rezerwacja wysyłki/wysyłka FCM (payload z tytułem, treścią, ikoną, badge).
-- `functions/src/testy.js` (289 linii): testy Node bez deployu — `wyslijDoOdbiorcow` + `maskToken` (16), testy `js/core/czas-blokady.js` (44–47), kontrola eksportów `index.js` i regionu `europe-central2` (155–161).
+- `functions/src/testy.js` (289 linii): testy Node bez deployu — `wyslijDoOdbiorcow` + `maskToken` (16), testy `js/core/czas-blokady.js` (44–47), kontrola eksportów `index.js` i regionu `europe-central2` (155–161, 245).
+- `functions/src/admin-dane.test.js` (966 linii): 20 testów na mocku in-memory Firestore — resolver dat i DST, katalog kolekcji, klasyfikacja (w tym `sprzatanie`), oraz serwis zadań: auth/rola przy każdym kroku, własność zadania, drift podglądu (`failed-precondition`), wznowienie po snapshot ID, ochrona `admin_data_jobs`, częściowy błąd. `npm --prefix functions test` uruchamia `src/testy.js` i ten plik (`functions/package.json`).
+- `scripts/test-admin-dane-client.js` (516 linii): 9 testów VM (`vm.createContext`) ekranu Dane z mockami `httpsCallable`, `document` i `confirm`; mocki `deleteDoc`/`updateDoc`/`getDocs` rzucają, co dowodzi braku klienckiej ścieżki kasowania.
 
 ## Build APK (Capacitor)
 

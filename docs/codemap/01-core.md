@@ -1,10 +1,10 @@
 # 01-core.md — warstwa `js/core/` + config
 
-Data: 2026-12-05 10:27 (Europe/Warsaw). HEAD `main`: `18037e60993af58df7d30a3a9493b6227c22bc2f` (SHA kodu).
+Data: 2026-12-08 (Europe/Warsaw). HEAD `main`: `6f64562a1241279fc283ca27ea35c62f8b37636c` (SHA kodu; push nie wykonany).
 
-## Kolejność ładowania skryptów w `index.html` (linie 1773–1826)
-- config.js (1773), firebase.js (1794), state.js (1795), capacitor-native.js (1797), native.js (1798), utils.js (1800), storage-stats.js (1801), ui.js (1802), zoom.js (1803), settings.js (1804), router.js (1805), grafik.js (1806), grafik-druk.js (1807), grafik-obecnosc.js (1808), tps.js (1809), premia.js (1810), pracownicy.js (1811), wiadomosci.js (1812), marketing.js (1813), finanse.js (1814), statystyki.js (1815), misje.js (1816), planogramy.js (1817), aparat.js (1818), sprzatanie.js (1819), liczenie.js (1820), raporty.js (1821), sprzedaz.js (1822), notatki.js (1823), push.js (1824), czas-blokady.js (1825), auth.js (1826).
-- Między config.js a core: jedyny inline `<script type="module">` (1776–1791) importuje Firebase z CDN (10.8.0) i wystawia `window.FB` (1782–1790).
+## Kolejność ładowania skryptów w `index.html` (linie 1825–1881)
+- config.js (1825), firebase.js (1848), state.js (1849), capacitor-native.js (1851), native.js (1852), utils.js (1854), storage-stats.js (1855), ui.js (1856), zoom.js (1857), settings.js (1858), router.js (1859), grafik.js (1860), grafik-druk.js (1861), grafik-obecnosc.js (1862), tps.js (1863), premia.js (1864), pracownicy.js (1865), wiadomosci.js (1866), marketing.js (1867), finanse.js (1868), statystyki.js (1869), misje.js (1870), planogramy.js (1871), aparat.js (1872), sprzatanie.js (1873), liczenie.js (1874), raporty.js (1875), sprzedaz.js (1876), notatki.js (1877), push.js (1878), czas-blokady.js (1879), tutorial.js (1880), auth.js (1881).
+- Między config.js a core: jedyny inline `<script type="module">` (1828–1845) importuje Firebase z CDN (10.8.0) i wystawia `window.FB` (1835–1844), w tym `getFunctions`/`httpsCallable` z `firebase-functions.js` (1834).
 - CSS: `<link>` w `index.html` linie 20–30 (`00-variables-themes` … `10-responsive`).
 
 ## Pliki i kluczowe symbole
@@ -14,10 +14,11 @@ Data: 2026-12-05 10:27 (Europe/Warsaw). HEAD `main`: `18037e60993af58df7d30a3a94
 - `window.FIREBASE_VAPID_KEY` (11) — klucz Web Push do FCM.
 - Brak `APP_CONFIG` i centralnej mapy kolekcji — nazwy kolekcji są wpisane w modułach (patrz `02-modules.md`, `04-finanse.md`).
 
-### firebase.js (31)
+### firebase.js (35)
 - Strażnik `window.FB` (4) — bez inline-modułu (np. offline) rzuca wyjątek o braku Firebase.
-- Destrukturyzacja `window.FB` (5–13) na nazwy globalne używane przez cały kod (`doc`, `getDocs`, `writeBatch`, `getMessaging`, `uploadBytes`…).
+- Destrukturyzacja `window.FB` (5–14) na nazwy globalne używane przez cały kod (`doc`, `getDocs`, `writeBatch`, `getMessaging`, `uploadBytes`, `httpsCallable`…).
 - `app` (16), `auth` (17), `storage` (18), `db` (23–31): `initializeFirestore` + `persistentLocalCache`/`persistentMultipleTabManager` (kolejka zapisów offline), fallback `getFirestore` w `catch`.
+- `fbFunctions` (35) — `getFunctions(app, 'europe-central2')`; nazwa **nie** `functions`, by nie kolidować z globalnym `functions`. Region musi odpowiadać wdrożonym Functions (inaczej `not-found`/`internal` przy callable).
 
 ### state.js (14)
 - `currentUserData` (4), `aktualneDaneSprzatania` (5), `aktualnyTabWiadomosci` (6), `aktualniePodgladanaWiadomosc` (7), `listaTowarowTps` (8), `DOMYSLNE_POLKI` (10).
