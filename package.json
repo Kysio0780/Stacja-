@@ -4,6 +4,7 @@
   "private": true,
   "description": "Android APK wrapper dla Systemu Obsługi Sklepu (Capacitor)",
   "scripts": {
+    "test:chat-title": "node scripts/test-chat-title.js",
     "prepare:web": "node scripts/prepare-web.js",
     "build:apk": "npm run prepare:web && cap sync android && cd android && ./gradlew assembleDebug"
   },

@@ -427,9 +427,10 @@ window.zaladujWiadomosci = async function() {
                 return st && !st.przeczytane;
             }).length;
             const podglad = ostatnia?.zdjecie ? '📷 Zdjęcie' : (ostatnia?.tresc || '');
-            return `<div class="msg-item ${nieprzeczytane ? 'unread' : ''}" data-watek="${ucieczkaHtml(t.klucz)}" onclick="window.otworzCzat('${ucieczkaHtml(ucieczkaJs(t.klucz))}', '${ucieczkaHtml(ucieczkaJs(t.imie))}')">
+            const tytul = ostatnia?.temat || t.imie;
+            return `<div class="msg-item ${nieprzeczytane ? 'unread' : ''}" data-watek="${ucieczkaHtml(t.klucz)}" onclick="window.otworzCzat('${ucieczkaHtml(ucieczkaJs(t.klucz))}', '${ucieczkaHtml(ucieczkaJs(tytul))}')">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
-                    <strong>${ucieczkaHtml(ostatnia?.temat || t.imie)}</strong>
+                    <strong>${ucieczkaHtml(tytul)}</strong>
                     <span class="text-muted" style="font-size:0.8em;">${ucieczkaHtml(formatujDateCzasDoWyswietlenia(ostatnia?.data))}</span>
                 </div>
                 <div style="margin-bottom:4px;">
