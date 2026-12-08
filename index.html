@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="css/01-base.css?v=20261207a">
     <link rel="stylesheet" href="css/02-forms-buttons.css?v=20261202a">
     <link rel="stylesheet" href="css/03-layout-header.css?v=20261129c">
-    <link rel="stylesheet" href="css/04-menu-tiles.css?v=20261207a">
+    <link rel="stylesheet" href="css/04-menu-tiles.css?v=20261208a">
     <link rel="stylesheet" href="css/05-tables.css?v=20261202b">
     <link rel="stylesheet" href="css/06-grafik.css?v=20261202a">
     <link rel="stylesheet" href="css/07-components.css?v=20261202a">
@@ -299,7 +299,7 @@
                     <span>Notatki</span>
                     <span id="notatki-badge" class="notification-badge danger hidden">!</span>
                 </div>
-                <div class="tile tile-indigo admin-only-tile" onclick="window.otworzModul('dane')" id="tile-dane" style="display: none;">
+                <div class="tile tile-danger admin-only-tile" onclick="window.otworzModul('dane')" id="tile-dane" style="display: none;">
                     <span class="tile-icon-chip"><svg class="ti" aria-hidden="true"><use href="#bi-database"/></svg></span>
                     <span>Dane</span>
                     <span id="dane-badge" class="notification-badge success hidden" title="Liczba wpisów w bazie">0</span>
@@ -539,6 +539,32 @@
                 <button onclick="window.pokazPodgladKategorii()" class="btn-info" style="width: 100%; margin-bottom: 8px;"><svg class="bi" aria-hidden="true"><use href="#bi-bar-chart"/></svg>Podgląd kategorii</button>
                 <button onclick="window.usunDaneAplikacji()" class="btn-warning" style="width: 100%; margin-bottom: 8px;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Usuń dane aplikacji</button>
                 <button onclick="window.usunDaneSerwera()" class="btn-danger" style="width: 100%;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Trwałe usunięcie na serwerze</button>
+            </div>
+
+            <div id="dane-usuwanie-zakres" class="field-group" style="margin-top: 16px; border-style: dashed; border-color: var(--danger);">
+                <h4><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg> Usuń wpisy z wybranej kategorii i okresu</h4>
+                <p class="text-muted" style="font-size: 0.86em; margin-top: 0;">Usuwane są tylko dokumenty z wybranej kategorii, których data mieści się w zakresie. Dokumenty bez rozpoznawalnej daty pozostają nietknięte.</p>
+                <label for="dane-kategoria">Kategoria:</label>
+                <select id="dane-kategoria">
+                    <option value="" selected>— wybierz kategorię —</option>
+                    <option value="sprzedaz">Sprzedaż</option>
+                    <option value="misje">Misje</option>
+                    <option value="sprzatanie">Sprzątanie</option>
+                    <option value="prosby_o_zmiany">Prośby o zmianę</option>
+                    <option value="wiadomosci">Wiadomości</option>
+                    <option value="wszystkie">Wszystkie kategorie</option>
+                </select>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+                    <div style="flex: 1 1 140px;">
+                        <label for="dane-od">Od:</label>
+                        <input type="date" id="dane-od">
+                    </div>
+                    <div style="flex: 1 1 140px;">
+                        <label for="dane-do">Do:</label>
+                        <input type="date" id="dane-do">
+                    </div>
+                </div>
+                <button onclick="window.usunDaneKategoriiZakresu()" class="btn-danger" style="width: 100%; margin-top: 10px;"><svg class="bi" aria-hidden="true"><use href="#bi-alert"/></svg>Usuń wpisy z zakresu</button>
             </div>
 
             <div id="dane-results" style="margin-top: 24px; min-height: 100px;"></div>
@@ -1853,7 +1879,7 @@
     <script defer src="js/modules/wiadomosci.js?v=20261203a"></script>
     <script defer src="js/modules/marketing.js?v=20261129b"></script>
     <script defer src="js/modules/finanse.js?v=20261203b"></script>
-    <script defer src="js/modules/statystyki.js?v=20261130"></script>
+    <script defer src="js/modules/statystyki.js?v=20261208b"></script>
     <script defer src="js/modules/misje.js?v=20261203a"></script>
     <script defer src="js/modules/planogramy.js?v=20261129c"></script>
     <script defer src="js/modules/aparat.js?v=20261204a"></script>

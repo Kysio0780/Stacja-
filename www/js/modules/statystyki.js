@@ -674,18 +674,68 @@ window.uruchomProcedureUsuwaniaDanych = async function() {
     } catch (e) { alert("Błąd podczas usuwania danych: " + e.message); }
 };
 
+const DANE_KATEGORIE = ['sprzedaz', 'misje', 'sprzatanie', 'prosby_o_zmiany', 'wiadomosci'];
+const DANE_POLA_DATY = ['data', 'dataUtworzenia', 'doKiedy', 'czasModyfikacji', 'updatedAt', 'timestamp'];
+
+function nazwaKategoriiDanych(kol) {
+    return kol === 'sprzedaz' ? 'Sprzedaż' :
+           kol === 'misje' ? 'Misje' :
+           kol === 'sprzatanie' ? 'Sprzątanie' :
+           kol === 'prosby_o_zmiany' ? 'Prośby o zmianę' :
+           kol === 'wiadomosci' ? 'Wiadomości' : kol;
+}
+
+// Data dokumentu w kategorii (poza sprzątaniem, które ma daty na poziomie wpisów półek).
+function czyDokumentDanychWZakresie(dokument, odData, doData) {
+    const rekord = dokument.data() || {};
+    for (const pole of DANE_POLA_DATY) {
+        const parsed = pobierzDateDoObiektu(rekord[pole]);
+        if (parsed) {
+            const t = normalizujDzien(parsed).getTime();
+            return t >= odData.getTime() && t <= doData.getTime();
+        }
+    }
+    // Dokument bez rozpoznawalnej daty zostaje nietknięty.
+    return false;
+}
+
+// Sprzątanie: data siedzi przy wpisie półki (dataSprawdzenia), a dokument miesięczny
+// (ID "RRRR-MM_okres") trzyma wiele wpisów. Plan usuwania obejmuje tylko wpisy w zakresie,
+// pozostałe wpisy i pozostałe pola dokumentu zostają.
+function zbudujPlanSprzatania(dokument, odData, doData) {
+    const dane = dokument.data() || {};
+    const polki = dane.półki;
+    if (!polki || typeof polki !== 'object') return null;
+
+    const pozostale = {};
+    const klucze = [];
+    for (const [klucz, wpis] of Object.entries(polki)) {
+        const dataWpisu = wpis && typeof wpis === 'object'
+            ? (pobierzDateDoObiektu(wpis.dataSprawdzenia) || pobierzDateDoObiektu(wpis.data))
+            : null;
+        const t = dataWpisu ? normalizujDzien(dataWpisu).getTime() : null;
+        if (t !== null && t >= odData.getTime() && t <= doData.getTime()) klucze.push(klucz);
+        else pozostale[klucz] = wpis; // poza zakresem lub bez daty — zostaje
+    }
+    if (!klucze.length) return null;
+
+    // Dokument usuwamy tylko wtedy, gdy nie zostaje w nim żaden wpis i nie ma innych pól.
+    const tylkoPolkiIUpdate = Object.keys(dane).every(k => k === 'półki' || k === 'updatedAt');
+    return {
+        id: dokument.id,
+        klucze,
+        pozostale,
+        usunDokument: !Object.keys(pozostale).length && tylkoPolkiIUpdate
+    };
+}
+
 window.pokazPodgladKategorii = async function() {
     try {
-        const kategorie = ['sprzedaz', 'misje', 'sprzatanie', 'prospexy_o_zmiany', 'wiadomosci'];
         let html = '<h4>Liczba wpisów według kategorii:</h4><div style="margin-top: 12px;">';
-        for (const kol of kategorie) {
+        for (const kol of DANE_KATEGORIE) {
             const snap = await getDocs(collection(db, kol));
             const liczba = snap.docs.length;
-            const nazwa = kol === 'sprzedaz' ? 'Sprzedaż' :
-                          kol === 'misje' ? 'Misje' :
-                          kol === 'sprzatanie' ? 'Sprzątanie' :
-                          kol === 'prospexy_o_zmiany' ? 'Prośby o zmianę' : 'Wiadomości';
-            html += `<div style="margin: 8px 0;"><strong>${nazwa}:</strong> ${liczba} wpisów</div>`;
+            html += `<div style="margin: 8px 0;"><strong>${nazwaKategoriiDanych(kol)}:</strong> ${liczba} wpisów</div>`;
         }
         html += '</div>';
         document.getElementById('dane-results').innerHTML = html;
@@ -694,14 +744,82 @@ window.pokazPodgladKategorii = async function() {
     }
 };
 
+// Usuwanie tylko wpisów z wybranej kategorii, których data mieści się w zakresie od–do.
+window.usunDaneKategoriiZakresu = async function() {
+    const wybor = (document.getElementById('dane-kategoria')?.value || '').trim();
+    if (!wybor) return alert('Wybierz kategorię. Usuwanie bez wyboru kategorii jest zablokowane.');
+    const kategorie = wybor === 'wszystkie' ? DANE_KATEGORIE.slice() : [wybor];
+
+    const odParsed = pobierzDateDoObiektu(document.getElementById('dane-od')?.value);
+    const doParsed = pobierzDateDoObiektu(document.getElementById('dane-do')?.value);
+    if (!odParsed || !doParsed) return alert('Wybierz obie daty: "od" i "do".');
+    const odData = normalizujDzien(odParsed);
+    const doData = normalizujDzien(doParsed);
+    if (odData.getTime() > doData.getTime()) return alert('Data "od" nie może być późniejsza niż data "do".');
+
+    const etykietaKategorii = wybor === 'wszystkie' ? 'wszystkie kategorie' : nazwaKategoriiDanych(wybor);
+    const etykietaZakresu = `${formatujDateLokalna(odData)} – ${formatujDateLokalna(doData)}`;
+
+    try {
+        const dokumentyDoUsuniecia = [];
+        const wpisySprzatania = [];
+        for (const kol of kategorie) {
+            const snap = await getDocs(collection(db, kol));
+            if (kol === 'sprzatanie') {
+                for (const d of snap.docs) {
+                    const plan = zbudujPlanSprzatania(d, odData, doData);
+                    if (plan) wpisySprzatania.push(plan);
+                }
+                continue;
+            }
+            for (const d of snap.docs) {
+                if (czyDokumentDanychWZakresie(d, odData, doData)) dokumentyDoUsuniecia.push({ kol, id: d.id });
+            }
+        }
+
+        const liczbaWpisowSprzatania = wpisySprzatania.reduce((suma, plan) => suma + plan.klucze.length, 0);
+        const liczbaDoUsuniecia = dokumentyDoUsuniecia.length + liczbaWpisowSprzatania;
+
+        if (!liczbaDoUsuniecia) {
+            return alert(`Brak wpisów do usunięcia: ${etykietaKategorii}, zakres ${etykietaZakresu}.`);
+        }
+
+        const opisSprzatania = liczbaWpisowSprzatania
+            ? `\nW tym sprzątanie: ${liczbaWpisowSprzatania} wpisów półek (zachowuję pozostałe wpisy w tych samych dokumentach).`
+            : '';
+        if (!confirm(`⚠️ Usunąć ${liczbaDoUsuniecia} wpisów?\nKategoria: ${etykietaKategorii}\nZakres: ${etykietaZakresu}${opisSprzatania}`)) return;
+        if (!confirm('🔴 OSTATNIE POTWIERDZENIE: Tej operacji NIE DA SIĘ cofnąć. Kliknij OK, aby trwale usunąć wybrane wpisy.')) return;
+
+        let usunieto = 0;
+        for (const wpis of dokumentyDoUsuniecia) {
+            await deleteDoc(doc(db, wpis.kol, wpis.id));
+            usunieto++;
+        }
+        for (const plan of wpisySprzatania) {
+            const ref = doc(db, 'sprzatanie', plan.id);
+            if (plan.usunDokument) {
+                await deleteDoc(ref);
+            } else {
+                // Podmiana całej mapy półki (bez merge) — usunięte klucze znikają, pozostałe i inne pola zostają.
+                await updateDoc(ref, { półki: plan.pozostale, updatedAt: new Date().toISOString() });
+            }
+            usunieto += plan.klucze.length;
+        }
+        alert(`Usunięto ${usunieto} wpisów: ${etykietaKategorii}, zakres ${etykietaZakresu}.`);
+        if (typeof window.odswiezRozmiarZdjecJesliAdmin === 'function') window.odswiezRozmiarZdjecJesliAdmin();
+        await window.pokazPodgladKategorii();
+    } catch (e) {
+        alert('Błąd podczas usuwania danych: ' + e.message);
+    }
+};
+
 window.usunDaneAplikacji = async function() {
     if (!confirm('⚠️ Czy na pewno chcesz usunąć wszystkie dane aplikacji? Ta operacja nie może zostać cofnięta.')) return;
     if (!confirm('🔴 NASTĘPSTWO: Tej operacji NIE DA SIĘ cofnąć. Kliknij OK, aby usunąć dane.')) return;
 
     try {
-        const kategorie = ['sprzedaz', 'misje', 'sprzatanie', 'prospexy_o_zmiany', 'wiadomosci'];
         let usunieto = 0;
-        for (const kol of kategorie) {
+        for (const kol of DANE_KATEGORIE) {
             const snap = await getDocs(collection(db, kol));
             for (const d of snap.docs) {
                 await deleteDoc(doc(db, kol, d.id));
@@ -717,14 +835,11 @@ window.usunDaneAplikacji = async function() {
 
 window.usunDaneSerwera = async function() {
     if (!confirm('⚠️ OSTRZEŻENIE: Na pewno chcesz trwale usunąć WSZYSTKIE dane z serwera Firestore? Ta operacja NIE MOŻE zostać cofnięta i usunie wszystkie dane z bazy.')) return;
-    if (!confirm('🔴 KRITYCZNE: Tej operacji NIE DA SIĘ cofnąć. Wszystkie dane z zera!' )) return;
-
-    if (!confirm('🚨 OSTATNIE POTWIERDZENIE: Wpisz "USUŃ WSZYSTKO", aby potwierdzić trwałe usunięcie wszystkich danych z serwera Firestore.')) return;
+    if (!confirm('🔴 OSTATNIE POTWIERDZENIE: Tej operacji NIE DA SIĘ cofnąć. Kliknij OK, aby trwale usunąć wszystkie dane z serwera Firestore.')) return;
 
     try {
-        const kategorie = ['sprzedaz', 'misje', 'sprzatanie', 'prospexy_o_zmiany', 'wiadomosci'];
         let usunieto = 0;
-        for (const kol of kategorie) {
+        for (const kol of DANE_KATEGORIE) {
             const snap = await getDocs(collection(db, kol));
             for (const d of snap.docs) {
                 await deleteDoc(doc(db, kol, d.id));

@@ -136,6 +136,7 @@
         .tile-gray { border-top-color: #64748b; }
         .tile-info { border-top-color: var(--info); }
         .tile-warning { border-top-color: var(--warning); }
+        .tile-danger { border-top-color: var(--danger); }
 
         .notification-badge {
             position: absolute;
@@ -206,6 +207,7 @@
         .tile-gray    .tile-icon-chip { background: rgba(100,116,139,.12); color: #475569; box-shadow: inset 0 0 0 1px rgba(100,116,139,.20); }
         .tile-info    .tile-icon-chip { background: var(--primary-soft); color: var(--info); }
         .tile-warning .tile-icon-chip { background: var(--warning-bg); color: var(--warning-text); }
+        .tile-danger .tile-icon-chip { background: var(--danger-soft); color: var(--danger); }
 
         .tile:active { transform: scale(.98); }
 
