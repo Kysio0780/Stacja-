@@ -9,7 +9,8 @@ const {
     doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, addDoc,
     query, where, limit, runTransaction, onSnapshot, writeBatch, documentId,
     getMessaging, getToken, deleteToken,
-    getStorage, storageRef, uploadBytes, getDownloadURL, deleteObject
+    getStorage, storageRef, uploadBytes, getDownloadURL, deleteObject,
+    getFunctions, httpsCallable
 } = window.FB;
 
 const firebaseConfig = window.FIREBASE_CONFIG;
@@ -29,3 +30,6 @@ try {
     console.warn('Trwały cache Firestore niedostępny, używam pamięci:', e);
     db = getFirestore(app);
 }
+
+/* Klient Cloud Functions (callable) — region zgodny z wdrożonymi funkcjami. */
+const fbFunctions = getFunctions(app, 'europe-central2');

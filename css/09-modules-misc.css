@@ -617,3 +617,211 @@
             }
         }
 
+
+/* ==================== Dane bazy (admin) ==================== */
+
+.dane-panel .dane-filtry {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.dane-panel .dane-datki {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+}
+
+.dane-panel .dane-datki > div {
+    flex: 1 1 140px;
+}
+
+/* Bazowy `button` ma width:100% — w rzędzie dat przycisk ma być dopasowany do treści. */
+.dane-panel .dane-datki .btn-info {
+    width: auto;
+    flex: 0 0 auto;
+}
+
+@media (max-width: 480px) {
+    .dane-panel .dane-datki .btn-info { width: 100%; }
+}
+
+.dane-panel .dane-filtry-wiersz {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.dane-panel .dane-filtry-wiersz input[type="search"] {
+    flex: 1 1 160px;
+    min-width: 0;
+}
+
+.dane-tabela {
+    width: 100%;
+    font-size: 0.88em;
+}
+
+.dane-tabela th,
+.dane-tabela td {
+    padding: 6px 8px;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.dane-tabela th:first-child,
+.dane-tabela td:first-child,
+.dane-tabela th:nth-child(2),
+.dane-tabela td:nth-child(2) {
+    text-align: left;
+}
+
+.dane-chip {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.78em;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.dane-chip-ok {
+    background: var(--success-soft);
+    color: var(--success);
+}
+
+.dane-chip-brak {
+    background: var(--card-bg);
+    color: var(--text-muted);
+    box-shadow: inset 0 0 0 1px var(--border-color);
+}
+
+.dane-chip svg.bi {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    vertical-align: -2px;
+}
+
+.dane-chip-chroniona {
+    background: var(--warning-bg);
+    color: var(--warning-text);
+}
+
+.dane-postep {
+    margin: 10px 0;
+    font-size: 0.9em;
+}
+
+.dane-postep-tekst {
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+
+.dane-postep.ok {
+    color: var(--success);
+}
+
+.dane-postep.error {
+    color: var(--error-text);
+}
+
+.dane-postep.warning {
+    color: var(--warning-text);
+}
+
+.dane-postep-bar {
+    height: 8px;
+    margin-top: 6px;
+    background: var(--group-bg);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.dane-postep-wypelnienie {
+    height: 100%;
+    width: 0;
+    background: var(--primary);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+.dane-postep-nieoznaczony {
+    width: 40%;
+    animation: dane-postep-skan 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes dane-postep-skan {
+    from { margin-left: 0; }
+    to { margin-left: 60%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dane-postep-wypelnienie { transition: none; }
+    .dane-postep-nieoznaczony { animation: none; width: 100%; margin-left: 0; }
+}
+
+.dane-podsumowanie {
+    margin: 8px 0 4px;
+    font-size: 0.86em;
+}
+
+.dane-ostrzezenie {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin-top: 10px;
+    padding: 8px 10px;
+    font-size: 0.84em;
+    color: var(--danger);
+    background: var(--danger-soft);
+    border-left: 3px solid var(--danger);
+    border-radius: 6px;
+}
+
+.dane-ostrzezenie .bi {
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.dane-zadania-lista {
+    margin: 10px 0;
+}
+
+.dane-zadania-lista h4 {
+    margin: 0 0 6px 0;
+}
+
+.dane-zadanie {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--card-bg);
+}
+
+.dane-zadanie-opis {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-size: 0.88em;
+}
+
+@media (max-width: 480px) {
+    .dane-tabela {
+        font-size: 0.82em;
+    }
+
+    .dane-tabela th,
+    .dane-tabela td {
+        padding: 4px 6px;
+    }
+}

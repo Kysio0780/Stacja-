@@ -4,8 +4,17 @@
 
 const { onDocumentCreated, onDocumentUpdated, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { initializeApp, getApps } = require('firebase-admin/app');
-const { getFirestore } = require('firebase-admin/firestore');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+
+const {
+    AdminDataError,
+    startAdminDataAnalysis,
+    advanceAdminDataJob,
+    listAdminDataJobs,
+    startAdminDataDelete
+} = require('./admin-dane');
 
 const { wyslijDoOdbiorcow, TRESC_NOWEJ_MISJI } = require('./logika');
 const { przetworzPrzypomnieniaNotatek } = require('./notatki');
@@ -137,6 +146,51 @@ exports.wyslijRyzykoStockout = onDocumentWritten({ document: 'raporty_paliwa/{da
         ikona: IKONA,
         badge: BADGE
     });
+});
+
+// ==================== NARZĘDZIE ADMINA "DANE" ====================
+// Analiza i usuwanie zakresowe przez trwałe zadania (admin_data_jobs).
+// Każde wywołanie weryfikuje auth i rolę admina po stronie serwisu.
+
+function adminDataDeps() {
+    return { db, usunPole: FieldValue.delete() };
+}
+
+function mapujBladAdminData(e) {
+    if (e instanceof AdminDataError) return new HttpsError(e.code, e.message);
+    throw e;
+}
+
+exports.startAdminDataAnalysis = onCall({ region: 'europe-central2', ...OPCJE }, async (request) => {
+    try {
+        return await startAdminDataAnalysis(request, adminDataDeps());
+    } catch (e) {
+        return mapujBladAdminData(e);
+    }
+});
+
+exports.advanceAdminDataJob = onCall({ region: 'europe-central2', ...OPCJE }, async (request) => {
+    try {
+        return await advanceAdminDataJob(request, adminDataDeps());
+    } catch (e) {
+        return mapujBladAdminData(e);
+    }
+});
+
+exports.listAdminDataJobs = onCall({ region: 'europe-central2', ...OPCJE }, async (request) => {
+    try {
+        return await listAdminDataJobs(request, adminDataDeps());
+    } catch (e) {
+        return mapujBladAdminData(e);
+    }
+});
+
+exports.startAdminDataDelete = onCall({ region: 'europe-central2', ...OPCJE }, async (request) => {
+    try {
+        return await startAdminDataDelete(request, adminDataDeps());
+    } catch (e) {
+        return mapujBladAdminData(e);
+    }
 });
 
 // Przypomnienia o stałych godzinach 9:00 i 13:00 (Europe/Warsaw) w dniach

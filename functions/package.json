@@ -8,7 +8,7 @@
     "node": "22"
   },
   "scripts": {
-    "test": "node src/testy.js"
+    "test": "node src/testy.js && node src/admin-dane.test.js"
   },
   "dependencies": {
     "firebase-admin": "^12.7.0",

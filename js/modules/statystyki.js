@@ -626,229 +626,423 @@ window.przeliczIWygenerujStatystyki = async function() {
     }
 };
 
-window.toggleCleanupCustomDate = () => {
-    const val = document.getElementById('cleanup-zakres').value;
-    document.getElementById('cleanup-custom-box').classList.toggle('hidden', val !== 'custom');
+/* ==================== DANE BAZY (admin, przez callable Functions) ==================== */
+// Pełny przepływ analizy i usuwania zakresowego działa wyłącznie przez
+// callable Functions (startAdminDataAnalysis / advanceAdminDataJob /
+// listAdminDataJobs / startAdminDataDelete). Brak równoległej, klienckiej
+// ścieżki masowego usuwania (deleteDoc/updateDoc) w tym module.
+
+let daneSummary = null;          // summary ostatniej zakończonej analizy
+let danePodgladJobId = null;     // jobId zakończonego podglądu (podstawa usuwania)
+let danePodgladZakres = null;    // { od, docr } zakresu, dla którego powstał podgląd
+let daneWybor = new Set();       // zaznaczone kolekcje (przetrwają filtry)
+let daneListaZadan = [];         // ostatnia lista zadań bieżącego admina
+
+const DANE_FILTRY = ['all', 'date', 'nodate', 'protected'];
+
+function daneWywolaj(nazwa) {
+    return httpsCallable(fbFunctions, nazwa);
+}
+
+function daneEtykietaZakresu() {
+    const od = document.getElementById('dane-od')?.value || '';
+    const docr = document.getElementById('dane-do')?.value || '';
+    return { od, docr };
+}
+
+function daneZakresPoprawny(od, docr) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(od) && /^\d{4}-\d{2}-\d{2}$/.test(docr) && od <= docr;
+}
+
+function daneKolekcjaWybralna(meta) {
+    return Boolean(meta && meta.dateSupport && !meta.protected);
+}
+
+function daneKolekcjaZNazwy(nazwa) {
+    return (daneSummary?.collections || []).find(c => c.name === nazwa) || null;
+}
+
+function danePokazKomunikat(html) {
+    const box = document.getElementById('dane-results');
+    if (box) box.innerHTML = html;
+}
+
+function danePokazPostep(html) {
+    const box = document.getElementById('dane-postep');
+    if (box) box.innerHTML = html;
+}
+
+/** Etykiety statusów z serwera — admin nie widzi surowych wartości technicznych. */
+const DANE_STATUSY = {
+    'w_trakcie': 'W toku',
+    'zakonczony': 'Zakończone',
+    'wymaga_ponownego_podgladu': 'Wymaga ponownego podglądu',
+    'niepowodzenie': 'Niepowodzenie',
+    'skan': 'Skan',
+    'preflight': 'Sprawdzanie',
+    'usuwanie': 'Usuwanie',
+    'gotowe': 'Gotowe',
+    'zatrzymano': 'Zatrzymane',
+    'przerwano': 'Przerwane'
 };
 
-window.uruchomProcedureUsuwaniaDanych = async function() {
-    const wybor = document.getElementById('cleanup-zakres').value;
-    let dataGraniczna;
+function daneEtykietaStatusu(status) {
+    return DANE_STATUSY[status] || String(status || '—');
+}
 
-    if (wybor === 'custom') {
-        const customVal = document.getElementById('cleanup-custom-date').value;
-        const parsed = pobierzDateDoObiektu(customVal);
-        if (!parsed) return alert("Wybierz poprawną datę graniczną!");
-        dataGraniczna = normalizujDzien(parsed);
+function daneUstawZajetosc(zajety) {
+    const przycisk = document.getElementById('dane-analizuj');
+    if (przycisk) przycisk.disabled = zajety;
+    // W trakcie operacji blokujemy też wybór zakresu i filtry, żeby stan ekranu
+    // nie rozjechał się z zadaniem, które właśnie trwa.
+    ['dane-od', 'dane-do', 'dane-szukaj', 'dane-filtr'].forEach(id => {
+        const pole = document.getElementById(id);
+        if (pole) pole.disabled = zajety;
+    });
+    const usun = document.getElementById('dane-usun');
+    if (usun) usun.disabled = zajety || !daneMoznaUsuwac();
+}
+
+function daneZakresPodgladuAktualny() {
+    if (!danePodgladZakres) return false;
+    const { od, docr } = daneEtykietaZakresu();
+    return od === danePodgladZakres.od && docr === danePodgladZakres.docr;
+}
+
+function daneMoznaUsuwac() {
+    if (!daneSummary || !danePodgladJobId) return false;
+    const { od, docr } = daneEtykietaZakresu();
+    if (!daneZakresPoprawny(od, docr)) return false;
+    // Zmiana dat po analizie unieważnia podgląd: serwer i tak usunie zakres z podglądu,
+    // więc UI nie może pokazywać innego zakresu niż faktycznie użyty.
+    if (!daneZakresPodgladuAktualny()) return false;
+    return [...daneWybor].some(nazwa => {
+        const meta = daneKolekcjaZNazwy(nazwa);
+        return daneKolekcjaWybralna(meta) && meta.eligibleDocuments > 0;
+    });
+}
+
+/** Czyści podgląd wymagając nowej analizy (drift, zmiana zakresu, częściowy sukces). */
+function daneWyczyscPodglad(komunikat) {
+    danePodgladJobId = null;
+    danePodgladZakres = null;
+    daneWybor.clear();
+    window.daneRenderujTabele();
+    daneAktualizujZaznaczenie();
+    if (komunikat) danePokazPostep(komunikat);
+}
+
+/** Rozpoznaje błąd "podgląd nieaktualny" zwrócony przez serwer (drift). */
+function daneToBladNieaktualnegoPodgladu(blad) {
+    const kod = String((blad && blad.code) || '');
+    const tresc = String((blad && blad.message) || '');
+    return kod.includes('failed-precondition') || /podgląd|podglad|zmienił|zmienil/i.test(tresc);
+}
+
+/** Pętla wznowialnych kroków zadania; raportuje każdy krok do UI. */
+async function danePrzetworzZadanie(jobId, typ) {
+    const wynik = await daneWywolaj('advanceAdminDataJob')({ jobId });
+    if (typ === 'analiza') {
+        danePokazPostep(wynik.status === 'w_trakcie'
+            ? `<div class="dane-postep"><div class="dane-postep-tekst">⏳ Analiza w toku… (${wynik.processed || 0} dokumentów)</div><div class="dane-postep-bar"><div class="dane-postep-wypelnienie dane-postep-nieoznaczony"></div></div></div>`
+            : wynik.status === 'zakonczony'
+                ? `<div class="dane-postep ok">✅ Analiza zakończona (${wynik.processed || 0} dokumentów).</div>`
+                : `<div class="dane-postep error">⚠️ Analiza zakończona statusem ${ucieczkaHtml(daneEtykietaStatusu(wynik.status))}.</div>`);
     } else {
-        const miesiace = parseInt(wybor, 10);
-        if (!Number.isFinite(miesiace) || miesiace <= 0) return alert("Wybierz poprawny zakres czyszczenia.");
-        const dzisiaj = normalizujDzien(new Date());
-        dataGraniczna = new Date(dzisiaj.getFullYear(), dzisiaj.getMonth() - miesiace, dzisiaj.getDate());
+        const celi = wynik.liczbaCeli || 0;
+        const procent = celi ? Math.round(((wynik.processed || 0) / celi) * 100) : 0;
+        danePokazPostep(wynik.status === 'w_trakcie'
+            ? `<div class="dane-postep"><div class="dane-postep-tekst">🗑️ Usuwanie… ${wynik.processed || 0} / ${celi} (usunięto ${wynik.usuniete || 0})</div><div class="dane-postep-bar"><div class="dane-postep-wypelnienie" style="width:${procent}%"></div></div></div>`
+            : wynik.status === 'zakonczony'
+                ? `<div class="dane-postep ok">✅ Usuwanie zakończone pomyślnie: usunięto ${wynik.usuniete || 0} dokumentów.</div>`
+                : wynik.status === 'niepowodzenie'
+                    ? `<div class="dane-postep error">❌ Usunięcie NIE zostało w pełni wykonane — wykonano ${wynik.usuniete || 0} z ${celi}. Błąd: ${ucieczkaHtml(wynik.blad || 'nieznany')}</div>`
+                    : `<div class="dane-postep warning">⚠️ Usuwanie zatrzymano (${wynik.usuniete || 0} z ${celi} wykonane): dane zmieniły się względem podglądu. Uruchom analizę ponownie.</div>`);
     }
+    if (wynik.status !== 'w_trakcie') return wynik;
+    return await danePrzetworzZadanie(jobId, typ);
+}
 
-    if (!confirm(`⚠️ OSTRZEŻENIE: Zamierzasz trwale usunąć dane starsze niż ${formatujDateLokalna(dataGraniczna)}.\nKontynuować?`)) return;
-    if (!confirm(`🔴 DRUGIE POTWIERDZENIE: Tej operacji NIE DA SIĘ cofnąć. Kliknij OK, aby wykonać usunięcie.`)) return;
+/** Podsumowanie nad tabelą: ile kolekcji (po filtrze) i ile dokumentów w zakresie. */
+function danePokazPodsumowanie(wiersze) {
+    const box = document.getElementById('dane-podsumowanie');
+    if (!box) return;
+    if (!daneSummary) { box.textContent = ''; return; }
+    const t = daneSummary.totals;
+    const wszystkie = daneSummary.collections.length;
+    const widoczne = Array.isArray(wiersze) ? wiersze.length : wszystkie;
+    const zakres = danePodgladZakres
+        ? `${danePodgladZakres.od} – ${danePodgladZakres.docr}`
+        : `${daneEtykietaZakresu().od} – ${daneEtykietaZakresu().docr}`;
+    box.textContent = `Zakres ${zakres}: ${t.inRangeDocuments} dokumentów w zakresie, ` +
+        `${t.eligibleDocuments} do usunięcia. Kolekcje: ${widoczne} z ${wszystkie}` +
+        (widoczne < wszystkie ? ' (filtr aktywny)' : '') + '.';
+}
 
-    const granica = dataGraniczna.getTime();
-    const polaDat = ['data', 'doKiedy', 'dataUtworzenia', 'czasModyfikacji', 'updatedAt', 'timestamp'];
+function daneStatusHtml(meta) {
+    if (meta.protected) return '<span class="dane-chip dane-chip-chroniona"><svg class="bi" aria-hidden="true"><use href="#bi-key"/></svg> Chroniona</span>';
+    if (meta.dateSupport) return '<span class="dane-chip dane-chip-ok">Obsługiwana</span>';
+    return '<span class="dane-chip dane-chip-brak">Bez daty</span>';
+}
 
-    try {
-        for (const kol of ['sprzedaz', 'misje', 'prosby_o_zmiany', 'wiadomosci']) {
-            const snap = await getDocs(collection(db, kol));
-            for (const d of snap.docs) {
-                const rekord = d.data();
-                let dataRekordu = null;
-                for (const pole of polaDat) {
-                    const parsed = pobierzDateDoObiektu(rekord[pole]);
-                    if (parsed) { dataRekordu = normalizujDzien(parsed); break; }
-                }
-                // Rekordy bez rozpoznawalnej daty zostawiamy nietknięte — nie ryzykujemy utraty danych.
-                if (dataRekordu && dataRekordu.getTime() < granica) {
-                    await deleteDoc(doc(db, kol, d.id));
-                }
-            }
-        }
-        if (typeof window.odswiezRozmiarZdjecJesliAdmin === 'function') window.odswiezRozmiarZdjecJesliAdmin();
-        alert("Operacja czyszczenia zakończona pomyślnie.");
-    } catch (e) { alert("Błąd podczas usuwania danych: " + e.message); }
+/** Liczba zaznaczonych kolekcji ukrytych przez aktualny filtr/wyszukiwanie. */
+function daneZaznaczoneUkryte(wiersze) {
+    const widoczne = new Set(wiersze.map(c => c.name));
+    return [...daneWybor].filter(nazwa => !widoczne.has(nazwa)).length;
+}
+
+function daneAktualizujZaznaczenie(wiersze) {
+    const licznik = document.getElementById('dane-zaznaczenie');
+    if (licznik) {
+        const ukryte = wiersze ? daneZaznaczoneUkryte(wiersze) : 0;
+        licznik.textContent = 'Zaznaczono: ' + daneWybor.size +
+            (ukryte > 0 ? ` (${ukryte} poza filtrem)` : '');
+    }
+    const usun = document.getElementById('dane-usun');
+    if (usun) usun.disabled = !daneMoznaUsuwac();
+}
+
+window.danePrzelaczWybor = function(nazwa, zaznaczony) {
+    const meta = daneKolekcjaZNazwy(nazwa);
+    if (!daneKolekcjaWybralna(meta)) return; // bez daty / chronione: nie wybieralne
+    if (zaznaczony) {
+        if (meta.eligibleDocuments <= 0) return; // brak kandydatów w zakresie
+        daneWybor.add(nazwa);
+    } else {
+        daneWybor.delete(nazwa);
+    }
+    daneAktualizujZaznaczenie();
 };
 
-const DANE_KATEGORIE = ['sprzedaz', 'misje', 'sprzatanie', 'prosby_o_zmiany', 'wiadomosci'];
-const DANE_POLA_DATY = ['data', 'dataUtworzenia', 'doKiedy', 'czasModyfikacji', 'updatedAt', 'timestamp'];
-
-function nazwaKategoriiDanych(kol) {
-    return kol === 'sprzedaz' ? 'Sprzedaż' :
-           kol === 'misje' ? 'Misje' :
-           kol === 'sprzatanie' ? 'Sprzątanie' :
-           kol === 'prosby_o_zmiany' ? 'Prośby o zmianę' :
-           kol === 'wiadomosci' ? 'Wiadomości' : kol;
-}
-
-// Data dokumentu w kategorii (poza sprzątaniem, które ma daty na poziomie wpisów półek).
-function czyDokumentDanychWZakresie(dokument, odData, doData) {
-    const rekord = dokument.data() || {};
-    for (const pole of DANE_POLA_DATY) {
-        const parsed = pobierzDateDoObiektu(rekord[pole]);
-        if (parsed) {
-            const t = normalizujDzien(parsed).getTime();
-            return t >= odData.getTime() && t <= doData.getTime();
-        }
+window.daneRenderujTabele = function() {
+    const kontener = document.getElementById('dane-tabela');
+    if (!kontener) return;
+    if (!daneSummary) {
+        kontener.innerHTML = '<p class="text-muted">Wybierz zakres dat i uruchom analizę, aby zobaczyć kolekcje.</p>';
+        danePokazPodsumowanie('');
+        daneAktualizujZaznaczenie();
+        return;
     }
-    // Dokument bez rozpoznawalnej daty zostaje nietknięty.
-    return false;
-}
 
-// Sprzątanie: data siedzi przy wpisie półki (dataSprawdzenia), a dokument miesięczny
-// (ID "RRRR-MM_okres") trzyma wiele wpisów. Plan usuwania obejmuje tylko wpisy w zakresie,
-// pozostałe wpisy i pozostałe pola dokumentu zostają.
-function zbudujPlanSprzatania(dokument, odData, doData) {
-    const dane = dokument.data() || {};
-    const polki = dane.półki;
-    if (!polki || typeof polki !== 'object') return null;
+    const szukaj = (document.getElementById('dane-szukaj')?.value || '').trim().toLowerCase();
+    const filtr = DANE_FILTRY.includes(document.getElementById('dane-filtr')?.value)
+        ? document.getElementById('dane-filtr').value : 'all';
 
-    const pozostale = {};
-    const klucze = [];
-    for (const [klucz, wpis] of Object.entries(polki)) {
-        const dataWpisu = wpis && typeof wpis === 'object'
-            ? (pobierzDateDoObiektu(wpis.dataSprawdzenia) || pobierzDateDoObiektu(wpis.data))
-            : null;
-        const t = dataWpisu ? normalizujDzien(dataWpisu).getTime() : null;
-        if (t !== null && t >= odData.getTime() && t <= doData.getTime()) klucze.push(klucz);
-        else pozostale[klucz] = wpis; // poza zakresem lub bez daty — zostaje
+    const wiersze = daneSummary.collections.filter(c => {
+        if (szukaj && !c.name.toLowerCase().includes(szukaj)) return false;
+        if (filtr === 'date' && !c.dateSupport) return false;
+        if (filtr === 'nodate' && (c.dateSupport || c.protected)) return false;
+        if (filtr === 'protected' && !c.protected) return false;
+        return true;
+    });
+
+    const wierszeHtml = wiersze.map(c => {
+        const wybralna = daneKolekcjaWybralna(c);
+        const zaznaczony = daneWybor.has(c.name);
+        // Nazwa trafia do kodu JS w atrybucie — najpierw ucieczka JS, potem HTML
+        // (wzorzec z js/modules/wiadomosci.js), żeby apostrof nie wyszedł z literału.
+        const nazwaJs = ucieczkaHtml(ucieczkaJs(c.name));
+        return `<tr>
+            <td><input type="checkbox" aria-label="Wybierz ${ucieczkaHtml(c.name)}"
+                ${wybralna ? '' : 'disabled'} ${zaznaczony ? 'checked' : ''}
+                onchange="window.danePrzelaczWybor('${nazwaJs}', this.checked)"></td>
+            <td><strong>${ucieczkaHtml(c.name)}</strong>${c.protected ? ' <svg class="bi" aria-hidden="true" style="display:inline-block;vertical-align:-3px;width:14px;height:14px;color:var(--warning-text)"><use href="#bi-key"/></svg>' : ''}</td>
+            <td>${c.totalDocuments}</td>
+            <td>${c.dateSupport ? c.inRangeDocuments : '—'}</td>
+            <td>${c.dateSupport ? c.outOfRangeDocuments : '—'}</td>
+            <td>${c.undatedDocuments}</td>
+            <td>${c.dateSupport ? c.eligibleDocuments : '—'}</td>
+            <td>${daneStatusHtml(c)}</td>
+        </tr>`;
+    }).join('');
+
+    const t = daneSummary.totals;
+    kontener.innerHTML = wiersze.length
+        ? `<table class="standard-table dane-tabela">
+            <caption class="sr-only">Kolekcje bazy: liczba dokumentów w zakresie, poza zakresem, bez daty i do usunięcia</caption>
+            <thead><tr>
+                <th scope="col"><span class="sr-only">Zaznacz</span></th><th scope="col">Kolekcja</th><th scope="col">Wszystkie</th><th scope="col">W zakresie</th>
+                <th scope="col">Poza zakresem</th><th scope="col">Bez daty</th><th scope="col">Do usunięcia</th><th scope="col">Status daty</th>
+            </tr></thead>
+            <tbody>${wierszeHtml}</tbody>
+            <tfoot><tr>
+                <td></td><td><strong>Razem</strong></td><td>${t.totalDocuments}</td>
+                <td>${t.inRangeDocuments}</td><td>${t.outOfRangeDocuments}</td>
+                <td>${t.undatedDocuments}</td><td>${t.eligibleDocuments}</td><td></td>
+            </tr></tfoot>
+        </table>`
+        : '<p class="text-muted">Brak kolekcji pasujących do filtra.</p>';
+    danePokazPodsumowanie(wiersze);
+    daneAktualizujZaznaczenie(wiersze);
+};
+
+window.daneRozpocznijAnalize = async function() {
+    const { od, docr } = daneEtykietaZakresu();
+    if (!daneZakresPoprawny(od, docr)) {
+        return alert('Wybierz obie daty: "od" i "do" (data "od" nie może być późniejsza).');
     }
-    if (!klucze.length) return null;
-
-    // Dokument usuwamy tylko wtedy, gdy nie zostaje w nim żaden wpis i nie ma innych pól.
-    const tylkoPolkiIUpdate = Object.keys(dane).every(k => k === 'półki' || k === 'updatedAt');
-    return {
-        id: dokument.id,
-        klucze,
-        pozostale,
-        usunDokument: !Object.keys(pozostale).length && tylkoPolkiIUpdate
-    };
-}
-
-window.pokazPodgladKategorii = async function() {
+    daneUstawZajetosc(true);
     try {
-        let html = '<h4>Liczba wpisów według kategorii:</h4><div style="margin-top: 12px;">';
-        for (const kol of DANE_KATEGORIE) {
-            const snap = await getDocs(collection(db, kol));
-            const liczba = snap.docs.length;
-            html += `<div style="margin: 8px 0;"><strong>${nazwaKategoriiDanych(kol)}:</strong> ${liczba} wpisów</div>`;
+        const { jobId } = await daneWywolaj('startAdminDataAnalysis')({ from: od, to: docr });
+        const wynik = await danePrzetworzZadanie(jobId, 'analiza');
+        if (wynik.status === 'zakonczony' && wynik.summary) {
+            daneSummary = wynik.summary;
+            danePodgladJobId = jobId;
+            danePodgladZakres = { od, docr };
+            window.daneRenderujTabele();
+        } else {
+            danePokazKomunikat(`<span class="error">Analiza nie powiodła się (${ucieczkaHtml(wynik.status)}). Spróbuj ponownie.</span>`);
         }
-        html += '</div>';
-        document.getElementById('dane-results').innerHTML = html;
     } catch (e) {
-        document.getElementById('dane-results').innerHTML = `<span class='error'>Błąd: ${ucieczkaHtml(e.message)}</span>`;
+        danePokazKomunikat(`<span class="error">Błąd analizy: ${ucieczkaHtml(e.message || e)}</span>`);
+    } finally {
+        daneUstawZajetosc(false);
+        daneAktualizujZaznaczenie();
     }
 };
 
-// Usuwanie tylko wpisów z wybranej kategorii, których data mieści się w zakresie od–do.
-window.usunDaneKategoriiZakresu = async function() {
-    const wybor = (document.getElementById('dane-kategoria')?.value || '').trim();
-    if (!wybor) return alert('Wybierz kategorię. Usuwanie bez wyboru kategorii jest zablokowane.');
-    const kategorie = wybor === 'wszystkie' ? DANE_KATEGORIE.slice() : [wybor];
+window.daneRozpocznijUsuwanie = async function() {
+    if (!daneSummary || !danePodgladJobId) {
+        return alert('Najpierw uruchom analizę — usuwanie wymaga aktualnego podglądu.');
+    }
+    const { od, docr } = daneEtykietaZakresu();
+    if (!daneZakresPoprawny(od, docr)) {
+        return alert('Wybierz obie daty: "od" i "do" (data "od" nie może być późniejsza).');
+    }
+    if (!daneZakresPodgladuAktualny()) {
+        return alert('Zakres dat zmienił się po analizie — podgląd jest nieaktualny. Uruchom analizę ponownie.');
+    }
+    const wybrane = [...daneWybor].filter(nazwa => {
+        const meta = daneKolekcjaZNazwy(nazwa);
+        return daneKolekcjaWybralna(meta) && meta.eligibleDocuments > 0;
+    });
+    if (!wybrane.length) {
+        return alert('Zaznacz co najmniej jedną kolekcję z obsługą daty i kandydatami do usunięcia.');
+    }
 
-    const odParsed = pobierzDateDoObiektu(document.getElementById('dane-od')?.value);
-    const doParsed = pobierzDateDoObiektu(document.getElementById('dane-do')?.value);
-    if (!odParsed || !doParsed) return alert('Wybierz obie daty: "od" i "do".');
-    const odData = normalizujDzien(odParsed);
-    const doData = normalizujDzien(doParsed);
-    if (odData.getTime() > doData.getTime()) return alert('Data "od" nie może być późniejsza niż data "do".');
+    const sumy = wybrane.reduce((acc, nazwa) => {
+        const meta = daneKolekcjaZNazwy(nazwa);
+        acc.dokumenty += meta.eligibleDocuments;
+        acc.wpisy += meta.eligibleEntries;
+        return acc;
+    }, { dokumenty: 0, wpisy: 0 });
 
-    const etykietaKategorii = wybor === 'wszystkie' ? 'wszystkie kategorie' : nazwaKategoriiDanych(wybor);
-    const etykietaZakresu = `${formatujDateLokalna(odData)} – ${formatujDateLokalna(doData)}`;
+    const ostrzezenia = [];
+    if (wybrane.includes('notatki')) {
+        ostrzezenia.push('• Pliki zdjęć notatek w Firebase Storage POZOSTANĄ na serwerze.');
+    }
+    if (wybrane.includes('pushTokens') || wybrane.includes('pushObecnosc') || wybrane.includes('pushWysylki')) {
+        ostrzezenia.push('• Usuwanie danych technicznych push może przerwać powiadomienia na urządzeniach.');
+    }
 
+    const podglad = [
+        'Przegląd usunięcia:',
+        `Kolekcje: ${wybrane.join(', ')}`,
+        `Zakres: ${danePodgladZakres.od} – ${danePodgladZakres.docr} (pełne dni, Europe/Warsaw)`,
+        `Dokumenty do usunięcia: ${sumy.dokumenty}`,
+        `Elementy wewnętrzne (np. wpisy półek): ${sumy.wpisy}`,
+        ...ostrzezenia,
+        '',
+        'Kontynuować?'
+    ].join('\n');
+    if (!confirm(podglad)) return;
+    if (!confirm('🔴 OSTATNIE POTWIERDZENIE: tej operacji NIE DA SIĘ cofnąć. Kliknij OK, aby trwale usunąć dane z wybranego zakresu.')) return;
+
+    daneUstawZajetosc(true);
     try {
-        const dokumentyDoUsuniecia = [];
-        const wpisySprzatania = [];
-        for (const kol of kategorie) {
-            const snap = await getDocs(collection(db, kol));
-            if (kol === 'sprzatanie') {
-                for (const d of snap.docs) {
-                    const plan = zbudujPlanSprzatania(d, odData, doData);
-                    if (plan) wpisySprzatania.push(plan);
-                }
-                continue;
-            }
-            for (const d of snap.docs) {
-                if (czyDokumentDanychWZakresie(d, odData, doData)) dokumentyDoUsuniecia.push({ kol, id: d.id });
-            }
+        const { jobId } = await daneWywolaj('startAdminDataDelete')({
+            previewJobId: danePodgladJobId,
+            collectionNames: wybrane,
+            confirmation: { reviewed: true, irreversible: true }
+        });
+        const wynik = await danePrzetworzZadanie(jobId, 'usuniecie');
+        if (wynik.status === 'wymaga_ponownego_podgladu') {
+            // Podgląd nieaktualny — wymaga nowej analizy i potwierdzeń.
+            daneWyczyscPodglad('<div class="dane-postep warning">⚠️ Usuwanie zatrzymano: dane zmieniły się względem podglądu. Podgląd jest nieaktualny — uruchom analizę ponownie.</div>');
         }
-
-        const liczbaWpisowSprzatania = wpisySprzatania.reduce((suma, plan) => suma + plan.klucze.length, 0);
-        const liczbaDoUsuniecia = dokumentyDoUsuniecia.length + liczbaWpisowSprzatania;
-
-        if (!liczbaDoUsuniecia) {
-            return alert(`Brak wpisów do usunięcia: ${etykietaKategorii}, zakres ${etykietaZakresu}.`);
+        if (wynik.status === 'zakonczony') {
+            // Dane się zmieniły — stary podgląd nie nadaje się do kolejnego usuwania.
+            daneWyczyscPodglad();
+            if (typeof window.odswiezRozmiarZdjecJesliAdmin === 'function') window.odswiezRozmiarZdjecJesliAdmin();
         }
+    } catch (e) {
+        if (daneToBladNieaktualnegoPodgladu(e)) {
+            // Serwer przy drifcie rzuca failed-precondition po zapisaniu statusu
+            // "wymaga ponownego podglądu" — stan UI musi to odzwierciedlać.
+            daneWyczyscPodglad('<div class="dane-postep warning">⚠️ Podgląd nieaktualny: dane zmieniły się od czasu analizy, dlatego nic nie usunięto. Uruchom analizę ponownie.</div>');
+        } else {
+            danePokazKomunikat(`<span class="error">Błąd usuwania: ${ucieczkaHtml(e.message || e)}</span>`);
+        }
+    } finally {
+        daneUstawZajetosc(false);
+        daneAktualizujZaznaczenie();
+    }
+};
 
-        const opisSprzatania = liczbaWpisowSprzatania
-            ? `\nW tym sprzątanie: ${liczbaWpisowSprzatania} wpisów półek (zachowuję pozostałe wpisy w tych samych dokumentach).`
+window.daneOdswiezZadania = async function() {
+    const box = document.getElementById('dane-zadania');
+    if (!box) return;
+    try {
+        const { jobs } = await daneWywolaj('listAdminDataJobs')({});
+        daneListaZadan = Array.isArray(jobs) ? jobs : [];
+        const wznowialne = daneListaZadan.filter(j => j.status === 'w_trakcie' || j.status === 'wymaga_ponownego_podgladu');
+        box.innerHTML = wznowialne.length
+            ? `<div class="dane-zadania-lista"><h4>Wznowialne zadania</h4>${wznowialne.map(j => `
+                <div class="dane-zadanie">
+                    <span class="dane-zadanie-opis">
+                        <strong>${j.typ === 'usuniecie' ? '🗑️ Usuwanie' : '🔍 Analiza'}</strong>
+                        ${j.typ === 'usuniecie' ? `usunięto ${j.usuniete || 0}` : ''}
+                        ${j.kolekcje && j.kolekcje.length ? ucieczkaHtml(j.kolekcje.join(', ')) : ''}
+                        <span class="text-muted">${ucieczkaHtml(daneEtykietaStatusu(j.status))}</span>
+                    </span>
+                    <button type="button" class="btn-info btn-sm" onclick="window.daneWznowZadanie('${ucieczkaHtml(ucieczkaJs(j.jobId))}')">Wznów</button>
+                </div>`).join('')}</div>`
             : '';
-        if (!confirm(`⚠️ Usunąć ${liczbaDoUsuniecia} wpisów?\nKategoria: ${etykietaKategorii}\nZakres: ${etykietaZakresu}${opisSprzatania}`)) return;
-        if (!confirm('🔴 OSTATNIE POTWIERDZENIE: Tej operacji NIE DA SIĘ cofnąć. Kliknij OK, aby trwale usunąć wybrane wpisy.')) return;
+    } catch (e) {
+        box.innerHTML = `<span class="error">Nie udało się pobrać zadań: ${ucieczkaHtml(e.message || e)}</span>`;
+    }
+};
 
-        let usunieto = 0;
-        for (const wpis of dokumentyDoUsuniecia) {
-            await deleteDoc(doc(db, wpis.kol, wpis.id));
-            usunieto++;
-        }
-        for (const plan of wpisySprzatania) {
-            const ref = doc(db, 'sprzatanie', plan.id);
-            if (plan.usunDokument) {
-                await deleteDoc(ref);
+window.daneWznowZadanie = async function(jobId) {
+    const info = daneListaZadan.find(j => j.jobId === jobId);
+    if (!info) return;
+    daneUstawZajetosc(true);
+    try {
+        const wynik = await danePrzetworzZadanie(jobId, info.typ === 'usuniecie' ? 'usuniecie' : 'analiza');
+        if (wynik.status === 'zakonczony') {
+            if (info.typ === 'analiza' && wynik.summary) {
+                daneSummary = wynik.summary;
+                danePodgladJobId = jobId;
+                // Zakres podglądu pochodzi z zadania, nie z bieżących pól formularza.
+                danePodgladZakres = { od: info.from, docr: info.to };
+                if (info.from) document.getElementById('dane-od').value = info.from;
+                if (info.to) document.getElementById('dane-do').value = info.to;
+                window.daneRenderujTabele();
             } else {
-                // Podmiana całej mapy półki (bez merge) — usunięte klucze znikają, pozostałe i inne pola zostają.
-                await updateDoc(ref, { półki: plan.pozostale, updatedAt: new Date().toISOString() });
+                daneWyczyscPodglad();
             }
-            usunieto += plan.klucze.length;
         }
-        alert(`Usunięto ${usunieto} wpisów: ${etykietaKategorii}, zakres ${etykietaZakresu}.`);
-        if (typeof window.odswiezRozmiarZdjecJesliAdmin === 'function') window.odswiezRozmiarZdjecJesliAdmin();
-        await window.pokazPodgladKategorii();
+        if (wynik.status === 'wymaga_ponownego_podgladu') {
+            daneWyczyscPodglad('<div class="dane-postep warning">⚠️ Podgląd nieaktualny — uruchom analizę ponownie.</div>');
+        }
     } catch (e) {
-        alert('Błąd podczas usuwania danych: ' + e.message);
+        if (daneToBladNieaktualnegoPodgladu(e)) {
+            daneWyczyscPodglad('<div class="dane-postep warning">⚠️ Podgląd nieaktualny: dane zmieniły się od czasu analizy, dlatego nic nie usunięto. Uruchom analizę ponownie.</div>');
+        } else {
+            danePokazKomunikat(`<span class="error">Błąd wznawiania: ${ucieczkaHtml(e.message || e)}</span>`);
+        }
+    } finally {
+        daneUstawZajetosc(false);
+        daneAktualizujZaznaczenie();
+        await window.daneOdswiezZadania();
     }
 };
 
-window.usunDaneAplikacji = async function() {
-    if (!confirm('⚠️ Czy na pewno chcesz usunąć wszystkie dane aplikacji? Ta operacja nie może zostać cofnięta.')) return;
-    if (!confirm('🔴 NASTĘPSTWO: Tej operacji NIE DA SIĘ cofnąć. Kliknij OK, aby usunąć dane.')) return;
-
-    try {
-        let usunieto = 0;
-        for (const kol of DANE_KATEGORIE) {
-            const snap = await getDocs(collection(db, kol));
-            for (const d of snap.docs) {
-                await deleteDoc(doc(db, kol, d.id));
-                usunieto++;
-            }
-        }
-        alert(`Usunięto ${usunieto} wpisów z aplikacji.`);
-        if (typeof window.odswiezRozmiarZdjecJesliAdmin === 'function') window.odswiezRozmiarZdjecJesliAdmin();
-    } catch (e) {
-        alert("Błąd podczas usuwania danych: " + e.message);
-    }
+window.zaladujDane = async function() {
+    window.daneRenderujTabele();
+    daneAktualizujZaznaczenie();
+    await window.daneOdswiezZadania();
 };
 
-window.usunDaneSerwera = async function() {
-    if (!confirm('⚠️ OSTRZEŻENIE: Na pewno chcesz trwale usunąć WSZYSTKIE dane z serwera Firestore? Ta operacja NIE MOŻE zostać cofnięta i usunie wszystkie dane z bazy.')) return;
-    if (!confirm('🔴 OSTATNIE POTWIERDZENIE: Tej operacji NIE DA SIĘ cofnąć. Kliknij OK, aby trwale usunąć wszystkie dane z serwera Firestore.')) return;
-
-    try {
-        let usunieto = 0;
-        for (const kol of DANE_KATEGORIE) {
-            const snap = await getDocs(collection(db, kol));
-            for (const d of snap.docs) {
-                await deleteDoc(doc(db, kol, d.id));
-                usunieto++;
-            }
-        }
-        alert(`Trwale usunięto ${usunieto} wpisów z serwera Firestore.`);
-        if (typeof window.odswiezRozmiarZdjecJesliAdmin === 'function') window.odswiezRozmiarZdjecJesliAdmin();
-    } catch (e) {
-        alert("Błąd podczas usuwania danych z serwera: " + e.message);
-    }
-};
+// Kompatybilność z routerem (#dane wywołuje window.pokazPodgladKategorii).
+window.pokazPodgladKategorii = window.zaladujDane;

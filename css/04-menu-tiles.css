@@ -199,6 +199,7 @@
         .ti-yellow { color: #a16207; }
         .ti-blue { color: #2563eb; }
         .ti-gray { color: #475569; }
+        .ti-danger { color: var(--danger); }
 
         .tile-success .tile-icon-chip { background: rgba(22,163,74,.10); color: #15803d; box-shadow: inset 0 0 0 1px rgba(22,163,74,.18); }
         .tile-brown   .tile-icon-chip { background: rgba(146,64,14,.10); color: #92400e; box-shadow: inset 0 0 0 1px rgba(146,64,14,.18); }
@@ -251,6 +252,15 @@
         [data-theme="plum-dark"] .tile-brown .tile-icon-chip { color: #fbbf24; }
         [data-theme="plum-dark"] .tile-yellow .tile-icon-chip { color: #fde047; }
         [data-theme="plum-dark"] .tile-blue .tile-icon-chip { color: #c4b5fd; }
+        /* Kafelek „Dane” (danger): jaśniejszy odcień na ciemnym tle, jak pozostałe kafle */
+        [data-theme="midnight-blue"] .tile-danger .tile-icon-chip,
+        [data-theme="forest-dark"] .tile-danger .tile-icon-chip,
+        [data-theme="steel-dark"] .tile-danger .tile-icon-chip,
+        [data-theme="plum-dark"] .tile-danger .tile-icon-chip { color: #f87171; }
+        [data-theme="midnight-blue"] .ti-danger,
+        [data-theme="forest-dark"] .ti-danger,
+        [data-theme="steel-dark"] .ti-danger,
+        [data-theme="plum-dark"] .ti-danger { color: #f87171; }
         /* Kontrast ikon w nagłówkach i instrukcji w motywach ciemnych */
         [data-theme="midnight-blue"] .ti-green,
         [data-theme="forest-dark"] .ti-green,

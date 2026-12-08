@@ -21,12 +21,12 @@
     <link rel="stylesheet" href="css/01-base.css?v=20261207a">
     <link rel="stylesheet" href="css/02-forms-buttons.css?v=20261202a">
     <link rel="stylesheet" href="css/03-layout-header.css?v=20261129c">
-    <link rel="stylesheet" href="css/04-menu-tiles.css?v=20261208a">
+    <link rel="stylesheet" href="css/04-menu-tiles.css?v=20261208b">
     <link rel="stylesheet" href="css/05-tables.css?v=20261202b">
     <link rel="stylesheet" href="css/06-grafik.css?v=20261202a">
     <link rel="stylesheet" href="css/07-components.css?v=20261202a">
     <link rel="stylesheet" href="css/08-modals-zoom-gallery.css?v=20261130">
-    <link rel="stylesheet" href="css/09-modules-misc.css?v=20261204e">
+    <link rel="stylesheet" href="css/09-modules-misc.css?v=20261208b">
     <link rel="stylesheet" href="css/10-responsive.css?v=20261131">
 </head>
 <body>
@@ -65,6 +65,7 @@
   <symbol id="bi-calendar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
 <symbol id="bi-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4"/><path d="M12 3.8c2.4 2.3 3.6 5.1 3.6 8.2s-1.2 5.9-3.6 8.2c-2.4-2.3-3.6-5.1-3.6-8.2S9.6 6.1 12 3.8z"/></symbol>
   <symbol id="bi-receipt" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8.5h6M9 12.5h6M9 16h3.5"/></symbol>
+  <symbol id="bi-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.7"/><path d="M5 6v12c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7V6"/><path d="M5 12c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7"/></symbol>
   </svg>
     <!-- Stacja UI — sprite ikon kafli menu -->
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -531,43 +532,49 @@
         <!-- MODUŁ DANE (admin) -->
         <div id="modul-dane" class="hidden">
             <div class="module-nav-bar">
-                <h3><svg class="ti ti-sm ti-indigo" aria-hidden="true"><use href="#bi-database"/></svg>Dane bazy</h3>
+                <h3><svg class="ti ti-sm ti-danger" aria-hidden="true"><use href="#bi-database"/></svg>Dane bazy</h3>
                 <button class="btn-back" onclick="window.otworzModul('menu')"><svg class="bi" aria-hidden="true"><use href="#bi-back"/></svg>Menu</button>
             </div>
 
-            <div id="dane-options" style="margin-top: 16px;">
-                <button onclick="window.pokazPodgladKategorii()" class="btn-info" style="width: 100%; margin-bottom: 8px;"><svg class="bi" aria-hidden="true"><use href="#bi-bar-chart"/></svg>Podgląd kategorii</button>
-                <button onclick="window.usunDaneAplikacji()" class="btn-warning" style="width: 100%; margin-bottom: 8px;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Usuń dane aplikacji</button>
-                <button onclick="window.usunDaneSerwera()" class="btn-danger" style="width: 100%;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Trwałe usunięcie na serwerze</button>
-            </div>
-
-            <div id="dane-usuwanie-zakres" class="field-group" style="margin-top: 16px; border-style: dashed; border-color: var(--danger);">
-                <h4><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg> Usuń wpisy z wybranej kategorii i okresu</h4>
-                <p class="text-muted" style="font-size: 0.86em; margin-top: 0;">Usuwane są tylko dokumenty z wybranej kategorii, których data mieści się w zakresie. Dokumenty bez rozpoznawalnej daty pozostają nietknięte.</p>
-                <label for="dane-kategoria">Kategoria:</label>
-                <select id="dane-kategoria">
-                    <option value="" selected>— wybierz kategorię —</option>
-                    <option value="sprzedaz">Sprzedaż</option>
-                    <option value="misje">Misje</option>
-                    <option value="sprzatanie">Sprzątanie</option>
-                    <option value="prosby_o_zmiany">Prośby o zmianę</option>
-                    <option value="wiadomosci">Wiadomości</option>
-                    <option value="wszystkie">Wszystkie kategorie</option>
-                </select>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
-                    <div style="flex: 1 1 140px;">
-                        <label for="dane-od">Od:</label>
-                        <input type="date" id="dane-od">
+            <div class="field-group dane-panel" style="margin-top: 16px;">
+                <h4>Analiza i usuwanie danych</h4>
+                <p class="text-muted" style="font-size: 0.86em; margin-top: 0;">Pełna lista kolekcji bazy. Zakres obejmuje pełne dni (Europe/Warsaw); dokumenty bez rozpoznanej daty nie są usuwane operacją zakresową. Kolekcje chronione i kolekcje bez obsługi daty nie mogą być usunięte z tego ekranu.</p>
+                <div class="dane-filtry">
+                    <div class="dane-datki">
+                        <div>
+                            <label for="dane-od">Od:</label>
+                            <input type="date" id="dane-od" onchange="window.daneAktualizujZaznaczenie()">
+                        </div>
+                        <div>
+                            <label for="dane-do">Do:</label>
+                            <input type="date" id="dane-do" onchange="window.daneAktualizujZaznaczenie()">
+                        </div>
+                        <button id="dane-analizuj" onclick="window.daneRozpocznijAnalize()" class="btn-info"><svg class="bi" aria-hidden="true"><use href="#bi-chart"/></svg>Analizuj</button>
                     </div>
-                    <div style="flex: 1 1 140px;">
-                        <label for="dane-do">Do:</label>
-                        <input type="date" id="dane-do">
+                    <div class="dane-filtry-wiersz">
+                        <input type="search" id="dane-szukaj" placeholder="Szukaj kolekcji…" oninput="window.daneRenderujTabele()" aria-label="Szukaj kolekcji">
+                        <select id="dane-filtr" onchange="window.daneRenderujTabele()" aria-label="Filtr obsługi daty">
+                            <option value="all" selected>Wszystkie</option>
+                            <option value="date">Z datą</option>
+                            <option value="nodate">Bez daty</option>
+                            <option value="protected">Chronione</option>
+                        </select>
+                        <span id="dane-zaznaczenie" class="text-muted" aria-live="polite">Zaznaczono: 0</span>
                     </div>
                 </div>
-                <button onclick="window.usunDaneKategoriiZakresu()" class="btn-danger" style="width: 100%; margin-top: 10px;"><svg class="bi" aria-hidden="true"><use href="#bi-alert"/></svg>Usuń wpisy z zakresu</button>
-            </div>
 
-            <div id="dane-results" style="margin-top: 24px; min-height: 100px;"></div>
+                <div id="dane-zadania" class="dane-zadania"></div>
+                <div id="dane-postep" aria-live="polite"></div>
+                <p id="dane-podsumowanie" class="text-muted dane-podsumowanie" aria-live="polite"></p>
+                <div id="dane-tabela" class="table-responsive"></div>
+                <p id="dane-usun-hint" class="text-muted" style="font-size:0.82em; margin:6px 0 0;">Zaznacz kolekcje z liczbą dokumentów większą od 0, aby włączyć usuwanie.</p>
+                <div class="dane-ostrzezenie" role="note">
+                    <svg class="bi" aria-hidden="true"><use href="#bi-alert"/></svg>
+                    <span>Usunięcie jest <strong>nieodwracalne</strong>. Pliki zdjęć notatek w Firebase Storage pozostaną na serwerze. Usunięcie danych push może przerwać powiadomienia na urządzeniach.</span>
+                </div>
+                <div id="dane-results"></div>
+                <button id="dane-usun" onclick="window.daneRozpocznijUsuwanie()" class="btn-danger" style="margin-top:10px;" aria-describedby="dane-usun-hint" disabled><svg class="bi" aria-hidden="true"><use href="#bi-alert"/></svg>Usuń zaznaczone z zakresu</button>
+            </div>
         </div>
 
         <!-- MODAL DODAWANIA/EDYCJI PROMOCJI -->
@@ -771,30 +778,8 @@
             </details>
 
             <div id="statystyki-wynik-box" style="margin-top: 14px;">Kliknij przycisk powyżej, aby skonfigurować i wygenerować raport.</div>
-
-            <div style="margin-top: 20px;">
-                <div class="collapsible-header danger" onclick="window.toggleCollapsible('cleanup-content', 'cleanup-arrow')">
-                    <span><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Czyszczenie archiwum danych serwera</span>
-                    <span id="cleanup-arrow">▼ Rozwiń</span>
-                </div>
-                <div id="cleanup-content" class="collapsible-content" style="border-style: dashed; border-color: var(--danger); background: var(--card-bg);">
-                    <p class="val-red" style="font-size: 0.88em; margin-top: 0;">Usuwanie archiwalnych danych pozwala zwolnić miejsce na serwerze i przyspieszyć działanie aplikacji.</p>
-                    <label>Usuń wszystkie dane starsze niż:</label>
-                    <select id="cleanup-zakres" onchange="window.toggleCleanupCustomDate()">
-                        <option value="6">6 miesięcy</option>
-                        <option value="12">12 miesięcy</option>
-                        <option value="24">24 miesięcy</option>
-                        <option value="custom">Własny zakres (Wybierz datę graniczną)</option>
-                    </select>
-
-                    <div id="cleanup-custom-box" class="hidden">
-                        <label>Wybierz datę graniczną:</label>
-                        <input type="date" id="cleanup-custom-date">
-                    </div>
-
-                    <button onclick="window.uruchomProcedureUsuwaniaDanych()" class="btn-danger" style="margin-top: 10px;"><svg class="bi" aria-hidden="true"><use href="#bi-alert"/></svg>Wykonaj procedurę usuwania danych</button>
-                </div>
-            </div>
+            <p class="text-muted" style="margin-top: 16px; font-size: 0.86em;">Czyszczenie archiwalnych danych serwera zostało przeniesione do modułu <strong>Dane</strong> (menu), gdzie najpierw analizuje się zakres, a dopiero potem usuwa zaznaczone kolekcje.</p>
+            <button class="btn-info btn-sm" style="width:auto;" onclick="window.otworzModul('dane')"><svg class="bi" aria-hidden="true"><use href="#bi-database"/></svg>Przejdź do modułu Dane</button>
         </div>
 
         <!-- MODUŁ MISJE -->
@@ -1846,6 +1831,7 @@
         import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, addDoc, query, where, limit, runTransaction, onSnapshot, writeBatch, documentId } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { getMessaging, getToken, deleteToken } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging.js";
         import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js";
+        import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-functions.js";
         window.FB = {
             initializeApp, deleteApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
             onAuthStateChanged, updatePassword, EmailAuthProvider, reauthenticateWithCredential, deleteUser,
@@ -1853,12 +1839,13 @@
             doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, collection, getDocs, addDoc,
             query, where, limit, runTransaction, onSnapshot, writeBatch, documentId,
             getMessaging, getToken, deleteToken,
-            getStorage, storageRef, uploadBytes, getDownloadURL, deleteObject
+            getStorage, storageRef, uploadBytes, getDownloadURL, deleteObject,
+            getFunctions, httpsCallable
         };
     </script>
 
     <!-- Skrypty aplikacji: KOLEJNOŚĆ MA ZNACZENIE (defer zachowuje kolejność z dokumentu). auth.js zawsze na końcu. -->
-    <script defer src="js/core/firebase.js?v=20261204a"></script>
+    <script defer src="js/core/firebase.js?v=20261208a"></script>
     <script defer src="js/core/state.js"></script>
     <!-- Most do natywnych pluginów Capacitora — w zwykłej przeglądarce plik nie istnieje i jest ignorowany. -->
     <script defer src="js/vendor/capacitor-native.js"></script>
@@ -1879,7 +1866,7 @@
     <script defer src="js/modules/wiadomosci.js?v=20261208c"></script>
     <script defer src="js/modules/marketing.js?v=20261129b"></script>
     <script defer src="js/modules/finanse.js?v=20261203b"></script>
-    <script defer src="js/modules/statystyki.js?v=20261208b"></script>
+    <script defer src="js/modules/statystyki.js?v=20261208e"></script>
     <script defer src="js/modules/misje.js?v=20261203a"></script>
     <script defer src="js/modules/planogramy.js?v=20261129c"></script>
     <script defer src="js/modules/aparat.js?v=20261204a"></script>
