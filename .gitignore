@@ -1,5 +1,6 @@
 node_modules/
 www/
 android/
+.worktrees/
 *.log
 .DS_Store
