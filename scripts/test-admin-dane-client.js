@@ -77,6 +77,7 @@ function utworzSrodowisko() {
     const alerty = [];
     const konfirmacje = [];
     const odpowiedziConfirm = []; // kolejka; pusta -> false (fail-closed)
+    const prompty = [];
 
     const sandbox = {
         console,
@@ -107,6 +108,7 @@ function utworzSrodowisko() {
             konfirmacje.push(String(komunikat));
             return odpowiedziConfirm.shift() || false;
         },
+        prompt: () => (prompty.length ? prompty.shift() : null),
         setTimeout: () => 0,
         clearTimeout() {},
         document
@@ -118,7 +120,7 @@ function utworzSrodowisko() {
     const kod = fs.readFileSync(sciezka, 'utf8');
     vm.runInContext(kod, sandbox, { filename: 'js/modules/statystyki.js' });
 
-    return { window: sandbox, element, wywolania, odpowiedzi, alerty, konfirmacje, odpowiedziConfirm };
+    return { window: sandbox, element, wywolania, odpowiedzi, alerty, konfirmacje, odpowiedziConfirm, prompty };
 }
 
 function kolejkaOdpowiedzi(odpowiedzi) {
@@ -548,6 +550,88 @@ async function testMalformedAdvanceResponseWithoutStatusShowsReadableMessage() {
     assert(!komunikat.includes('()'), 'komunikat nie zawiera "()');
 }
 
+
+// ==================== TESTY NOWYCH FUNKCJI REKORDÓW / GRUP ====================
+
+async function testDaneTabelaMaTrzyZwinieteGrupy() {
+    const env = utworzSrodowisko();
+    await zaladujPodsumowanie(env);
+    const tabela = env.element('dane-tabela').innerHTML;
+    assert(tabela.includes('Kolekcje z datą (3)'), 'grupa z datą ma licznik (3)');
+    assert(tabela.includes('Kolekcje bez daty (2)'), 'grupa bez daty ma licznik (2)');
+    assert(tabela.includes('Chronione (1)'), 'grupa chroniona ma licznik (1)');
+    const ukryte = (tabela.match(/style="display:none"/g) || []).length;
+    assert(ukryte >= 3, 'domyślnie wszystkie grupy zwinięte (' + ukryte + ')');
+    env.window.daneZgrupaPrzeklopnij('date');
+    env.window.daneRenderujTabele();
+    const po = env.element('dane-tabela').innerHTML;
+    assert((po.match(/style="display:none"/g) || []).length === ukryte - 1,
+        'po otwarciu jednej grupy zostały ukryte ' + (ukryte - 1) + ' grupy');
+}
+
+async function testRozwijanieKolekcjiPokażDalsze() {
+    const env = utworzSrodowisko();
+    await zaladujPodsumowanie(env);
+    env.odpowiedzi.set('listAdminDataRecords', { records: [{ id: 'doc-1', daty: '2026-12-01' }], nextCursor: 'doc-1' });
+    env.window.daneZRodzKolekcja('notatki');
+    await new Promise(r => setImmediate(r));
+    let tabela = env.element('dane-tabela').innerHTML;
+    assert(tabela.includes('doc-1'), 'rekord pokazuje ID');
+    assert(tabela.includes('Pokaż więcej'), 'jest przycisk „Pokaż więcej”');
+    env.odpowiedzi.set('listAdminDataRecords', dane => {
+        assert(dane.cursor === 'doc-1', 'kolejną stronę pobiera z cursora');
+        assert(dane.pageSize === 20, 'strona ma 20 rekordów');
+        return { records: [{ id: 'doc-2', daty: '2026-12-02' }], nextCursor: null };
+    });
+    await env.window.daneWyladujDalszyStronRekordy('notatki');
+    tabela = env.element('dane-tabela').innerHTML;
+    assert(tabela.includes('doc-2'), 'drugi rekord po „Pokaż więcej”');
+    assert(!tabela.includes('Pokaż więcej'), 'po ostatniej stronie nie ma „Pokaż więcej”');
+}
+
+async function testKoszuRekorduWywalaDeleteAdminDataRecord() {
+    const env = utworzSrodowisko();
+    await zaladujPodsumowanie(env);
+    env.odpowiedzi.set('listAdminDataRecords', { records: [{ id: 'doc-1', daty: '2026-12-01' }], nextCursor: null });
+    env.odpowiedziConfirm.push(true);
+    env.window.daneZRodzKolekcja('notatki');
+    await new Promise(r => setImmediate(r));
+    await env.window.daneUsunRekordu('notatki', 'doc-1');
+    const wywol = env.wywolania.find(w => w.nazwa === 'deleteAdminDataRecord');
+    assert(wywol && wywol.dane.collection === 'notatki' && wywol.dane.documentId === 'doc-1',
+        'kosz woła deleteAdminDataRecord z kolekcją i ID');
+}
+
+async function testUsunWszystkichRequiressTypedName() {
+    const env = utworzSrodowisko();
+    await zaladujPodsumowanie(env);
+    env.prompty.push('inne');
+    await env.window.daneRozpocznijUsuniecieWszystkich('pushTokens');
+    assert(!env.wywolania.some(w => w.nazwa === 'startAdminDataDeleteAll'),
+        'błędna nazwa -> brak wywołania startAdminDataDeleteAll');
+    env.prompty.push('pushTokens');
+    env.odpowiedziConfirm.push(true);
+    env.odpowiedzi.set('startAdminDataDeleteAll', { jobId: 'job-delall' });
+    env.odpowiedzi.set('advanceAdminDataJob', kolejkaOdpowiedzi([
+        { jobId: 'job-delall', status: 'zakonczony', phase: 'gotowe', processed: 5, usuniete: 5, liczbaCeli: 5 }
+    ]));
+    await env.window.daneRozpocznijUsuniecieWszystkich('pushTokens');
+    const wywol = env.wywolania.find(w => w.nazwa === 'startAdminDataDeleteAll');
+    assert(wywol && wywol.dane.typedName === 'pushTokens' && wywol.dane.collection === 'pushTokens',
+        'startAdminDataDeleteAll dostaje collection i zgodną typedName');
+}
+
+async function testNotImplementedListAdminDataRecords() {
+    const env = utworzSrodowisko();
+    await zaladujPodsumowanie(env);
+    env.odpowiedzi.set('listAdminDataRecords', { status: 'not-found' });
+    env.window.daneZRodzKolekcja('notatki');
+    await new Promise(r => setImmediate(r));
+    const komunikat = env.element('dane-results').innerHTML;
+    assert(komunikat.includes('listAdminDataRecords nie jest jeszcze wdrożona'),
+        'komunikat o braku implementacji listAdminDataRecords');
+}
+
 // ==================== URUCHAMIANIE ====================
 
 async function uruchom() {
@@ -564,7 +648,12 @@ async function uruchom() {
         testAnalysisUnwrapsDataAndPassesJobIdToAdvance,
         testServerErrorShowsCodeAndMessageInResults,
         testMalformedStartResponseWithoutJobIdShowsReadableMessage,
-        testMalformedAdvanceResponseWithoutStatusShowsReadableMessage
+        testMalformedAdvanceResponseWithoutStatusShowsReadableMessage,
+        testDaneTabelaMaTrzyZwinieteGrupy,
+        testRozwijanieKolekcjiPokażDalsze,
+        testKoszuRekorduWywalaDeleteAdminDataRecord,
+        testUsunWszystkichRequiressTypedName,
+        testNotImplementedListAdminDataRecords
     ];
 
     const niepowodzenia = [];

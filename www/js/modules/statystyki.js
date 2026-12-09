@@ -640,6 +640,169 @@ let daneListaZadan = [];         // ostatnia lista zadań bieżącego admina
 
 const DANE_FILTRY = ['all', 'date', 'nodate', 'protected'];
 
+// Stan zwinięcia grup w #dane-tabela (przetrwający render)
+let daneGrupyOtwarte = new Set();
+window.daneZgrupaPrzeklopnij = function(klucz) {
+    if (daneGrupyOtwarte.has(klucz)) daneGrupyOtwarte.delete(klucz);
+    else daneGrupyOtwarte.add(klucz);
+};
+
+// ==================== REKORDY KOLEKCJI + rozwijanie + kosz pojedynczy rekordu ====================
+// Stała: liczba rekordów na stronie w listach rekordów (serwer klina do 50).
+const DANE_REKORDY_STRONA = 20;
+// Kolekcje, dla których usunięcie wszystko jest niedozwolone (ochrona systemowa).
+const DANE_KOLEKCJE_ZAPISZYW = ['uzytkownicy', 'system_ustawienia', 'preferencje_uzytkownika'];
+
+// Rozwijane kolekcje (stan pamiętny, nie resetowany przez filtr/szukanie).
+let daneKolekcjeRozwijane = new Set();
+// Załadowane rekordy: nazwa -> { lista: [rekordy], nextCursor: string | null }
+let daneRekordyKolekcji = new Map();
+
+window.daneZRodzKolekcja = function(nazwa) {
+    if (daneKolekcjeRozwijane.has(nazwa)) daneKolekcjeRozwijane.delete(nazwa);
+    else daneKolekcjeRozwijane.add(nazwa);
+    if (daneKolekcjeRozwijane.has(nazwa)) {
+        daneWyladujPierwszyStroneRekord(nazwa);
+    }
+};
+
+// Pobiera pierwszy page rekordów kolekcji (bez cursora).
+async function daneWyladujPierwszyStroneRekord(nazwa) {
+    try {
+        const wynik = await daneWywolajDane('listAdminDataRecords', { collection: nazwa, pageSize: DANE_REKORDY_STRONA });
+        const brak = daneFunkcjaNiezaimplementowana('listAdminDataRecords', wynik);
+        if (brak) {
+            danePokazKomunikat('<span class="error">' + ucieczkaHtml(brak) + '</span>');
+            return;
+        }
+        if (!wynik || !Array.isArray(wynik.records)) {
+            danePokazKomunikat(daneKomunikatNieMaPola('records', wynik));
+            return;
+        }
+        daneRekordyKolekcji.set(nazwa, { lista: wynik.records, nextCursor: wynik.nextCursor || null });
+    } catch (e) {
+        danePokazKomunikat(`<span class="error">Nie udało się pobrać rekordów: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`);
+        return;
+    }
+    window.daneRenderujTabele();
+}
+
+// Ładuje kolejną stronę rekordów (cursor z nextCursor).
+window.daneWyladujDalszyStronRekordy = async function(nazwa) {
+    const stan = daneRekordyKolekcji.get(nazwa);
+    if (!stan || !stan.nextCursor) return;
+    try {
+        const wynik = await daneWywolajDane('listAdminDataRecords', { collection: nazwa, pageSize: DANE_REKORDY_STRONA, cursor: stan.nextCursor });
+        if (!wynik || !Array.isArray(wynik.records)) return;
+        stan.lista = stan.lista.concat(wynik.records);
+        stan.nextCursor = wynik.nextCursor || null;
+    } catch (e) {
+        danePokazKomunikat(`<span class="error">Nie udało się pobrać kolejnej strony rekordów: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`);
+        return;
+    }
+    window.daneRenderujTabele();
+};
+
+// Kosz przy rekordzie -> deleteAdminDataRecord (tylko niechronione kolekcje).
+window.daneUsunRekordu = async function(nazwa, id) {
+    if (!confirm('Czy usunąć rekord ' + id + ' z kolekcji ' + nazwa + '?')) return;
+    try {
+        const wynikUsun = await daneWywolajDane('deleteAdminDataRecord', { collection: nazwa, documentId: id });
+        const brakUsun = daneFunkcjaNiezaimplementowana('deleteAdminDataRecord', wynikUsun);
+        if (brakUsun) {
+            danePokazKomunikat('<span class="error">' + ucieczkaHtml(brakUsun) + '</span>');
+            return;
+        }
+        const stan = daneRekordyKolekcji.get(nazwa);
+        if (stan) stan.lista = stan.lista.filter(r => r.id !== id);
+        window.daneRenderujTabele();
+    } catch (e) {
+        danePokazKomunikat(`<span class="error">Nie udało się usunąć rekordu: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`);
+    }
+};
+
+// "Usuń wszystko" dla kolekcji bez daty (kolekcje chronione i z datą nie mają tego przycisku).
+window.daneRozpocznijUsuniecieWszystkich = async function(nazwa) {
+    const wpis = prompt('Wpisz nazwę kolekcji, aby potwierdzić usunięcie wszystkich jej rekordów:');
+    if (wpis === null) return;
+    if (wpis !== nazwa) {
+        danePokazKomunikat('<span class="error">Nazwa nie zgadza się z nazwą kolekcji. Usunięto nic.</span>');
+        return;
+    }
+    if (!confirm('Czy na pewno chcesz usunąć wszystkie rekordy z kolekcji ' + nazwa + '?')) return;
+    try {
+        const start = await daneWywolajDane('startAdminDataDeleteAll', { collection: nazwa, typedName: nazwa });
+        const brakStart = daneFunkcjaNiezaimplementowana('startAdminDataDeleteAll', start);
+        if (brakStart) {
+            danePokazKomunikat('<span class="error">' + ucieczkaHtml(brakStart) + '</span>');
+            return;
+        }
+        if (!start || typeof start !== 'object' || typeof start.jobId !== 'string') {
+            danePokazKomunikat(daneKomunikatNieMaPola('jobId', start));
+            return;
+        }
+        await danePrzetworzZadanie(start.jobId, 'usuniecie');
+    } catch (e) {
+        danePokazKomunikat(`<span class="error">Nie udało się rozpocząć usunięcia wszystkich: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`);
+    }
+};
+
+// Wykrywa odpowiedź not-found/unimplemented (callable jeszcze nie wdrożony).
+function daneFunkcjaNiezaimplementowana(nazwa, wynik) {
+    if (wynik && typeof wynik === 'object' && (wynik.status === 'not-found' || wynik.status === 'unimplemented')) {
+        return 'Funkcja ' + nazwa + ' nie jest jeszcze wdrożona (odpowiedź: ' + String(wynik.status) + ').';
+    }
+    return null;
+}
+
+// Etykieta daty rekordu (serwer zwraca już gotową etykietę; jako fallback "bez daty").
+function daneEtykaDanychRekordu(rec) {
+    if (!rec || typeof rec !== 'object') return 'bez daty';
+    if (typeof rec.daty === 'string' && rec.daty) return rec.daty;
+    return 'bez daty';
+}
+
+// Ostrzeżenie dla kolekcji kont/ustawień (ich usunięcie psuje logowanie/konfigurację).
+function daneOpisOstrzezeniaZawartosci(nazwa) {
+    if (DANE_KOLEKCJE_ZAPISZYW.indexOf(nazwa) !== -1) {
+        return ' <span class="text-warning">dane kont/ustawienia — usunięcie psuje logowanie lub konfigurację aplikacji</span>';
+    }
+    return '';
+}
+
+// HTML bloków rekordów (jeden blok na kolekcję z nagłówkiem + panel).
+function daneRenderujKolekcjeWiersze(wierszeGrupy) {
+    return wierszeGrupy.map(c => {
+        const nazwa = daneNazwaKolekcji(c);
+        if (!nazwa) return '';
+        const otwarte = daneKolekcjeRozwijane.has(nazwa);
+        const stan = daneRekordyKolekcji.get(nazwa);
+        let tresc = '';
+        if (!stan || !stan.lista) {
+            tresc = '<div class="text-muted">Ładowanie rekordów…</div>';
+        } else if (stan.lista.length === 0) {
+            tresc = '<div class="text-muted">Brak rekordów.</div>';
+        } else {
+            tresc = stan.lista.map(r => {
+                const trash = !c.protected
+                    ? '<button type="button" class="btn-danger btn-sm" onclick="window.daneUsunRekordu(\'' + ucieczkaJs(nazwa) + '\', \'' + ucieczkaJs(r.id) + '\')">Kosz</button>'
+                    : '';
+                return '<div class="dane-rekord"><span>' + ucieczkaHtml(r.id) + '</span><span>' + ucieczkaHtml(daneEtykaDanychRekordu(r)) + '</span>' + trash + '</div>';
+            }).join('');
+        }
+        const jeszcze = (stan && stan.nextCursor)
+            ? '<button type="button" class="btn-info btn-sm" onclick="window.daneWyladujDalszyStronRekordy(\'' + ucieczkaJs(nazwa) + '\')">Pokaż więcej</button>'
+            : '';
+        const usunWsz = (!c.dateSupport && !c.protected)
+            ? '<button type="button" class="btn-danger btn-sm" onclick="window.daneRozpocznijUsuniecieWszystkich(\'' + ucieczkaJs(nazwa) + '\')">Usuń wszystko</button>'
+            : '';
+        return '<div class="dane-kol" data-kol="' + ucieczkaHtml(nazwa) + '">' +
+            '<div class="dane-kol-header" onclick="window.daneZRodzKolekcja(\'' + ucieczkaJs(nazwa) + '\')">' + ucieczkaHtml(nazwa) + '<span class="dane-kol-stan">' + (otwarte ? '▼' : '▸') + '</span>' + (usunWsz ? ' ' + usunWsz : '') + '</div>' +
+            '<div class="dane-kol-panel"' + (otwarte ? '' : ' style="display:none"') + '>' + tresc + jeszcze + '</div>' +
+            '</div>';
+    }).join('');
+}
+
 function daneWywolaj(nazwa) {
     return httpsCallable(fbFunctions, nazwa);
 }
@@ -861,6 +1024,26 @@ window.danePrzelaczWybor = function(nazwa, zaznaczony) {
     daneAktualizujZaznaczenie();
 };
 
+function daneWierszKolekcji(c) {
+    const wybralna = daneKolekcjaWybralna(c);
+    const zaznaczony = daneWybor.has(c.name);
+    // Nazwa trafia do kodu JS w atrybucie — najpierw ucieczka JS, potem HTML
+    // (wzorzec z js/modules/wiadomosci.js), żeby apostrof nie wyszedł z literału.
+    const nazwaJs = ucieczkaHtml(ucieczkaJs(c.name));
+    return `<tr onclick="window.daneZRodzKolekcja('${nazwaJs}')">
+            <td><input type="checkbox" aria-label="Wybierz ${ucieczkaHtml(c.name)}"
+                ${wybralna ? '' : 'disabled'} ${zaznaczony ? 'checked' : ''}
+                onchange="window.danePrzelaczWybor('${nazwaJs}', this.checked)"></td>
+            <td><strong>${ucieczkaHtml(c.name)}</strong>${c.protected ? ' <svg class="bi" aria-hidden="true" style="display:inline-block;vertical-align:-3px;width:14px;height:14px;color:var(--warning-text)"><use href="#bi-key"/></svg>' : ''}${daneOpisOstrzezeniaZawartosci(c.name)}</td>
+            <td>${c.totalDocuments}</td>
+            <td>${c.dateSupport ? c.inRangeDocuments : '—'}</td>
+            <td>${c.dateSupport ? c.outOfRangeDocuments : '—'}</td>
+            <td>${c.undatedDocuments}</td>
+            <td>${c.dateSupport ? c.eligibleDocuments : '—'}</td>
+            <td>${daneStatusHtml(c)}</td>
+        </tr>`;
+}
+
 window.daneRenderujTabele = function() {
     const kontener = document.getElementById('dane-tabela');
     if (!kontener) return;
@@ -883,42 +1066,32 @@ window.daneRenderujTabele = function() {
         return true;
     });
 
-    const wierszeHtml = wiersze.map(c => {
-        const wybralna = daneKolekcjaWybralna(c);
-        const zaznaczony = daneWybor.has(c.name);
-        // Nazwa trafia do kodu JS w atrybucie — najpierw ucieczka JS, potem HTML
-        // (wzorzec z js/modules/wiadomosci.js), żeby apostrof nie wyszedł z literału.
-        const nazwaJs = ucieczkaHtml(ucieczkaJs(c.name));
-        return `<tr>
-            <td><input type="checkbox" aria-label="Wybierz ${ucieczkaHtml(c.name)}"
-                ${wybralna ? '' : 'disabled'} ${zaznaczony ? 'checked' : ''}
-                onchange="window.danePrzelaczWybor('${nazwaJs}', this.checked)"></td>
-            <td><strong>${ucieczkaHtml(c.name)}</strong>${c.protected ? ' <svg class="bi" aria-hidden="true" style="display:inline-block;vertical-align:-3px;width:14px;height:14px;color:var(--warning-text)"><use href="#bi-key"/></svg>' : ''}</td>
-            <td>${c.totalDocuments}</td>
-            <td>${c.dateSupport ? c.inRangeDocuments : '—'}</td>
-            <td>${c.dateSupport ? c.outOfRangeDocuments : '—'}</td>
-            <td>${c.undatedDocuments}</td>
-            <td>${c.dateSupport ? c.eligibleDocuments : '—'}</td>
-            <td>${daneStatusHtml(c)}</td>
-        </tr>`;
-    }).join('');
+    // Trzy zwinięte grupy: z datą, bez daty, chronione.
+    const grupy = [
+        { klucz: 'date', tytul: 'Kolekcje z datą', pass: c => c.dateSupport && !c.protected },
+        { klucz: 'nodate', tytul: 'Kolekcje bez daty', pass: c => !c.dateSupport && !c.protected },
+        { klucz: 'chronione', tytul: 'Chronione', pass: c => c.protected }
+    ];
 
-    const t = daneSummary.totals;
-    kontener.innerHTML = wiersze.length
-        ? `<table class="standard-table dane-tabela">
-            <caption class="sr-only">Kolekcje bazy: liczba dokumentów w zakresie, poza zakresem, bez daty i do usunięcia</caption>
-            <thead><tr>
-                <th scope="col"><span class="sr-only">Zaznacz</span></th><th scope="col">Kolekcja</th><th scope="col">Wszystkie</th><th scope="col">W zakresie</th>
-                <th scope="col">Poza zakresem</th><th scope="col">Bez daty</th><th scope="col">Do usunięcia</th><th scope="col">Status daty</th>
-            </tr></thead>
-            <tbody>${wierszeHtml}</tbody>
-            <tfoot><tr>
-                <td></td><td><strong>Razem</strong></td><td>${t.totalDocuments}</td>
-                <td>${t.inRangeDocuments}</td><td>${t.outOfRangeDocuments}</td>
-                <td>${t.undatedDocuments}</td><td>${t.eligibleDocuments}</td><td></td>
-            </tr></tfoot>
-        </table>`
-        : '<p class="text-muted">Brak kolekcji pasujących do filtra.</p>';
+    let htmlGrup = '';
+    for (const g of grupy) {
+        const wierszGrupy = wiersze.filter(g.pass);
+        const header = `<div class="dane-grupa-header" onclick="window.daneZgrupaPrzeklopnij('${g.klucz}')">${g.tytul} (${wierszGrupy.length})</div>`;
+        const zawartosc = wierszGrupy.length
+            ? `<table class="standard-table dane-tabela">
+                <caption class="sr-only">Kolekcje bazy: liczba dokumentów w zakresie, poza zakresem, bez daty i do usunięcia</caption>
+                <thead><tr>
+                    <th scope="col"><span class="sr-only">Zaznacz</span></th><th scope="col">Kolekcja</th><th scope="col">Wszystkie</th><th scope="col">W zakresie</th>
+                    <th scope="col">Poza zakresem</th><th scope="col">Bez daty</th><th scope="col">Do usunięcia</th><th scope="col">Status daty</th>
+                </tr></thead>
+                <tbody>${wierszGrupy.map(daneWierszKolekcji).join('')}</tbody>
+            </table>${daneRenderujKolekcjeWiersze(wierszGrupy)}`
+            : '<p class="text-muted">Brak kolekcji w tej grupie.</p>';
+        const zablokowane = !daneGrupyOtwarte.has(g.klucz);
+        htmlGrup += `<div class="dane-grupa" data-grupa="${g.klucz}">${header}<div class="dane-grupa-panel"${zablokowane ? ' style="display:none"' : ''}>${zawartosc}</div></div>`;
+    }
+    kontener.innerHTML = `<div class="dane-grupy">${htmlGrup}</div>` +
+        (wiersze.length ? '' : '<p class="text-muted">Brak kolekcji pasujących do filtra.</p>');
     danePokazPodsumowanie(wiersze);
     daneAktualizujZaznaczenie(wiersze);
 };
@@ -1048,7 +1221,7 @@ window.daneOdswiezZadania = async function() {
         daneListaZadan = lista.jobs;
         const wznowialne = daneListaZadan.filter(j => j.status === 'w_trakcie' || j.status === 'wymaga_ponownego_podgladu');
         box.innerHTML = wznowialne.length
-            ? `<div class="dane-zadania-lista"><h4>Wznowialne zadania</h4>${wznowialne.map(j => `
+            ? `<div class="dane-grupa" data-grupa="zadania"><div class="dane-grupa-header" onclick="window.daneZgrupaPrzeklopnij('zadania')">Wznowialne zadania (${wznowialne.length})</div><div class="dane-grupa-panel"${daneGrupyOtwarte.has('zadania') ? '' : ' style="display:none"'}>${wznowialne.map(j => `
                 <div class="dane-zadanie">
                     <span class="dane-zadanie-opis">
                         <strong>${j.typ === 'usuniecie' ? '🗑️ Usuwanie' : '🔍 Analiza'}</strong>
@@ -1057,7 +1230,7 @@ window.daneOdswiezZadania = async function() {
                         <span class="text-muted">${ucieczkaHtml(daneEtykietaStatusu(j.status))}</span>
                     </span>
                     <button type="button" class="btn-info btn-sm" onclick="window.daneWznowZadanie('${ucieczkaHtml(ucieczkaJs(j.jobId))}')">Wznów</button>
-                </div>`).join('')}</div>`
+                </div>`).join('')}</div></div>`
             : '';
     } catch (e) {
         box.innerHTML = `<span class="error">Nie udało się pobrać zadań: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`;
