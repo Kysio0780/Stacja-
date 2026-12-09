@@ -1,6 +1,6 @@
 # 02-modules.md — moduły `js/modules/`
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `ab5fbf47ce486dea470850df35b89c329f369ed2` (SHA kodu: feat(admin) Dane — listAdminDataRecords, deleteAdminDataRecord, startAdminDataDeleteAll + UI grupy/panel/kosz/Usuń-wszystko + CSS .dane-* + cache-bust 20261210a).
+Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `5da4edb` (SHA kodu: feat(admin) Dane — przebudowany moduł (getAdminDataSummary, lista grup, modal rekordów), usunięty hasDateSupport z startAdminDataDeleteAll, podglądy zdjęć (aparat.js), nowe CSS .dane-grupa*, .dane-kol-row, .dane-rekord-modal, .zdjecie-podglad, .zdjecie-licznik, .zdjecie-usun + cache-bust 20261215b).
 Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | max 1 pułapka. (finanse.js → `04-finanse.md`)
 
 ## grafik.js — Grafik interaktywny (plan, święta, statystyki, urlopy)
@@ -80,24 +80,28 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 
 ## statystyki.js — Statystyki + narzędzie admina „Dane” (callable Functions)
 - **Statystyki**: `narysujWykresSprzedazy` (42), `pokazOpcjeStatystyk` (184), `toggleStatsCustomDates` (190), `przeliczIWygenerujStatystyki` (195).
-- **Helper callable**: `daneWywolajDane(nazwa, dane)` (649) — odpakowuje `{ data }` z wyników `httpsCallable` (Firebase SDK 10 modular); wywołuje `daneWywolaj` (643).
-- **Ekran „Dane” (od 629; reszta pliku):**
-  - Tabela grup: `daneRenderujTabele` (817) — **grupy „Kolekcje z datą” / „Kolekcje bez daty” / „Kolekcje chronione”** (`daneGrupyOtwarte` + `window.daneZgrupaPrzeklopnij` 633–637), zwijanie grup i zadań.
-  - **Panel rekordów**: `window.daneZRodzKolekcja` (658) — rozwijanie kolekcji, `daneWyladujPierwszyStroneRekord` (672) + `daneWyladujDalszyStronRekordy` (695) (paginacja, serwer klina do 50, klient wyświetla po 20).
-  - **Kosz pojedynczego rekordu**: `window.daneUsunRekordu` (708) → `deleteAdminDataRecord` (tylko niechronione kolekcje).
-  - **„Usuń wszystko”**: `window.daneRozpocznijUsuniecieWszystkich` (724) → `startAdminDataDeleteAll` (kolekcje bez daty, wymaga `typedName`, odrzuca chronione i z datą).
-  - **Ostrzeżenia dla kolekcji kont/ustawień**: `daneOpisOstrzezeniaZawartosci` (762) — `uzytkownicy`, `system_ustawienia`, `preferencje_uzytkownika`.
-  - **Opis kolekcji**: `daneOpisKolekcji` (752) — zastępuje `[object Object]` (np. `"sprzedaz, tps, misje +9"`).
-  - **Obsługa błędów**: `daneFunkcjaNiezaimplementowana` (741) wykrywa `not-found`/`unimplemented` z callable.
-  - Stan widoku: `daneSummary`, `danePodgladJobId`, `danePodgladZakres`, `daneWybor`, `daneListaZadan` (635–639). Zakres podglądu autorytatywny: `daneZakresPodgladuAktualny` (706) blokuje usuwanie po zmianie dat.
-- Firestore: **bez zapisów** — przepływ Dane idzie przez callable `startAdminDataAnalysis` / `advanceAdminDataJob` / `listAdminDataJobs` / `startAdminDataDelete` / `listAdminDataRecords` / `deleteAdminDataRecord` / `startAdminDataDeleteAll`; `getDocs` tylko w statystykach.
-- CSS: `09-modules-misc.css` (sekcja „Dane bazy (admin)” od 621). HTML: `#modul-dane` (index.html:533–578). Testy klienta: `scripts/test-admin-dane-client.js` (VM + mocki callable, 13 testów / 70 asercji; atrapa `httpsCallable` zwraca `{ data: payload }`).
-- Pułapka: bezpośrednie klienckie ścieżki masowego kasowania (`usunDaneAplikacji`, `usunDaneSerwera`, `usunDaneKategoriiZakresu`, `uruchomProcedureUsuwaniaDanych`) zostały usunięte — nie przywracaj ich; każde kasowanie musi iść przez callable i podgląd. Nazwy kolekcji wstawiane do `onchange`/`onclick` wymagają `ucieczkaHtml(ucieczkaJs(...))`, bo pochodzą też z kolekcji odkrytych w Firestore.
+- **Helper callable**: `daneWywolajDane(nazwa, dane)` (664) — odpakowuje `{ data }` z wyników `httpsCallable` (Firebase SDK 10 modular); wywołuje `daneWywolaj` (658).
+- **Ekran „Dane” (przebudowany — jedna ścieżka przez `getAdminDataSummary`):**
+  - Punkt wejścia: `window.danePobierzDane` (781) → `daneWyladujPodsumowieZdalne` (759) → `daneRenderujListeZdalne` (800).
+  - Lista grup: **trzy zwijane grupy** (`daneGrupyOtwarte` + `window.daneZgrupaPrzeklopnij` 637–641) — „Kolekcje z datą” / „Kolekcje bez daty” / „Chronione” z licznikami, filtr `#dane-szukaj` (807).
+  - Modal rekordów: `window.daneOtworzKolekcja` (834) → `daneWyladujRekordyModal` (844) (paginacja 20, stała `DANE_REKORDY_STRONA` 832, serwer `listAdminDataRecords` cap 50) → `daneWyladujDalszyStronRekordyModal` (864).
+  - Kosz pojedynczego rekordu: `window.daneUsunRekordModal` (913) → `deleteAdminDataRecord` (tylko niechronione).
+  - „Usuń wszystko”: `window.daneRozpocznijUsuniecieWszystkichModal` (933) — wpisanie nazwy + confirm + **ostrzeżenie dla `dateSupport`** (946–948) → `startAdminDataDeleteAll` (teraz pozwala na kolekcje z datą, tylko `protected` blokuje).
+  - Ostrzeżenia: `daneOpisOstrzezeniaZawartosci` (943–948) dla `uzytkownicy`, `system_ustawienia`, `preferencje_uzytkownika`.
+  - Opis kolekcji: `daneOpisKolekcji` (786–791) — skraca do `"a, b, c +N"`.
+  - Obsługa błędów: `daneFunkcjaNiezaimplementowana` (644) wykrywa `not-found`/`unimplemented`.
+  - Stan: `danePodsumowieZdalne` (756), `daneModalStan` (831), `DANE_REKORDY_STRONA` = 20 (832).
+- Firestore: **bez zapisów** — przepływ Dane idzie przez callable `getAdminDataSummary`, `listAdminDataRecords`, `deleteAdminDataRecord`, `startAdminDataDeleteAll`; stare callable analityczne (`startAdminDataAnalysis`/`advanceAdminDataJob`/…) nie są już wywoływane z UI. `getDocs` tylko w statystykach.
+- CSS: `09-modules-misc.css` (sekcja „Dane bazy (admin)” od 621, nowe `.dane-grupa*`, `.dane-kol-row`, `.dane-rekord-modal` od 797). HTML: `#modul-dane` (index.html:533–558, bez pól dat, przycisk „Pobierz dane z serwera”), `#modal-dane-kolekcja` (561–571). Testy klienta: `scripts/test-admin-dane-client.js` (12 testów / 38 asercji).
+- Pułapka: bezpośrednie klienckie ścieżki masowego kasowania (`usunDaneAplikacji`, `usunDaneSerwera`, `usunDaneKategoriiZakresu`, `uruchomProcedureUsuwaniaDanych`) usunięte — nie przywracaj; kasowanie tylko przez callable i potwierdzenie w modalu. Nazwy kolekcji w `onclick` wymagają `ucieczkaHtml(ucieczkaJs(...))`.
 
-## aparat.js — Wspólny aparat
-- `otworzAparat` (36), `zrobZdjecieAparatem` (88), `zatwierdzZdjecieAparatem` (111), `otworzAparatDlaPlanogramu/Wiadomosci/Sprzatania` (137/141/146).
-- Nowe helpers (dla Notatki, Marketing, Wiadomości, Planogramy, Sprzątanie): `przełączWyborZdjęcia` (145), `wybierzZdjęcieZGalerii` (165), `zamknijWyborZdjecia` (156) — unified photo picker.
-- Używa `window.NativeApp.takePicture`. CSS: `08-modals-zoom-gallery.css`. Pułapka: powrót z aparatu >60 s bez interakcji wznawia timer blokady, nie blokuje od razu.
+## aparat.js — Wspólny aparat + podglądy wybranych zdjęć (widget `.zdjecie-dodawanie`)
+- **Aparat**: `otworzAparat` (36), `zrobZdjecieAparatem` (88), `zatwierdzZdjecieAparatem` (111), `otworzAparatDlaPlanogramu/Wiadomosci/Sprzatania` (181/185/190).
+- **Unified photo picker**: `przełączWyborZdjecia` (145), `wybierzZdjecieZGalerii` (165), `zamknijWyborZdjecia` (156) — okrągły przycisk (+) z menu Galeria/Aparat dla kontenerów `.zdjecie-dodawanie`.
+- **Podglądy wybranych plików** (od 195): `ZDJEC_URLI` (201, `WeakMap` URL → plik), `odswiezPodgladyZdjec` (224) — miniaturki 64 px (`height: 64px`, `border-radius: 8px`, `object-fit: cover`) lub fallback ikona `#bi-camera` + nazwa pliku; licznik „wybrano N” (`.zdjecie-licznik` 282); przycisk „×” (`.zdjecie-usun` 268) czyści wybór i odwołuje `URL.revokeObjectURL`.
+- **Czyszczenie globalne**: `window.czysczZdjecia` (304) — odwołuje wszystkie `URL`, czyści `input[type=file]` (w tym `DataTransfer`), odświeża podglądy.
+- **Auto-czyszczenie**: po zamknięciu modala z widgetem (przycisk Zamknij/Anuluj, klik w tło, Escape) woła `window.czysczZdjecia` (338–354).
+- Używa `window.NativeApp.takePicture`. CSS: `08-modals-zoom-gallery.css` (aparat), `09-modules-misc.css:924` (`.zdjecie-podglad`, `.zdjecie-usun`; `.zdjecie-licznik` tworzone dynamicznie). Pułapka: powrót z aparatu >60 s bez interakcji wznawia timer blokady, nie blokuje od razu.
 
 ## push.js — Rejestracja tokenu FCM
 - `zapiszTokenPush` (152), `zarejestrujNatywnyPush` (68), `poprosOPowiadomieniaPush` (128), `usunTokenPush` (175), `pushDostepny` (24).

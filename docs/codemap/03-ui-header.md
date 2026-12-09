@@ -1,6 +1,6 @@
 # 03-ui-header.md — kafelki menu, modal TPS, header
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `ab5fbf47ce486dea470850df35b89c329f369ed2` (SHA kodu: feat(admin) Dane — listAdminDataRecords, deleteAdminDataRecord, startAdminDataDeleteAll + UI grupy/panel/kosz/Usuń-wszystko + CSS .dane-* + cache-bust 20261210a).
+Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `5da4edb` (SHA kodu: feat(admin) Dane — przebudowany moduł (getAdminDataSummary, lista grup, modal rekordów), usunięty hasDateSupport z startAdminDataDeleteAll, podglądy zdjęć (aparat.js), nowe CSS .dane-grupa*, .dane-kol-row, .dane-rekord-modal, .zdjecie-podglad, .zdjecie-licznik, .zdjecie-usun + cache-bust 20261215b).
 
 ## Kafelki menu głównego
 
@@ -27,6 +27,14 @@ Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `ab5fbf47ce486dea470850df35b89c32
 - Formularz `#tpsy-dodaj-form` (index.html:312–335): pola `#tps-nowy-nazwa`, `#tps-nowy-data`, `#tps-nowy-komentarz`, `#tps-nowy-przecena`; przycisk Usuń `#tps-usun-btn` (330) widoczny TYLKO dla admina (`tps.js:96`).
 - Zamykanie: Escape, klik w tło (overlay) i Anuluj — wszystkie przez `window.toggleFormularzDodajTps(false)` (tps.js:69); osobnej funkcji `zamknijModalTps` nie ma.
 - CSS: `08-modals-zoom-gallery.css` (1–33, 110–135).
+
+## Modal kolekcji danych (admin, `#modal-dane-kolekcja`)
+
+- Nowy modal w `index.html` (561–571): `.modal-overlay` z `role="dialog"`, `aria-modal="true"`, `max-width: 560px`.
+- Części: `-tytul` (563, nazwa kolekcji + licznik), `-lista` (564, `.table-responsive` z `.dane-rekord-modal`), `-more` (565, przycisk „Pokaż więcej” przy paginacji), `-akcje` (566, przycisk „Usuń wszystkie wpisy w kolekcji” dla niechronionych), dolna barra z „Zamknij” (568).
+- Otwierany z `window.daneOtworzKolekcja` (statystyki.js:834) po kliknięciu wiersza w grupie; ładuje `listAdminDataRecords` (paginacja 20, `nextCursor`).
+- Zamykanie: `window.daneZamknijModalKolecja` (statystyki.js:971) — przycisk, klik w overlay, Escape; przywraca focus na wiersz kolekcji w liście.
+- CSS: `09-modules-misc.css:903` (`.dane-rekord-modal`), `08-modals-zoom-gallery.css` (overlay).
 
 ## Moduł Notatki — widok i UI
 

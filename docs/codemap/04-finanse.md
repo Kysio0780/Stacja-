@@ -1,6 +1,6 @@
 # 04-finanse.md — moduł Finanse (tylko admin)
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `ab5fbf47ce486dea470850df35b89c329f369ed2` (SHA kodu: feat(admin) Dane — listAdminDataRecords, deleteAdminDataRecord, startAdminDataDeleteAll + UI grupy/panel/kosz/Usuń-wszystko + CSS .dane-* + cache-bust 20261210a).
+Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `5da4edb` (SHA kodu: feat(admin) Dane — przebudowany moduł (getAdminDataSummary, lista grup, modal rekordów), usunięty hasDateSupport z startAdminDataDeleteAll, podglądy zdjęć (aparat.js), nowe CSS .dane-grupa*, .dane-kol-row, .dane-rekord-modal, .zdjecie-podglad, .zdjecie-licznik, .zdjecie-usun + cache-bust 20261215b).
 
 Plik: `js/modules/finanse.js` (1130 linii). Zakładki: prognoza / rozliczenie / budżet — `window.przelaczTabFinanse` (1091) przełącza `#finanse-view-prognoza` (index.html:1655), `#finanse-view-rozliczenie` (1660), `#finanse-view-budzet` (1665) i woła odpowiedni `zaladuj*`.
 

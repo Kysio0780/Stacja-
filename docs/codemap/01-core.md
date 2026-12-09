@@ -1,9 +1,9 @@
 # 01-core.md — warstwa `js/core/` + config
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `ab5fbf47ce486dea470850df35b89c329f369ed2` (SHA kodu: feat(admin) Dane — listAdminDataRecords, deleteAdminDataRecord, startAdminDataDeleteAll + UI grupy/panel/kosz/Usuń-wszystko + CSS .dane-* + cache-bust 20261210a).
+Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `5da4edb` (SHA kodu: feat(admin) Dane — przebudowany moduł (getAdminDataSummary, lista grup, modal rekordów), usunięty hasDateSupport z startAdminDataDeleteAll, podglądy zdjęć (aparat.js), nowe CSS .dane-grupa*, .dane-kol-row, .dane-rekord-modal, .zdjecie-podglad, .zdjecie-licznik, .zdjecie-usun + cache-bust 20261215b).
 
-## Kolejność ładowania skryptów w `index.html` (linie 1825–1881)
-- config.js (1825), firebase.js (1848), state.js (1849), capacitor-native.js (1851), native.js (1852), utils.js (1854), storage-stats.js (1855), ui.js (1856), zoom.js (1857), settings.js (1858), router.js (1859), grafik.js (1860), grafik-druk.js (1861), grafik-obecnosc.js (1862), tps.js (1863), premia.js (1864), pracownicy.js (1865), wiadomosci.js (1866), marketing.js (1867), finanse.js (1868), statystyki.js (1869), misje.js (1870), planogramy.js (1871), aparat.js (1872), sprzatanie.js (1873), liczenie.js (1874), raporty.js (1875), sprzedaz.js (1876), notatki.js (1877), push.js (1878), czas-blokady.js (1879), tutorial.js (1880), auth.js (1881).
+## Kolejność ładowania skryptów w `index.html` (linie 1817–1873)
+- config.js (1817), firebase.js (1840), state.js (1841), capacitor-native.js (1843), native.js (1844), utils.js (1846), storage-stats.js (1847), ui.js (1848), zoom.js (1849), settings.js (1850), router.js (1851), grafik.js (1852), grafik-druk.js (1853), grafik-obecnosc.js (1854), tps.js (1855), premia.js (1856), pracownicy.js (1857), wiadomosci.js (1858), marketing.js (1859), finanse.js (1860), statystyki.js (1861), misje.js (1862), planogramy.js (1863), aparat.js (1864), sprzatanie.js (1865), liczenie.js (1866), raporty.js (1867), sprzedaz.js (1868), notatki.js (1869), push.js (1870), czas-blokady.js (1871), tutorial.js (1872), auth.js (1873).
 - Między config.js a core: jedyny inline `<script type="module">` (1828–1845) importuje Firebase z CDN (10.8.0) i wystawia `window.FB` (1835–1844), w tym `getFunctions`/`httpsCallable` z `firebase-functions.js` (1834).
 - CSS: `<link>` w `index.html` linie 20–30 (`00-variables-themes` … `10-responsive`).
 
