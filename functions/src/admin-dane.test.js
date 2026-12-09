@@ -1056,6 +1056,8 @@ async function testZliczDokumentyUzywaCountZSDK() {
     assert(count === 3, 'zliczDokumenty zwraca 3 (odczytane z count)');
     // Sprawdzamy, że mock.count() został wywołany
     assert(mock.odczyty['test_count_count'] === 1, 'mock.count() został wywołany raz');
+    // Regresja: stary kod (snap.data().size) rzuca błąd i fallback do paginacji -> test_count by był odczytany
+    assert(!mock.odczyty['test_count'], 'nie było fallbacku do paginacji (test_count nieodczytane)');
 }
 
 async function testZliczDokumentyFallbackGdyCountRzucaBlad() {
