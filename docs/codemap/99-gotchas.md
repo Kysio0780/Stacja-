@@ -1,6 +1,6 @@
 # 99-gotchas.md — pułapki i twarde reguły
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `389f3da` (SHA kodu: feat(admin) Dane — przebudowany moduł (getAdminDataSummary, lista grup, modal rekordów), usunięty hasDateSupport z startAdminDataDeleteAll, podglądy zdjęć (aparat.js), nowe CSS .dane-grupa*, .dane-kol-row, .dane-rekord-modal, .zdjecie-podglad, .zdjecie-licznik, .zdjecie-usun + cache-bust 20261215b; hotfix: zliczDokumenty wyciąga pierwszą skończoną liczbę z Object.values(snap.data()), obsługuje kształty { count: N }, { innyAlias: N }, { value: N }, { count: { value: N } }, diagnostyka raz na wywołanie; getAdminDataSummary zbiera diagnostykę per kolekcja, loguje raz; testy 35/342).
+Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `52d0f2b` (SHA kodu: fix: 4 user-reported bugs — admin Dane KATALOG_KOLEKCJI +6, isCollectionAllowed guard, zliczDokumenty AggregateQuery.get(), statystyki.js a11y, modal close alias, cache-bust 20261215c).
 
 ## Firestore i uprawnienia
 
@@ -56,36 +56,40 @@ Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `389f3da` (SHA kodu: feat(admin) 
 - `scripts/push-docs-github-api.ps1`: tworzy bloby → tree → commit (parent = HEAD `main`) → aktualizuje ref `refs/heads/main` (fast-forward). **Nie force-push**.
 - Commity `docs/` nie zmieniają SHA kodu w nagłówku mapy — HEAD w mapie to zawsze SHA ostatniego commitu **kodu**.
 
-## Narzędzie admina Dane (przebudowane — jedna ścieżka przez `getAdminDataSummary`)
+## Narzędzie admina Dane (analiza + usuwanie zakresowe)
 
-- **Nowy przepływ UI** (`statystyki.js`): `window.danePobierzDane` (781) → `daneWyladujPodsumowieZdalne` (759) → `getAdminDataSummary` (callable, 482 w admin-dane.js, eksport 224 w index.js) → `daneRenderujListeZdalne` (800) → lista 3 grup ("Kolekcje z datą" / "Kolekcje bez daty" / "Chronione") z licznikami i filtrem `#dane-szukaj` (807).
-- **Modal rekordów**: `window.daneOtworzKolekcja` (834) → `daneWyladujRekordyModal` (844) (paginacja 20, stała `DANE_REKORDY_STRONA` 832, serwer `listAdminDataRecords` cap 50) → `daneWyladujDalszyStronRekordyModal` (864) → `window.daneZamknijModalKolecja` (971, Escape/overlay/btn).
-- **Kosz pojedynczego rekordu w modalu**: `window.daneUsunRekordModal` (913) → `deleteAdminDataRecord` (tylko `!c.protected`).
-- **„Usuń wszystko” w modalu**: `window.daneRozpocznijUsuniecieWszystkichModal` (933) — wpisanie nazwy + confirm + **ostrzeżenie dla `dateSupport`** (946–948) → `startAdminDataDeleteAll` (teraz **pozwala na kolekcje z `dateSupport`, tylko `protected` blokuje**).
-- **Usunięte strażnice**: `hasDateSupport` **nie blokuje już** `startAdminDataDeleteAll` (dawniej odrzucało `dateSupport===true` w linii 1044); teraz sprawdzane tylko `protected`. Klasyfikacja `hasDateSupport`/`getDateSupportType` (400/408) zachowana do wyświetlania w grupach.
-- **Stare callable analityczne** (`startAdminDataAnalysis`, `advanceAdminDataJob`, `listAdminDataJobs`, `startAdminDataDelete`) **nie są już wywoływane z UI** — eksporty zostały w `index.js` dla kompatybilności/wdrożeń, ale ścieżka kliencka idzie wyłącznie przez `getAdminDataSummary` + `listAdminDataRecords` + `deleteAdminDataRecord` / `startAdminDataDeleteAll`.
-- **Ostrzeżenia treści**: `daneOpisOstrzezeniaZawartosci` (943–948) dla `uzytkownicy`, `system_ustawienia`, `preferencje_uzytkownika` (pojawia się w modalu przed "Usuń wszystko").
-- **Opis kolekcji**: `daneOpisKolekcji` (786–791) — skraca do `"a, b, c +N"`.
-- **Obsługa błędów**: `daneFunkcjaNiezaimplementowana` (644) wykrywa `not-found`/`unimplemented` z callable.
-- **Stan**: `danePodsumowieZdalne` (756), `daneModalStan` (831), `DANE_REKORDY_STRONA` = 20 (832).
-- **Firestore**: **bez zapisów** — przepływ Dane idzie przez callable `getAdminDataSummary`, `listAdminDataRecords`, `deleteAdminDataRecord`, `startAdminDataDeleteAll`; `getDocs` tylko w statystykach.
-- **CSS**: `09-modules-misc.css` sekcja "Dane bazy (admin)" od 621, nowe `.dane-grupa*`, `.dane-kol-row`, `.dane-rekord-modal` od 797.
-- **HTML**: `#modul-dane` (index.html:533–558, bez pól dat, przycisk „Pobierz dane z serwera”), `#modal-dane-kolekcja` (561–571).
-- **Testy**: **12 testów / 38 asercji** klient (`scripts/test-admin-dane-client.js`), **35 testów / 342 asercje** serwer (`functions/src/admin-dane.test.js`) — w tym regresja `zliczDokumenty` (mock `count()` → `data() => ({ count })`, asercja braku fallbacku do paginacji), nowe testy kształtów SDK.
-- **Pułapka SDK `count()` — kształt bywa różny**: `AggregateQuerySnapshot.data()` **nie zawsze zwraca `{ count: N }`** — w praktyce spotyka się `{ innyAlias: N }`, `{ value: N }`, `{ count: { value: N } }`, `{ count: { count: N } }`. Kod w `zliczDokumenty` (admin-dane.js:460–537) **wyciąga pierwszą skończoną liczbę z `Object.values(snap.data())`** (rekurencyjnie w zagnieżdżonych obiektach), zachowuje `snap.size` jako fallback. **Diagnostyka jest logowana raz na wywołanie** (`[zliczDokumenty][diag]`): countAvailable, errors, triedShapes, finalShape, firebase-admin version, snapCtor. Brak skończonej liczby = fallback do paginacji + log diagnostyki.
-- **Pułapka `getAdminDataSummary` — zbiorczy log**: zbiera diagnostykę per kolekcję (które użyły paginacji), loguje **jeden `console.warn`** na wywołanie: liczba kolekcji z fallbackiem + ich nazwy (admin-dane.js:580–587). Każdy `count` przechodzi przez `Number.isFinite`; `NaN`/`undefined` są zerowane przed sumowaniem `total`.
-- **Pułapka**: bezpośrednie klienckie ścieżki masowego kasowania (`usunDaneAplikacji`, `usunDaneSerwera`, `usunDaneKategoriiZakresu`, `uruchomProcedureUsuwaniaDanych`) usunięte — nie przywracaj; kasowanie tylko przez callable i potwierdzenie w modalu. Nazwy kolekcji w `onclick` wymagają `ucieczkaHtml(ucieczkaJs(...))`.
-
-## Podglądy zdjęć (aparat.js — widget `.zdjecie-dodawanie`)
-
-- **Unified picker**: `przełączWyborZdjecia` (145) otwiera menu Galeria / Aparat przy kliknięciu okrągłego przycisku (+) w kontenerze `.zdjecie-dodawanie`. `wybierzZdjecieZGalerii` (165) otwiera `input[type=file] accept="image/*" capture="environment"`; po wyborze pliku woła `dodajPlikDoZdjec` (212).
-- **Podglądy (od 224)**: `odswiezPodgladyZdjec` iteruje `ZDJEC_URLI` (WeakMap URL→plik) i buduje miniaturki 64 px (`height: 64px`, `border-radius: 8px`, `object-fit: cover`) lub fallback ikona `#bi-camera` + nazwa pliku. Licznik „wybrano N” (`.zdjecie-licznik` 282, dynamiczny). Przycisk „×” (`.zdjecie-usun` 268) czyści wybór i odwołuje `URL.revokeObjectURL` (272).
-- **Czyszczenie globalne**: `window.czysczZdjecia` (304) — odwołuje wszystkie `URL`, czyści `input[type=file]` (w tym `DataTransfer`), odświeża podglądy.
-- **Auto-czyszczenie po zamknięciu modala** (338–354): przycisk Zamknij/Anuluj, klik w overlay, Escape — wołają `window.czysczZdjecia`. Bez tego ObjectURL-y wyciekają do zamknięcia karty.
-- **CSS**: `08-modals-zoom-gallery.css` (aparat), `09-modules-misc.css:924` (`.zdjecie-podglad`, `.zdjecie-usun`; `.zdjecie-licznik` dynamiczne).
-- **Pułapka**: `URL.createObjectURL` musi mieć parę `revokeObjectURL` przy każdym usunięciu/czyszczeniu — brak parowania = wyciek pamięci (blob URL trzyma plik w pamięci). `DataTransfer` w `input[type=file]` czyszczony jawnie (322), bo `value = ''` nie czyści plików wybranych programowo.
+- Pierwszy `advanceAdminDataJob` po `startAdminDataDelete` to preflight, nie kasowanie. Serwer porównuje żywy zestaw kandydatów ze snapshotem podglądu; przy drifcie zapisuje `status: 'wymaga_ponownego_podgladu'` i rzuci `failed-precondition` (`functions/src/admin-dane.js:741`). Klient musi rozpoznać ten błąd i wyczyścić podgląd (`daneToBladNieaktualnegoPodgladu`, `statystyki.js:736`) — status nie wraca w wyniku.
+- Zakres dat w UI jest wyłącznie zakresem podglądu. `startAdminDataDelete` nie przyjmuje `from/to`; bierze je z zadania analizy (`admin-dane.js:900`). Zmiana pola dat musi blokować usuwanie (`daneZakresPodgladuAktualny`, `statystyki.js:706`), inaczej potwierdzenie pokazywałoby inny zakres niż faktycznie kasowane.
+- 29 kolekcji aplikacji + `admin_data_jobs` = 30 wpisów analizy. `admin_data_jobs` jest wewnętrzna i chroniona (`protected`): widoczna z liczbą dokumentów, nigdy nie wybieralna do usunięcia. Kolekcje bez potwierdzonej daty (`planogramy`, `prosby_o_zmiany`, `system_ustawienia`, `zdjecia`, `uzytkownicy`, `preferencje_uzytkownika`, `push*`, `finanse_*`, `premie_dodatkowe`) mają `dateSupported = false` — fail-closed, brak fallbacku na `updatedAt`.
+- `grafiki` ma resolver daty: ID `RRRR-MM`, `kind: month`. `planogramy` resolvera nie ma (tylko `dataUmieszczenia`/`updatedAt` — daty techniczne).
+- `eligibleDocuments` % `eligibleEntries`: dokument liczony raz, wpisy zagnieżdżone (np. `paki` w `sprzątanie`) osobno; tabela pokazuje dokumenty, podgląd potwierdzenia dodatkowo liczbę wpisów.
+- `DANE` = strefa `Europe/Warsaw`: dzień to pełny dzień kalendarzowy, a `warsawDayEndMs` = 1 ms przed nastąpną północną (23 h/25 h przy DST). Nie licz zakresu stałymi 24 h.
+- Zadanie jest własnością admina: `advanceAdminDataJob`/`listAdminDataJobs`/`startAdminDataDelete` sprawdzają `ownerUid` i ponownie czytają `uzytkownicy/{uid}.rola` przy każdym kroku; zmiana roli w trakcie blokuje dalsze kroki bez mutacji.
+- Preflight i odczyt celów nie są stronnicowane (`db.collection(nazwa).get()`, `cele.get()` bez limitu) — przy bardzo dużych kolekcjach ryzyko przekroczenia limitu 60 s / 256 MiB funkcji.
+- `usunDaneRaportow` (`js/modules/raporty.js`) nadal kasuje bezpośrednio z klienta i **nie** korzysta z callable `Dane` — osobny zakres, jeśli ma być ujednolicone.
+- **Client helper**: `daneWywolajDane` (`statystyki.js:649`) odpakowuje `{ data }` z odpowiedzi `httpsCallable` — wszystkie 7 wywołań (`startAdminDataAnalysis`, `startAdminDataDelete`, `advanceAdminDataJob`, `listAdminDataJobs`, `listAdminDataRecords`, `deleteAdminDataRecord`, `startAdminDataDeleteAll`) idą przez ten helper.
+- **Serwer**: 7 callable w `functions/src/index.js` (168, 176, 184, 192, 200, 208, 216) robią `throw mapujBladAdminData(e)` zamiast `return` — błędy serwera (w tym `failed-precondition` przy drificie) trafiają do klienta jako `HttpsError`.
+- **Nowe API serwerowe** (`functions/src/admin-dane.js`):
+  - `listAdminDataRecords` (925): paginacja po `documentId`, cap 50/stronę; zwraca `{ records: [{ id, daty }], nextCursor }`. Odrzuca chronione i nieznane kolekcje.
+  - `deleteAdminDataRecord` (977): usuwa jeden dokument + wpis audytowy `typ: 'usuniecie_rekordu'` w `admin_data_jobs`. Odrzuca chronione/nieznane, `not-found` gdy brak dokumentu.
+  - `startAdminDataDeleteAll` (1020): **cała kolekcja bez daty** (wymaga `typedName === collection`, odrzuca `hasDateSupport === true` i `protected === true`); tworzy zadanie `scope: 'wszesc'` z `from: null, to: null`, cele = wszystkie dokumenty kolekcji. Przeznaczone do wyczyszczenia konfiguracyjnych kolekcji bez daty (np. `prosby_o_zmiany`, `planogramy` — choć `planogramy` chroniona przez datę? nie, `dateSupported=false`).
+- **Nowe UI w `statystyki.js`**:
+  - Grupy w tabeli: `daneGrupyOtwarte` + `window.daneZgrupaPrzeklopnij` (zwijanie/rozwijanie grup "z datą / bez daty / chronione" i zadań).
+  - Panel rekordów: `window.daneZRodzKolekcja` (rozwija), `daneWyladujPierwszyStroneRekord` / `daneWyladujDalszyStronRekordy` (paginacja po 20, serwer 50).
+  - Kosz rekordu: `window.daneUsunRekordu` (tylko `!c.protected`).
+  - „Usuń wszystko”: `window.daneRozpocznijUsuniecieWszystkich` (tylko `!c.dateSupport && !c.protected`, prompt nazwy + confirm).
+  - `daneOpisKolekcji`: skraca długą listę do `"a, b, c +N"` (zastępuje `[object Object]`).
+  - `daneOpisOstrzezeniaZawartosci`: ostrzeżenie dla `uzytkownicy`, `system_ustawienia`, `preferencje_uzytkownika`.
+  - `daneFunkcjaNiezaimplementowana`: wykrywa `not-found`/`unimplemented` z callable (gdy funkcje nie są wdrożone).
 
 ## Mapa kodu — utrzymanie
 
 - Po pushu kodu aktualizuj `docs/CODEMAP.md` i pliki `docs/codemap/*` osobnym commitem docs; nagłówek wskazuje SHA commita kodu, nie commita docs.
-- Sprawdzaj numery linii w stanie bieżącego commita — po dodaniu modułu Dane przesunęły się wszystkie `<script defer>` (config 1817 – auth 1873) i numeracja w `functions/src/index.js`.
+- Sprawdzaj numery linii w stanie bieżącego commita — po dodaniu modułu Dane przesunęły się wszystkie `<script defer>` (config 1825 – auth 1881) i numeracja w `functions/src/index.js`.
+
+## Nowe pułapki (od SHA 52d0f2b)
+
+- **Firebase Admin SDK `count()` → `AggregateQuery.get()`**: stare `ref.get().size` NIE DZIAŁA w SDK 10 modular. Prawidłowy wzorzec: `const aq = ref.count(); const snap = await aq.get(); const count = snap.data().count;` — używany w `admin-dane.js:489–579` (`zliczDokumenty`). Wersja SDK: `admin.SDK_VERSION` lub `process.env.FIREBASE_ADMIN_SDK_VERSION` (nie kodować na sztywno).
+- **KATALOG_KOLEKCJI rozbudowany do 36 wpisów** (35 kolekcji aplikacji + `admin_data_jobs` z `protected: true`). Nowe: `grafik`, `grafik_obrazy`, `raporty`, `raporty_paliwa`, `raporty_liczniki`, `raporty_operacyjne`, `pule_premii`, `premia_konfiguracja`, `pushTesty`. `grafik`/`grafik_obrazy`/`grafiki` mają resolver daty (ID `RRRR-MM`, `kind: month`). `raporty*` resolvera nie mają (tylko `updatedAt` — techniczne). `pule_premii`/`premia_konfiguracja`/`pushTesty` — konfiguracyjne, bez daty biznesowej. `dateSupported: false` = fail-closed.
+- **`isCollectionAllowed(collectionName, db)`** (admin-dane.js:470–477) — strażnik wywoływany w **3 callables**: `listAdminDataRecords`, `deleteAdminDataRecord`, `startAdminDataDeleteAll`. Zwraca `false` **tylko gdy `protected === true`** (np. `admin_data_jobs`). Kolekcje z datą (`dateSupported: true`) są **dozwolone** — guard `hasDateSupport` usunięty z `startAdminDataDeleteAll`. Spoza katalogu sprawdza realne istnienie przez `db.listCollections()`. Działanie: odrzuca wywołanie `invalid-argument` z komunikatem „Kolekcja chroniona / nieznana”. Nie chroni przed ręcznym `deleteDoc` z klienta (reguły Firestore to oddzielna warstwa).
+- **Cache-bust statystyki.js**: parametr `?v=20261215c` w `index.html:1861` — podniesiony przy zmianach a11y (button headers, aria-expanded, Enter/Space) i aliasie zamknięcia modala. `aparat.js?v=20261215b` (index.html:1864).

@@ -1,6 +1,6 @@
 # 04-finanse.md — moduł Finanse (tylko admin)
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `389f3da` (SHA kodu: feat(admin) Dane — przebudowany moduł (getAdminDataSummary, lista grup, modal rekordów), usunięty hasDateSupport z startAdminDataDeleteAll, podglądy zdjęć (aparat.js), nowe CSS .dane-grupa*, .dane-kol-row, .dane-rekord-modal, .zdjecie-podglad, .zdjecie-licznik, .zdjecie-usun + cache-bust 20261215b; hotfix: zliczDokumenty wyciąga pierwszą skończoną liczbę z Object.values(snap.data()), obsługuje kształty { count: N }, { innyAlias: N }, { value: N }, { count: { value: N } }, diagnostyka raz na wywołanie; getAdminDataSummary zbiera diagnostykę per kolekcja, loguje raz; testy 35/342).
+Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `52d0f2b` (SHA kodu: fix: 4 user-reported bugs — admin Dane KATALOG_KOLEKCJI +6, isCollectionAllowed guard, zliczDokumenty AggregateQuery.get(), statystyki.js a11y, modal close alias, cache-bust 20261215c).
 
 Plik: `js/modules/finanse.js` (1130 linii). Zakładki: prognoza / rozliczenie / budżet — `window.przelaczTabFinanse` (1091) przełącza `#finanse-view-prognoza` (index.html:1655), `#finanse-view-rozliczenie` (1660), `#finanse-view-budzet` (1665) i woła odpowiedni `zaladuj*`.
 

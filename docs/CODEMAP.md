@@ -1,6 +1,6 @@
 # CODEMAP — indeks (SPapp, Kysio0780/Stacja-)
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `389f3da` (SHA kodu: feat(admin) Dane — przebudowany moduł (getAdminDataSummary, lista grup, modal rekordów), usunięty hasDateSupport z startAdminDataDeleteAll, podglądy zdjęć (aparat.js), nowe CSS .dane-grupa*, .dane-kol-row, .dane-rekord-modal, .zdjecie-podglad, .zdjecie-licznik, .zdjecie-usun + cache-bust 20261215b; hotfix: zliczDokumenty wyciąga pierwszą skończoną liczbę z Object.values(snap.data()), obsługuje kształty { count: N }, { innyAlias: N }, { value: N }, { count: { value: N } }, diagnostyka raz na wywołanie; getAdminDataSummary zbiera diagnostykę per kolekcja, loguje raz; testy 35/342).
+Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `52d0f2b` (SHA kodu: fix: 4 user-reported bugs — admin Dane KATALOG_KOLEKCJI +6 (grafik, grafik_obrazy, raporty, pule_premii, premia_konfiguracja, pushTesty), isCollectionAllowed guard (3 callables), zliczDokumenty AggregateQuery.get(), statystyki.js a11y (button headers, aria-expanded, Enter/Space), modal close alias daneZamknijModalKoleja, cache-bust 20261215c).
 Mapa kodu jest podzielona na pliki per obszar: czytaj TYLKO plik swojego obszaru (~600–1200 tokenów).
 
 ## Gdzie co jest
@@ -24,7 +24,7 @@ Mapa kodu jest podzielona na pliki per obszar: czytaj TYLKO plik swojego obszaru
 
 ## Zasady (zawsze obowiązujące)
 
-1. Kolejność skryptów w `index.html` (linie 1817–1873) jest krytyczna: config → core → moduły → `czas-blokady.js` → `tutorial.js` → `auth.js` zawsze ostatni (uruchamia apkę).
+1. Kolejność skryptów w `index.html` (linie 1825–1881) jest krytyczna: config → core → moduły → `czas-blokady.js` → `tutorial.js` → `auth.js` zawsze ostatni (uruchamia apkę).
 2. Brak bundlera w runtime: wszystkie moduły ładują się przez `<script defer>` w jednym zakresie globalnym `window`; stan współdzielony w `js/core/state.js`.
 3. Wzorzec admina: `currentUserData.rola === 'admin'` (profil `uzytkownicy/{uid}.rola`) — nie wymyślaj innej ścieżki/claimu.
 4. Push na GitHub zawsze po backupie do `D:\OpenCode Backup`, przez GitHub API z tokenem z Vault (bez lokalnego gita), commit z trailerem `Co-authored-by: OpenBot <335604065+openbotgit[bot]@users.noreply.github.com>`.

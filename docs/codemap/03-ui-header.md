@@ -1,6 +1,6 @@
 # 03-ui-header.md — kafelki menu, modal TPS, header
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `389f3da` (SHA kodu: feat(admin) Dane — przebudowany moduł (getAdminDataSummary, lista grup, modal rekordów), usunięty hasDateSupport z startAdminDataDeleteAll, podglądy zdjęć (aparat.js), nowe CSS .dane-grupa*, .dane-kol-row, .dane-rekord-modal, .zdjecie-podglad, .zdjecie-licznik, .zdjecie-usun + cache-bust 20261215b; hotfix: zliczDokumenty wyciąga pierwszą skończoną liczbę z Object.values(snap.data()), obsługuje kształty { count: N }, { innyAlias: N }, { value: N }, { count: { value: N } }, diagnostyka raz na wywołanie; getAdminDataSummary zbiera diagnostykę per kolekcja, loguje raz; testy 35/342).
+Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `52d0f2b` (SHA kodu: fix: 4 user-reported bugs — admin Dane KATALOG_KOLEKCJI +6, isCollectionAllowed guard, zliczDokumenty AggregateQuery.get(), statystyki.js a11y, modal close alias, cache-bust 20261215c).
 
 ## Kafelki menu głównego
 
@@ -28,13 +28,10 @@ Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `389f3da` (SHA kodu: feat(admin) 
 - Zamykanie: Escape, klik w tło (overlay) i Anuluj — wszystkie przez `window.toggleFormularzDodajTps(false)` (tps.js:69); osobnej funkcji `zamknijModalTps` nie ma.
 - CSS: `08-modals-zoom-gallery.css` (1–33, 110–135).
 
-## Modal kolekcji danych (admin, `#modal-dane-kolekcja`)
+## Modal Dane (narzędzie admina) — zamykanie
 
-- Nowy modal w `index.html` (561–571): `.modal-overlay` z `role="dialog"`, `aria-modal="true"`, `max-width: 560px`.
-- Części: `-tytul` (563, nazwa kolekcji + licznik), `-lista` (564, `.table-responsive` z `.dane-rekord-modal`), `-more` (565, przycisk „Pokaż więcej” przy paginacji), `-akcje` (566, przycisk „Usuń wszystkie wpisy w kolekcji” dla niechronionych), dolna barra z „Zamknij” (568).
-- Otwierany z `window.daneOtworzKolekcja` (statystyki.js:834) po kliknięciu wiersza w grupie; ładuje `listAdminDataRecords` (paginacja 20, `nextCursor`).
-- Zamykanie: `window.daneZamknijModalKolecja` (statystyki.js:971) — przycisk, klik w overlay, Escape; przywraca focus na wiersz kolekcji w liście.
-- CSS: `09-modules-misc.css:903` (`.dane-rekord-modal`), `08-modals-zoom-gallery.css` (overlay).
+- Przycisk zamykania modala kolekcji (`#modal-dane-kolekcja`) w `index.html:568` woła `onclick="window.daneZamknijModalKoleja()"` — alias zdefiniowany w `statystyki.js:987` (celuje do `daneZamknijModalKolecja` 1014).
+- Pozwala zamknąć modal rekordów kolekcji bez przeładowania widoku zadań.
 
 ## Moduł Notatki — widok i UI
 
