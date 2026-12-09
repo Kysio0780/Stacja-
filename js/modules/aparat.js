@@ -312,3 +312,24 @@ window.czysczZdjecia = function() {
     });
     odswiezPodgladyZdjec();
 };
+
+// Po zamknięciu modala z widgetem .zdjecie-dodawanie (przycisk Zamknij/Anuluj,
+// klik w tło, Escape) czyscamy wybory zdjęć (window.czysczZdjecia).
+document.addEventListener('click', event => {
+    const target = event.target;
+    if (!target || !target.closest) return;
+    const overlay = target.closest('.modal-overlay');
+    if (!overlay) return;
+    if (!overlay.querySelector('.zdjecie-dodawane input[type="file"]')) return;
+    const tekst = (target.textContent || '').trim();
+    if (target === overlay || tekst === 'Zamknij' || tekst === 'Anuluj') {
+        window.czysczZdjecia();
+    }
+});
+document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const overlay = document.querySelector('.modal-overlay:not(.hidden)');
+    if (overlay && overlay.querySelector('.zdjecie-dodawanie input[type="file"]')) {
+        window.czysczZdjecia();
+    }
+});
