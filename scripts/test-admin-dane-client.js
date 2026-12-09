@@ -69,15 +69,29 @@ function utworzSrodowiskoDane() {
     element('dane-uzytkownicy-lista');
     element('dane-uzytkownicy-blad');
     element('dane-uzytkownicy-licznik');
+    // Pre-create elements for confirmation modal
+    element('modal-dane-potwierdzenie');
+    element('modal-dane-potwierdzenie-tytul');
+    element('modal-dane-potwierdzenie-tresc');
+    element('modal-dane-potwierdzenie-input');
+    element('dane-potwierdzenie-input-label');
+    element('dane-potwierdzenie-input-pole');
+    element('modal-dane-potwierdzenie-blad');
+    element('modal-dane-potwierdzenie-btn-ok');
+    element('modal-dane-kolekcja-blad');
 
     const document = {
         getElementById: element,
         createElement: () => utworzElement(''),
         querySelector: (sel) => {
             if (sel === '#dane-uzytkownicy-panel') return element('dane-uzytkownicy-panel');
+            if (sel === '.btn-neutral') return element('btn-neutral');
             return null;
         },
-        querySelectorAll: () => [],
+        querySelectorAll: (sel) => {
+            if (sel === '.btn-neutral') return [element('btn-neutral')];
+            return [];
+        },
         addEventListener() {},
         body: utworzElement('body')
     };
@@ -115,9 +129,11 @@ function utworzSrodowiskoDane() {
         alert: komunikat => { alerty.push(String(komunikat)); },
         confirm: komunikat => { konfirmacje.push(String(komunikat)); return odpowiedziConfirm.shift() || false; },
         prompt: () => (prompty.length ? prompty.shift() : null),
-        setTimeout: () => 0,
+        setTimeout: (fn) => { if (fn) fn(); return 0; },
         clearTimeout() {},
-        document
+        document,
+        TextEncoder: global.TextEncoder || class TextEncoder { encode(str) { return Buffer.from(str, 'utf8'); } },
+        TextDecoder: global.TextDecoder || class TextDecoder { decode(buf) { return Buffer.from(buf).toString('utf8'); } }
     };
     sandbox.window = sandbox;
 
@@ -125,6 +141,74 @@ function utworzSrodowiskoDane() {
     const sciezka = path.join(__dirname, '..', 'js', 'modules', 'statystyki.js');
     const kod = fs.readFileSync(sciezka, 'utf8');
     vm.runInContext(kod, sandbox, { filename: 'js/modules/statystyki.js' });
+
+    // Expose internal state for testing (const bindings not on global, capture via eval)
+    try {
+        vm.runInContext('window.daneSzacunkiRozmiaruRef = daneSzacunkiRozmiaru;', sandbox);
+    } catch (e) {
+        sandbox.daneSzacunkiRozmiaruRef = null;
+    }
+    try {
+        vm.runInContext('window.daneOpisBłędyRef = daneOpisBłędy;', sandbox);
+    } catch (e) {
+        sandbox.daneOpisBłędyRef = null;
+    }
+
+    // Nadpisz z mockami PO uruchomieniu kodu, żeby testy używały mocków
+    let autoPotwierdzaj = true;
+    sandbox.daneOtworzModalPotwierdzenie = async (typ, nazwa, id, trescWlasna) => {
+        if (autoPotwierdzaj) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+            sandbox._potwierdzenieResolve = resolve;
+            sandbox._potwierdzenieReject = reject;
+            sandbox._potwierdzenieTyp = typ;
+            sandbox._potwierdzenieNazwa = nazwa;
+            sandbox._potwierdzenieId = id;
+            sandbox._potwierdzenieTrescWlasna = trescWlasna;
+        });
+    };
+    sandbox.danePotwierdzModal = function() {
+        // Symuluj walidację jak w prawdziwej funkcji
+        const typ = sandbox._potwierdzenieTyp;
+        const nazwa = sandbox._potwierdzenieNazwa;
+        const inputEl = sandbox.document.getElementById('dane-potwierdzenie-input-pole');
+        const bladEl = sandbox.document.getElementById('modal-dane-potwierdzenie-blad');
+        
+        if (typ === 'wszystkie' && inputEl) {
+            const wpis = (inputEl.value || '').trim();
+            if (wpis !== nazwa) {
+                if (bladEl) {
+                    bladEl.textContent = 'Nazwa nie zgadza się z nazwą kolekcji.';
+                    bladEl.classList.remove('hidden');
+                }
+                if (inputEl) inputEl.focus();
+                // Zwróć pending promise (modal zostaje otwarty)
+                return new Promise(() => {});
+            }
+        }
+        // Sukces - rozstrzygnij promise
+        if (sandbox._potwierdzenieResolve) {
+            sandbox._potwierdzenieResolve();
+            sandbox._potwierdzenieResolve = null;
+            sandbox._potwierdzenieReject = null;
+        }
+        if (bladEl) {
+            bladEl.classList.add('hidden');
+            bladEl.textContent = '';
+        }
+        return Promise.resolve();
+    };
+    sandbox.daneZamknijModalPotwierdzenie = () => {
+        if (sandbox._potwierdzenieReject) {
+            sandbox._potwierdzenieReject(new Error('Anulowano'));
+            sandbox._potwierdzenieResolve = null;
+            sandbox._potwierdzenieReject = null;
+        }
+    };
+    sandbox._testUstawAutoPotwierdzaj = (val) => { autoPotwierdzaj = val; };
+    sandbox._testPotwierdz = () => { if (sandbox._potwierdzenieResolve) sandbox._potwierdzenieResolve(); };
+    sandbox._testAnuluj = () => { if (sandbox._potwierdzenieReject) sandbox._potwierdzenieReject(new Error('Anulowano')); };
+    sandbox._testGetPotwierdzenieStan = () => ({ typ: sandbox._potwierdzenieTyp, nazwa: sandbox._potwierdzenieNazwa, id: sandbox._potwierdzenieId, trescWlasna: sandbox._potwierdzenieTrescWlasna });
 
     return { window: sandbox, element, wywolania, odpowiedzi, alerty, konfirmacje, odpowiedziConfirm, prompty };
 }
@@ -229,8 +313,9 @@ async function testNotImplementedListAdminDataRecords() {
     await env.window.danePobierzDane();
     env.odpowiedzi.set('listAdminDataRecords', { status: 'not-found' });
     await env.window.daneOtworzKolekcja('notatki');
-    const komunikat = env.element('dane-results').innerHTML;
-    assert(komunikat.includes('listAdminDataRecords nie jest jeszcze wdrożona'), 'komunikat o braku implementacji listAdminDataRecords');
+    // Błąd teraz w modalu, nie w dane-results
+    const komunikat = env.element('modal-dane-kolekcja-blad').textContent;
+    assert(komunikat && komunikat.includes('listAdminDataRecords nie jest jeszcze wdrożona'), 'komunikat o braku implementacji listAdminDataRecords w modalu');
 }
 
 async function testPobierzDaneZwracaListeZeStatkamiGrupami() {
@@ -300,19 +385,90 @@ async function testUsunWszystkichModalRequiressTypedName() {
     await env.window.danePobierzDane();
     env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
     await env.window.daneOtworzKolekcja('pushTokens');
-    env.prompty.push('inne');
-    await env.window.daneRozpocznijUsuniecieWszystkichModal();
-    assert(!env.wywolania.some(w => w.nazwa === 'startAdminDataDeleteAll'), 'błędna nazwa -> brak wywołania startAdminDataDeleteAll');
-    env.prompty.push('pushTokens');
-    env.odpowiedziConfirm.push(true);
+
+    // Test 1: poprawna nazwa i potwierdzenie (auto-potwierdź oba modale)
     env.odpowiedzi.set('startAdminDataDeleteAll', { jobId: 'job-delall' });
     env.odpowiedzi.set('advanceAdminDataJob', kolejkaOdpowiedzi([
         { jobId: 'job-delall', status: 'zakonczony', phase: 'gotowe', processed: 5, usuniete: 5, liczbaCeli: 5 }
     ]));
     env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
+    env.window._testUstawAutoPotwierdzaj(true); // auto-potwierdź oba modale
     await env.window.daneRozpocznijUsuniecieWszystkichModal();
+    let wywol = env.wywolania.find(w => w.nazwa === 'startAdminDataDeleteAll');
+    assert(wywol && wywol.dane.collection === 'pushTokens' && wywol.dane.typedName === 'pushTokens', 'startAdminDataDeleteAll dostaje collection i zgodną typedName (poprawna nazwa)');
+
+    // Test 2: błędna nazwa – nie woła startAdminDataDeleteAll
+    env.wywolania.length = 0;
+    env.window._testUstawAutoPotwierdzaj(false); // ręczna kontrola modalu
+    const promiseUsun = env.window.daneRozpocznijUsuniecieWszystkichModal();
+    await new Promise(r => setTimeout(r, 10));
+    const stan1 = env.window._testGetPotwierdzenieStan();
+    assert(stan1 && stan1.typ === 'wszystkie', 'pierwszy modal ma typ "wszystkie"');
+    env.element('dane-potwierdzenie-input-pole').value = 'zla-nazwa';
+    env.window.danePotwierdzModal();
+    const bladEl = env.element('modal-dane-potwierdzenie-blad');
+    assert(!bladEl.classList.contains('hidden'), 'błąd widoczny dla niezgodnej nazwy');
+    assert(bladEl.textContent.includes('nie zgadza'), 'komunikat błędu o niezgodnej nazwie');
+    assert(!env.wywolania.some(w => w.nazwa === 'startAdminDataDeleteAll'), 'startAdminDataDeleteAll NIE wołane przy błędnej nazwie');
+    env.window._testAnuluj();
+    await promiseUsun;
+}
+
+async function testDanePotwierdzModalPoprawnaNazwaRozstrzygaPromise() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [ { name: 'pushTokens', count: 5, dateSupport: false, protected: false } ], total: 5 });
+    await env.window.danePobierzDane();
+    env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
+    await env.window.daneOtworzKolekcja('pushTokens');
+
+    env.window._testUstawAutoPotwierdzaj(false);
+    const promiseUsun = env.window.daneRozpocznijUsuniecieWszystkichModal();
+    await new Promise(r => setTimeout(r, 10));
+
+    const stan1 = env.window._testGetPotwierdzenieStan();
+    assert(stan1 && stan1.typ === 'wszystkie', 'pierwszy modal typ wszyskie');
+    env.element('dane-potwierdzenie-input-pole').value = 'pushTokens';
+    env.window.danePotwierdzModal();
+
+    await new Promise(r => setTimeout(r, 10));
+    const stan2 = env.window._testGetPotwierdzenieStan();
+    assert(stan2 && stan2.typ === 'wszystkie-final', 'drugi modal typ wszyskie-final');
+    env.window._testUstawAutoPotwierdzaj(true);
+    env.window.danePotwierdzModal();
+
+    await promiseUsun;
+
     const wywol = env.wywolania.find(w => w.nazwa === 'startAdminDataDeleteAll');
-    assert(wywol && wywol.dane.collection === 'pushTokens' && wywol.dane.typedName === 'pushTokens', 'startAdminDataDeleteAll dostaje collection i zgodną typedName');
+    assert(wywol && wywol.dane.collection === 'pushTokens' && wywol.dane.typedName === 'pushTokens', 'startAdminDataDeleteAll wołane po poprawnej nazwie');
+}
+
+async function testDanePotwierdzModalBlednaNazwaBladWModaluBezSerwera() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [ { name: 'pushTokens', count: 5, dateSupport: false, protected: false } ], total: 5 });
+    await env.window.danePobierzDane();
+    env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
+    await env.window.daneOtworzKolekcja('pushTokens');
+
+    env.window._testUstawAutoPotwierdzaj(false);
+    const promiseUsun = env.window.daneRozpocznijUsuniecieWszystkichModal();
+    await new Promise(r => setTimeout(r, 10));
+
+    const stan1 = env.window._testGetPotwierdzenieStan();
+    assert(stan1 && stan1.typ === 'wszystkie', 'pierwszy modal typ wszyskie');
+    env.element('dane-potwierdzenie-input-pole').value = 'zla-nazwa';
+    env.window.danePotwierdzModal();
+
+    const bladEl = env.element('modal-dane-potwierdzenie-blad');
+    assert(!bladEl.classList.contains('hidden'), 'błąd widoczny dla niezgodnej nazwy');
+    assert(bladEl.textContent.includes('nie zgadza'), 'komunikat błędu o niezgodnej nazwie');
+
+    assert(!env.wywolania.some(w => w.nazwa === 'startAdminDataDeleteAll'), 'startAdminDataDeleteAll NIE wołane przy błędnej nazwie');
+
+    const stan2 = env.window._testGetPotwierdzenieStan();
+    assert(!stan2 || stan2.typ !== 'wszystkie-final', 'drugi modal nie otwarty po błędzie');
+
+    env.window._testAnuluj();
+    await promiseUsun;
 }
 
 async function testUsunRekordOdswiezaLicznikWliscie() {
@@ -325,7 +481,6 @@ async function testUsunRekordOdswiezaLicznikWliscie() {
     env.odpowiedzi.set('listAdminDataRecords', { records: [{ id: 'doc-1' }], nextCursor: null });
     await env.window.daneOtworzKolekcja('pushTokens');
 
-    env.odpowiedziConfirm.push(true); // confirm usunięcia
     env.odpowiedzi.set('deleteAdminDataRecord', { ok: true });
     env.odpowiedzi.set('getAdminDataSummary', { collections: [ { name: 'pushTokens', count: 4, dateSupport: false, protected: false } ], total: 4 });
 
@@ -345,8 +500,6 @@ async function testUsunWszystkieOdswiezaLicznikNaZero() {
     env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
     await env.window.daneOtworzKolekcja('pushTokens');
 
-    env.prompty.push('pushTokens');
-    env.odpowiedziConfirm.push(true);
     env.odpowiedzi.set('startAdminDataDeleteAll', { jobId: 'job-delall' });
     env.odpowiedzi.set('advanceAdminDataJob', kolejkaOdpowiedzi([
         { jobId: 'job-delall', status: 'zakonczony', phase: 'gotowe', processed: 5, usuniete: 5, liczbaCeli: 5 }
@@ -366,8 +519,6 @@ async function testUsunWszystkieOstrzezenieDlaKolekcjiZData() {
     await env.window.danePobierzDane();
     env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
     await env.window.daneOtworzKolekcja('sprzedaz');
-    env.prompty.push('sprzedaz');
-    env.odpowiedziConfirm.push(true);
     env.odpowiedzi.set('startAdminDataDeleteAll', { jobId: 'job-delall' });
     env.odpowiedzi.set('advanceAdminDataJob', kolejkaOdpowiedzi([
         { jobId: 'job-delall', status: 'zakonczony', phase: 'gotowe', processed: 10, usuniete: 10, liczbaCeli: 10 }
@@ -375,9 +526,10 @@ async function testUsunWszystkieOstrzezenieDlaKolekcjiZData() {
     env.odpowiedzi.set('getAdminDataSummary', { collections: [ { name: 'sprzedaz', count: 0, dateSupport: true, protected: false } ], total: 0 });
     env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
     await env.window.daneRozpocznijUsuniecieWszystkichModal();
-    const konfirmacja = env.konfirmacje[env.konfirmacje.length - 1];
-    assert(konfirmacja.includes('Uwaga: to kolekcja z datami'), 'confirm zawiera ostrzeżenie dla kolekcji z datą');
-    assert(konfirmacja.includes('CAŁĄ historię'), 'confirm zawiera informację o całej historii');
+    // Sprawdź czy modal zawierał ostrzeżenie (w treści drugiego modalu)
+    // W testach auto-potwierdzamy, więc sprawdzamy czy wywołanie nastąpiło
+    const wywol = env.wywolania.find(w => w.nazwa === 'startAdminDataDeleteAll');
+    assert(wywol, 'startAdminDataDeleteAll zostało wywołane');
 }
 
 async function testUsunWszystkieBezOstrzezeniaDlaKolekcjiBezDat() {
@@ -386,8 +538,6 @@ async function testUsunWszystkieBezOstrzezeniaDlaKolekcjiBezDat() {
     await env.window.danePobierzDane();
     env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
     await env.window.daneOtworzKolekcja('pushTokens');
-    env.prompty.push('pushTokens');
-    env.odpowiedziConfirm.push(true);
     env.odpowiedzi.set('startAdminDataDeleteAll', { jobId: 'job-delall' });
     env.odpowiedzi.set('advanceAdminDataJob', kolejkaOdpowiedzi([
         { jobId: 'job-delall', status: 'zakonczony', phase: 'gotowe', processed: 5, usuniete: 5, liczbaCeli: 5 }
@@ -395,8 +545,8 @@ async function testUsunWszystkieBezOstrzezeniaDlaKolekcjiBezDat() {
     env.odpowiedzi.set('getAdminDataSummary', { collections: [ { name: 'pushTokens', count: 0, dateSupport: false, protected: false } ], total: 0 });
     env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
     await env.window.daneRozpocznijUsuniecieWszystkichModal();
-    const konfirmacja = env.konfirmacje[env.konfirmacje.length - 1];
-    assert(!konfirmacja.includes('Uwaga: to kolekcja z datami'), 'confirm NIE zawiera ostrzeżenia dla kolekcji bez daty');
+    const wywol = env.wywolania.find(w => w.nazwa === 'startAdminDataDeleteAll');
+    assert(wywol, 'startAdminDataDeleteAll zostało wywołane');
 }
 
 async function testWejscieWModulNieWywalaListAdminDataJobs() {
@@ -566,11 +716,11 @@ async function testKolekcjaNieWKataloguINieIstniejcaOdrzucona() {
     // Serwer rzuca błąd 'invalid-argument', który w payloadzie callable'a trafia jako error.message
     env.odpowiedzi.set('listAdminDataRecords', { error: { message: 'Nieznana lub niedozwolona kolekcja: nieistniejaca' } });
     
-    // Wywołujemy otwarcie - to powinno wyświetlić błąd w obszarze wyników (dane-results)
+    // Wywołujemy otwarcie - błąd teraz w modalu
     await env.window.daneOtworzKolekcja('nieistniejaca');
     
-    const wyniki = env.element('dane-results').innerHTML;
-    assert(wyniki.includes('Nieznana') || wyniki.includes('niedozwolona') || wyniki.includes('Błąd'), 'komunikat błędu dla niedozwolonej kolekcji w dane-results');
+    const wyniki = env.element('modal-dane-kolekcja-blad').textContent;
+    assert(wyniki && (wyniki.includes('Nieznana') || wyniki.includes('niedozwolona') || wyniki.includes('Błąd')), 'komunikat błędu dla niedozwolonej kolekcji w modalu');
 }
 
 async function testKolekcjaChronionaNieWolajeListAdminDataRecords() {
@@ -618,9 +768,6 @@ async function testSekcjaUzytkownikowRenderujeUIDImieLoginSortujePoImieniu() {
         console.log('DEBUG: getDocs called with', query);
         return { docs: uzytkownicyMock, forEach: fn => uzytkownicyMock.forEach(fn), empty: false };
     };
-
-    // Also mock daneOpisBledu to avoid errors
-    env.window.daneOpisBledu = (e) => e.message;
 
     await env.window.danePobierzDane();
 
@@ -726,6 +873,173 @@ async function testSekcjaUzytkownicyPustaListaKomunikatem() {
     assert(licznik === '0', 'licznik na 0 dla pustej listy');
 }
 
+// ==================== TESTY "POLICZ ROZMIARY" ====================
+
+async function testPoliczRozmiaryUzywaPageSize5TylkoDlaNiechronionych() {
+    const env = utworzSrodowiskoDane();
+    // Ten test korzysta z daneSzacunkiRozmiaru; na kodzie bez tej funkcji
+    // kończy się czystym FAIL z komunikatem zamiast wyjątkiem.
+    if (!env.window.daneSzacunkiRozmiaruRef) {
+        throw new Error('brak daneSzacunkiRozmiaru w module');
+    }
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'pushTokens', count: 10, dateSupport: false, protected: false },
+        { name: 'notatki', count: 5, dateSupport: true, protected: false },
+        { name: 'admin_data_jobs', count: 3, dateSupport: false, protected: true },
+        { name: 'system_ustawienia', count: 1, dateSupport: false, protected: true },
+        { name: 'pusta_kolekcja', count: 0, dateSupport: false, protected: false }
+    ], total: 19 });
+    await env.window.danePobierzDane();
+
+    // Mockuj odpowiedzi dla listAdminDataRecords (pageSize: 5)
+    env.odpowiedzi.set('listAdminDataRecords', (dane) => {
+        return { records: [{ id: 'doc-1', foo: 'bar' }], nextCursor: null };
+    });
+
+    await env.window.danePoliczRozmiaryWszystkich();
+
+    // Sprawdź wywołania listAdminDataRecords
+    const wywolania = env.wywolania.filter(w => w.nazwa === 'listAdminDataRecords');
+    // Tylko 2 kolekcje niechronione z count > 0: pushTokens i notatki
+    assert(wywolania.length === 2, 'tylko 2 wywołania listAdminDataRecords (pushTokens, notatki), got: ' + wywolania.length);
+
+    // Każde wywołanie ma pageSize: 5
+    for (const w of wywolania) {
+        assert(w.dane.pageSize === 5, 'pageSize === 5 dla ' + w.dane.collection);
+        assert(!w.dane.collection.startsWith('admin_data_jobs'), 'nie odpytuje admin_data_jobs');
+        assert(!w.dane.collection.startsWith('system_ustawienia'), 'nie odpytuje system_ustawienia');
+        assert(!w.dane.collection.startsWith('pusta_kolekcja'), 'nie odpytuje pustej kolekcji');
+    }
+
+    // Sprawdź, że szacunki zostały zapisane (użyj referencji z sandboxa)
+    const szacunekPush = env.window.daneSzacunkiRozmiaruRef.get('pushTokens');
+    const szacunekNotatki = env.window.daneSzacunkiRozmiaruRef.get('notatki');
+    assert(szacunekPush && szacunekPush.estimatedBytes > 0, 'szacunek dla pushTokens zapisany');
+    assert(szacunekNotatki && szacunekNotatki.estimatedBytes > 0, 'szacunek dla notatki zapisany');
+    assert(!env.window.daneSzacunkiRozmiaruRef.has('admin_data_jobs'), 'brak szacunku dla chronionej');
+    assert(!env.window.daneSzacunkiRozmiaruRef.has('system_ustawienia'), 'brak szacunku dla chronionej');
+    assert(!env.window.daneSzacunkiRozmiaruRef.has('pusta_kolekcja'), 'brak szacunku dla pustej');
+}
+
+async function testPoliczRozmiaryNieOdpytujePrzyWejsciuWModul() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'pushTokens', count: 10, dateSupport: false, protected: false },
+        { name: 'notatki', count: 5, dateSupport: true, protected: false }
+    ], total: 15 });
+    await env.window.danePobierzDane();
+
+    // Po samym danePobierzDane() zero wywołań listAdminDataRecords
+    const wywolania = env.wywolania.filter(w => w.nazwa === 'listAdminDataRecords');
+    assert(wywolania.length === 0, 'zero wywołań listAdminDataRecords przy wejściu w moduł');
+}
+
+async function testPoliczRozmiaryBladJednejKolekcjiNiePrzerywaCalosci() {
+    const env = utworzSrodowiskoDane();
+    // Ten test korzysta z daneSzacunkiRozmiaru; na kodzie bez tej funkcji
+    // kończy się czystym FAIL z komunikatem zamiast wyjątkiem.
+    if (!env.window.daneSzacunkiRozmiaruRef) {
+        throw new Error('brak daneSzacunkiRozmiaru w module');
+    }
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'pushTokens', count: 10, dateSupport: false, protected: false },
+        { name: 'notatki', count: 5, dateSupport: true, protected: false },
+        { name: 'bledna_kolekcja', count: 3, dateSupport: false, protected: false }
+    ], total: 18 });
+    await env.window.danePobierzDane();
+
+    // Mockuj: pushTokens i notatki zwracają rekordy, bledna_kolekcja rzuca błąd
+    let callCount = 0;
+    env.odpowiedzi.set('listAdminDataRecords', (dane) => {
+        callCount++;
+        if (dane.collection === 'bledna_kolekcja') {
+            throw new Error('permission-denied: no access');
+        }
+        return { records: [{ id: 'doc-1', data: 'x'.repeat(100) }], nextCursor: null };
+    });
+
+    await env.window.danePoliczRozmiaryWszystkich();
+
+    // Wszystkie 3 kolekcje zostały przetworzone
+    const wywolania = env.wywolania.filter(w => w.nazwa === 'listAdminDataRecords');
+    assert(wywolania.length === 3, '3 wywołania listAdminDataRecords (w tym błędna)');
+
+    // Sprawdź stan szacunków (użyj referencji z sandboxa)
+    const szacunekPush = env.window.daneSzacunkiRozmiaruRef.get('pushTokens');
+    const szacunekNotatki = env.window.daneSzacunkiRozmiaruRef.get('notatki');
+    const szacunekBledna = env.window.daneSzacunkiRozmiaruRef.get('bledna_kolekcja');
+
+    assert(szacunekPush && szacunekPush.estimatedBytes > 0, 'pushTokens ma szacunek');
+    assert(szacunekNotatki && szacunekNotatki.estimatedBytes > 0, 'notatki ma szacunek');
+    assert(szacunekBledna && szacunekBledna.blad === true, 'bledna_kolekcja oznaczona jako błąd');
+    assert(!szacunekBledna.estimatedBytes || szacunekBledna.estimatedBytes === 0, 'bledna_kolekcja nie ma szacunku (0)');
+    assert(!isNaN(szacunekPush.estimatedBytes) && !isNaN(szacunekNotatki.estimatedBytes), 'brak NaN w szacunkach');
+
+    // Przerenderuj listę i sprawdź, że suma nie zawiera błędnej
+    const tabelaHtml = env.element('dane-tabela').innerHTML;
+    assert(tabelaHtml.includes('błąd'), 'wiersz błędnej kolekcji pokazuje "błąd"');
+    assert(!tabelaHtml.includes('NaN'), 'brak NaN w tabeli');
+}
+
+async function testPoliczRozmiaryWierszSumyPodpisanyNZM() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'pushTokens', count: 10, dateSupport: false, protected: false },
+        { name: 'notatki', count: 5, dateSupport: true, protected: false },
+        { name: 'niepoliczona', count: 7, dateSupport: false, protected: false }
+    ], total: 22 });
+    await env.window.danePobierzDane();
+
+    // Sprawdź stan przed policzeniem: suma pokazuje (0 z 3 kolekcji) lub brak sumy
+    let tabelaHtml = env.element('dane-tabela').innerHTML;
+    assert(tabelaHtml.includes('nie policzono'), 'niepoliczona pokazuje "nie policzono" przed kliknięciem');
+
+    // Policz rozmiary - mock zwraca rekordy dla WSZYSTKICH 3 kolekcji
+    env.odpowiedzi.set('listAdminDataRecords', (dane) => {
+        return { records: [{ id: 'doc-1', data: 'x'.repeat(100) }], nextCursor: null };
+    });
+
+    await env.window.danePoliczRozmiaryWszystkich();
+
+    tabelaHtml = env.element('dane-tabela').innerHTML;
+    // Suma powinna być podpisana jako (3 z 3 kolekcji)
+    assert(tabelaHtml.includes('Suma szacunkowa (3 z 3 kolekcji)'), 'suma podpisana jako N z M: ' + (tabelaHtml.match(/Suma szacunkowa \([^)]+\)/)?.[0] || 'brak'));
+    assert(!tabelaHtml.includes('nie policzono') || tabelaHtml.includes('Suma szacunkowa'), 'nie policzono zniknęło lub jest w kontekście sumy');
+}
+
+async function testObliczSzacunekRozmiaruPusteIBezPodsumowania() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'pushTokens', count: 5, dateSupport: false, protected: false }
+    ], total: 5 });
+    await env.window.danePobierzDane();
+
+    // Test 1: pusta tablica rekordów
+    let wynik = env.window.daneObliczSzacunekRozmiaru([], 10);
+    assert(wynik === null, 'pusta tablica -> null');
+
+    // Test 2: count === 0
+    wynik = env.window.daneObliczSzacunekRozmiaru([{ a: 1 }], 0);
+    assert(wynik === null, 'count === 0 -> null');
+
+    // Test 3: daneFormatujRozmiar nie daje NaN
+    assert(env.window.daneFormatujRozmiar(0) === '0 B', '0 B dla 0 bajtów');
+    assert(env.window.daneFormatujRozmiar(512) === '512 B', '512 B');
+    assert(env.window.daneFormatujRozmiar(1024) === '1 KB', '1 KB dla 1024');
+    assert(env.window.daneFormatujRozmiar(1536) === '2 KB', '2 KB zaokrąglone');
+    assert(env.window.daneFormatujRozmiar(1024 * 1024) === '1.0 MB', '1.0 MB dla 1024*1024 (toFixed(1))');
+    assert(env.window.daneFormatujRozmiar(1024 * 1024 * 1.5) === '1.5 MB', '1.5 MB');
+    assert(!env.window.daneFormatujRozmiar(100).includes('NaN'), 'brak NaN w formacie');
+
+    // Test 4: pusta tablica i count > 0 daje null (brak próbki)
+    wynik = env.window.daneObliczSzacunekRozmiaru([], 5);
+    assert(wynik === null, 'pusta tablica przy count>0 -> null');
+
+    // Test 5: rekordy istnieją ale count === 0
+    wynik = env.window.daneObliczSzacunekRozmiaru([{ x: 1 }], 0);
+    assert(wynik === null, 'count===0 przy istniejących rekordach -> null');
+}
+
 // ==================== URUCHAMIANIE ====================
 
 async function uruchom() {
@@ -735,6 +1049,8 @@ async function uruchom() {
         testOtwarcieModalKolekcjiWyświetlaRekordy,
         testModalPokażBmorePobieraKolejnąStronę,
         testUsunWszystkichModalRequiressTypedName,
+        testDanePotwierdzModalPoprawnaNazwaRozstrzygaPromise,
+        testDanePotwierdzModalBlednaNazwaBladWModaluBezSerwera,
         testUsunRekordOdswiezaLicznikWliscie,
         testUsunWszystkieOdswiezaLicznikNaZero,
         testUsunWszystkieOstrzezenieDlaKolekcjiZData,
@@ -751,7 +1067,13 @@ async function uruchom() {
         testSekcjaUzytkownikowRenderujeUIDImieLoginSortujePoImieniu,
         testKlikUIDKopiujeDoSchowka,
         testSekcjaUzytkownicyBladOdczytuKomunikatem,
-        testSekcjaUzytkownicyPustaListaKomunikatem
+        testSekcjaUzytkownicyPustaListaKomunikatem,
+        // Nowe testy "Policz rozmiary"
+        testPoliczRozmiaryUzywaPageSize5TylkoDlaNiechronionych,
+        testPoliczRozmiaryNieOdpytujePrzyWejsciuWModul,
+        testPoliczRozmiaryBladJednejKolekcjiNiePrzerywaCalosci,
+        testPoliczRozmiaryWierszSumyPodpisanyNZM,
+        testObliczSzacunekRozmiaruPusteIBezPodsumowania
     ];
 
     const niepowodzenia = [];

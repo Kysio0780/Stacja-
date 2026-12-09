@@ -544,7 +544,13 @@
                         <input type="search" id="dane-szukaj" placeholder="Szukaj kolekcji…" oninput="window.daneRenderujTabele()" aria-label="Szukaj kolekcji">
                     </div>
                 </div>
-                <button id="dane-analizuj" onclick="window.danePobierzDane()" class="btn-info"><svg class="bi" aria-hidden="true"><use href="#bi-database"/></svg>Pobierz dane z serwera</button>
+                <div class="dane-filtry-wiersz" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px;">
+                    <button id="dane-analizuj" onclick="window.danePobierzDane()" class="btn-info"><svg class="bi" aria-hidden="true"><use href="#bi-database"/></svg>Pobierz dane z serwera</button>
+                    <button id="dane-policz-rozmiary" onclick="window.danePoliczRozmiaryWszystkich()" class="btn-secondary" disabled title="Kliknij, aby policzyć szacunkowe rozmiary kolekcji (5 odczytów na kolekcję)">
+                        <svg class="bi" aria-hidden="true"><use href="#bi-calculator"/></svg>Policz rozmiary
+                    </button>
+                    <span id="dane-policz-rozmiary-status" class="text-muted" style="font-size:0.85em;"></span>
+                </div>
 
                 <div id="dane-postep" aria-live="polite"></div>
                 <p id="dane-podsumowanie" class="text-muted dane-podsumowanie" aria-live="polite"></p>
@@ -577,6 +583,7 @@
         <div id="modal-dane-kolekcja" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width:560px;">
                 <h4 id="modal-dane-kolekcja-tytul"></h4>
+                <div id="modal-dane-kolekcja-blad" class="error hidden" aria-live="polite" style="margin: 8px 0;"></div>
                 <div id="modal-dane-kolekcja-lista" class="table-responsive"></div>
                 <div id="modal-dane-kolekcja-more" style="margin-top:8px;"></div>
                 <div id="modal-dane-kolekcja-akcje" style="margin-top:14px;"></div>
@@ -585,6 +592,24 @@
                 </div>
             </div>
         </div>
+
+        <!-- MODAL POTWIERDZENIA (usuwanie rekordu / usuwanie wszystkich) -->
+        <div id="modal-dane-potwierdzenie" class="modal-overlay hidden" role="dialog" aria-modal="true">
+            <div class="modal-content" style="max-width:480px;">
+                <h4 id="modal-dane-potwierdzenie-tytul"></h4>
+                <div id="modal-dane-potwierdzenie-tresc" style="margin: 12px 0;"></div>
+                <div id="modal-dane-potwierdzenie-input" class="hidden" style="margin: 12px 0;">
+                    <label for="dane-potwierdzenie-input-pole" id="dane-potwierdzenie-input-label" style="display:block; margin-bottom:6px; font-weight:600;"></label>
+                    <input type="text" id="dane-potwierdzenie-input-pole" style="width:100%; padding:8px; border:1px solid var(--border-color); border-radius:var(--radius-sm); font-family:monospace;">
+                </div>
+                <div id="modal-dane-potwierdzenie-blad" class="error hidden" aria-live="polite" style="margin: 8px 0;"></div>
+                <div class="actions-row" style="margin-top:14px;">
+                    <button onclick="window.daneZamknijModalPotwierdzenie()" class="btn-neutral" style="margin:0;">Anuluj</button>
+                    <button id="modal-dane-potwierdzenie-btn-ok" onclick="window.danePotwierdzModal()" class="btn-danger" style="margin:0 0 0 auto;">Potwierdź</button>
+                </div>
+            </div>
+        </div>
+
         <!-- MODAL DODAWANIA/EDYCJI PROMOCJI -->
         <div id="modal-marketing" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width:560px;">
@@ -1874,7 +1899,7 @@
     <script defer src="js/modules/wiadomosci.js?v=20261208c"></script>
     <script defer src="js/modules/marketing.js?v=20261129b"></script>
     <script defer src="js/modules/finanse.js?v=20261203b"></script>
-    <script defer src="js/modules/statystyki.js?v=20261215d"></script>
+    <script defer src="js/modules/statystyki.js?v=20261215g"></script>
     <script defer src="js/modules/misje.js?v=20261203a"></script>
     <script defer src="js/modules/planogramy.js?v=20261129c"></script>
     <script defer src="js/modules/aparat.js?v=20261215b"></script>

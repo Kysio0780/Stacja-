@@ -765,7 +765,9 @@ let danePodsumowieZdalne = null;
 // Ładuje podsumowanie zdalne (getAdminDataSummary) i przerenderuje listę.
 async function daneWyladujPodsumowieZdalne() {
     const kontener = document.getElementById('dane-tabela');
+    const btnPolicz = document.getElementById('dane-policz-rozmiary');
     if (kontener) kontener.innerHTML = '<p class="text-muted">Ładowanie podsumowania z serwera…</p>';
+    if (btnPolicz) btnPolicz.disabled = true;
     try {
         const wynik = await daneWywolajDane('getAdminDataSummary', {});
         const brak = daneFunkcjaNiezaimplementowana('getAdminDataSummary', wynik);
@@ -783,6 +785,16 @@ async function daneWyladujPodsumowieZdalne() {
         return;
     }
     window.daneRenderujTabele();
+    // Włącz przycisk "Policz rozmiary" po załadowaniu danych
+    if (btnPolicz) {
+        const maKolekcjeDoOszacowania = (danePodsumowieZdalne.collections || []).some(c => !c.protected && c.count && c.count > 0);
+        btnPolicz.disabled = !maKolekcjeDoOszacowania;
+        if (maKolekcjeDoOszacowania) {
+            btnPolicz.title = 'Kliknij, aby policzyć szacunkowe rozmiary kolekcji (5 odczytów na kolekcję)';
+        } else {
+            btnPolicz.title = 'Brak niechronionych kolekcji z wpisami do oszacowania';
+        }
+    }
 }
 
 window.danePobierzDane = async function() {
@@ -930,12 +942,46 @@ function daneRenderujListeZdalne() {
     }
     const szukaj = (document.getElementById('dane-szukaj')?.value || '').trim().toLowerCase();
     const wszystkie = (danePodsumowieZdalne.collections || []).filter(c => !szukaj || c.name.toLowerCase().includes(szukaj));
+    
+    // Oblicz sumę szacunkową dla kolekcji, które mają szacunek
+    let sumaSzacunkowaBajty = 0;
+    let liczbaZSzacunkiem = 0;
+    // Policz wszystkie kolekcje, które MOGĄ zostać oszacowane (niechronione, count > 0)
+    let liczbaMozliwychDoOszacowania = 0;
+    for (const c of wszystkie) {
+        if (!c.protected && c.count && c.count > 0) {
+            liczbaMozliwychDoOszacowania++;
+        }
+        const szacunek = daneSzacunkiRozmiaru.get(c.name);
+        if (szacunek && szacunek.estimatedBytes && !szacunek.brakProbki && !szacunek.blad) {
+            sumaSzacunkowaBajty += szacunek.estimatedBytes;
+            liczbaZSzacunkiem++;
+        }
+    }
+    
     const grupy = [
         { klucz: 'date', tytul: 'Kolekcje z datą', pass: c => c.dateSupport && !c.protected },
         { klucz: 'nodate', tytul: 'Kolekcje bez daty', pass: c => !c.dateSupport && !c.protected },
         { klucz: 'chronione', tytul: 'Chronione', pass: c => c.protected }
     ];
     let html = '';
+    
+    // Dodaj wiersz sumy na górze (tylko jeśli są oszacowane kolekcje)
+    if (liczbaZSzacunkiem > 0 || liczbaMozliwychDoOszacowania > 0) {
+        const podpisSumy = liczbaMozliwychDoOszacowania > 0
+            ? `Suma szacunkowa (${liczbaZSzacunkiem} z ${liczbaMozliwychDoOszacowania} kolekcji)`
+            : `Suma szacunkowa (${liczbaZSzacunkiem} kolekcji)`;
+        html += `<div class="dane-suma" style="padding: 8px 12px; background: var(--bg-secondary); border-bottom: 1px solid var(--border-color); font-weight: 600; display: flex; justify-content: space-between; align-items: center;">
+            <span>${podpisSumy}</span>
+            <span>${liczbaZSzacunkiem > 0 ? daneFormatujRozmiar(sumaSzacunkowaBajty) : '—'}</span>
+        </div>`;
+    }
+    
+    // Uwaga o rozliczaniu Firestore
+    html += `<div class="dane-uwaga" style="padding: 6px 12px; background: #fff3cd; border-bottom: 1px solid var(--border-color); font-size: 0.85em; color: #856404;">
+        ⚠️ Uwaga: Firestore dolicza indeksy i min. 1 KB/dokument przy rozliczaniu zapisu. Powyższe wartości to szacunki rozmiaru samej treści JSON.
+    </div>`;
+    
     for (const g of grupy) {
         const wiersze = wszystkie.filter(g.pass);
         const otwarte = daneGrupyOtwarte.has(g.klucz);
@@ -945,19 +991,167 @@ function daneRenderujListeZdalne() {
         const wierszeHtml = wiersze.map(c => {
             const nazwaJs = ucieczkaJs(c.name);
             const chip = c.protected ? 'chroniona' : (c.dateSupport ? 'z datą' : 'bez daty');
-            return `<button type="button" class="dane-kol-row" onclick="window.daneOtworzKolekcja('${nazwaJs}')" aria-label="Otwórz ${ucieczkaHtml(c.name)}">${ucieczkaHtml(c.name)} (${c.count}) <span class="dane-kol-chip">${chip}</span></button>`;
+            const szacunek = daneSzacunkiRozmiaru.get(c.name);
+            let rozmiarHtml = '—';
+            if (szacunek) {
+                if (szacunek.estimatedBytes && !szacunek.brakProbki && !szacunek.blad) {
+                    rozmiarHtml = daneFormatujRozmiar(szacunek.estimatedBytes);
+                } else if (szacunek.blad) {
+                    rozmiarHtml = '<span class="text-danger" title="' + ucieczkaHtml(szacunek.bladTresc || 'błąd') + '">błąd</span>';
+                } else if (szacunek.brakProbki) {
+                    rozmiarHtml = '<span class="text-muted">brak próbki</span>';
+                }
+            } else if (!c.protected && c.count && c.count > 0) {
+                // Kolekcja niechroniona, count > 0, ale nie ma jeszcze szacunku (nie kliknięto "Policz rozmiary" i nie otwarto modala)
+                rozmiarHtml = '<span class="text-muted">nie policzono</span>';
+            } else if (c.protected || c.count === 0) {
+                // Chroniona lub pusta - pokaż —
+                rozmiarHtml = '—';
+            }
+            return `<button type="button" class="dane-kol-row" onclick="window.daneOtworzKolekcja('${nazwaJs}')" aria-label="Otwórz ${ucieczkaHtml(c.name)}">
+                <span class="dane-kol-nazwa">${ucieczkaHtml(c.name)} (${c.count}) <span class="dane-kol-chip">${chip}</span></span>
+                <span class="dane-kol-rozmiar" style="margin-left: auto; font-family: monospace; font-size: 0.9em; color: var(--text-muted);">${rozmiarHtml}</span>
+            </button>`;
         }).join('');
         html += `<div class="dane-grupa" data-grupa="${g.klucz}">${header}<div id="${panelId}" class="dane-grupa-panel"${zablokowane ? ' style="display:none"' : ''}>${wierszeHtml}</div></div>`;
     }
-    // console.log('[DEBUG] daneRenderujListeZdalne: about to set innerHTML, html length:', html.length);
     kontener.innerHTML = `<div class="dane-grupy">${html}</div>` +
         (wszystkie.length ? '' : '<p class="text-muted">Brak kolekcji pasujących do filtra.</p>');
-    // console.log('[DEBUG] daneRenderujListeZdalne: innerHTML set, new value:', kontener.innerHTML.substring(0, 200));
 }
 
 // ==================== MODAL KOLEKCJI DANYCH ====================
 let daneModalStan = null; // { nazwa, lista: [rekordy], nextCursor }
 const DANE_REKORDY_STRONA = 20;
+
+// Szacunkowe rozmiary kolekcji (klucz: nazwa kolekcji, wartość: { avgBytes, count, estimatedBytes })
+const daneSzacunkiRozmiaru = new Map();
+
+/**
+ * Oblicza szacunkowy rozmiar kolekcji na podstawie pobranych rekordów.
+ * @param {Array} rekordy - tablica rekordów z modalu (max 20)
+ * @param {number} totalCount - całkowita liczba wpisów z podsumowania
+ * @returns {Object|null} { avgBytes, count, estimatedBytes, estimatedKB } lub null jeśli brak danych
+ */
+function daneObliczSzacunekRozmiaru(rekordy, totalCount) {
+    if (!rekordy || !rekordy.length || !totalCount || totalCount <= 0) return null;
+    try {
+        const encoder = new TextEncoder();
+        let totalBytes = 0;
+        for (const r of rekordy) {
+            // Usuń pola systemowe przed serializacją
+            const kopia = { ...r };
+            delete kopia.id;
+            delete kopia.documentId;
+            const json = JSON.stringify(kopia);
+            totalBytes += encoder.encode(json).length;
+        }
+        const avgBytes = totalBytes / rekordy.length;
+        const estimatedBytes = Math.round(avgBytes * totalCount);
+        const estimatedKB = Math.round(estimatedBytes / 1024);
+        return { avgBytes: Math.round(avgBytes), count: totalCount, estimatedBytes, estimatedKB };
+    } catch (e) {
+        console.warn('Błąd obliczania szacunku rozmiaru:', e);
+        return null;
+    }
+}
+
+/**
+ * Formatuje bajty na czytelny ciąg (KB, MB).
+ * @param {number} bytes
+ * @returns {string}
+ */
+function daneFormatujRozmiar(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    const kb = bytes / 1024;
+    if (kb < 1024) return Math.round(kb) + ' KB';
+    return (kb / 1024).toFixed(1) + ' MB';
+}
+
+/**
+ * Oblicza szacunkowe rozmiary dla wszystkich niechronionych kolekcji z count > 0.
+ * Wywołuje listAdminDataRecords z pageSize: 5 dla każdej kolekcji.
+ * Wyniki zapisuje w daneSzacunkiRozmiaru i przerenderowuje listę.
+ */
+window.danePoliczRozmiaryWszystkich = async function() {
+    const btn = document.getElementById('dane-policz-rozmiary');
+    const statusEl = document.getElementById('dane-policz-rozmiary-status');
+    if (!btn || !danePodsumowieZdalne) return;
+
+    // Znajdź kolekcje do oszacowania: niechronione, count > 0
+    const kolekcjeDoOszacowania = (danePodsumowieZdalne.collections || [])
+        .filter(c => !c.protected && c.count && c.count > 0);
+
+    if (kolekcjeDoOszacowania.length === 0) {
+        if (statusEl) statusEl.textContent = 'Brak kolekcji do oszacowania (chronione lub puste).';
+        return;
+    }
+
+    // Koszt: 5 odczytów na kolekcję
+    const kosztOdczytow = kolekcjeDoOszacowania.length * 5;
+    if (statusEl) statusEl.textContent = `Liczenie ${kolekcjeDoOszacowania.length} kolekcji (koszt: ${kosztOdczytow} odczytów)…`;
+
+    btn.disabled = true;
+    btn.innerHTML = '<svg class="bi" aria-hidden="true"><use href="#bi-hourglass"/></svg>Liczenie…';
+
+    let policzono = 0;
+    let bledy = 0;
+    const komunikatyBledow = [];
+
+    for (const kol of kolekcjeDoOszacowania) {
+        policzono++;
+        if (statusEl) statusEl.textContent = `Liczę ${policzono} z ${kolekcjeDoOszacowania.length}: ${ucieczkaHtml(kol.name)}…`;
+
+        try {
+            const wynik = await daneWywolajDane('listAdminDataRecords', {
+                collection: kol.name,
+                pageSize: 5
+            });
+
+            if (wynik && wynik.error && wynik.error.message) {
+                throw new Error(wynik.error.message);
+            }
+            const brak = daneFunkcjaNiezaimplementowana('listAdminDataRecords', wynik);
+            if (brak) throw new Error(brak);
+            if (!wynik || !Array.isArray(wynik.records)) {
+                throw new Error('Odpowiedź nie zawiera records');
+            }
+
+            const szacunek = daneObliczSzacunekRozmiaru(wynik.records, kol.count);
+            if (szacunek) {
+                daneSzacunkiRozmiaru.set(kol.name, szacunek);
+            } else {
+                // Brak rekordów do próbki
+                daneSzacunkiRozmiaru.set(kol.name, { avgBytes: 0, count: kol.count, estimatedBytes: 0, estimatedKB: 0, brakProbki: true });
+            }
+        } catch (e) {
+            bledy++;
+            komunikatyBledow.push(`${kol.name}: ${daneOpisBłędu(e)}`);
+            // Oznacz jako błąd - nie ma szacunku
+            daneSzacunkiRozmiaru.set(kol.name, { avgBytes: 0, count: kol.count, estimatedBytes: 0, estimatedKB: 0, blad: true, bladTresc: String(e.message || e) });
+        }
+    }
+
+    // Przerenderuj listę z nowymi szacunkami
+    window.daneRenderujTabele();
+
+    // Przywróć przycisk
+    btn.disabled = false;
+    btn.innerHTML = '<svg class="bi" aria-hidden="true"><use href="#bi-arrow-clockwise"/></svg>Przelicz rozmiary';
+
+    // Podsumowanie
+    const liczbaZSzacunkiem = kolekcjeDoOszacowania.length - bledy;
+    if (statusEl) {
+        if (bledy === 0) {
+            statusEl.textContent = `Policzono ${liczbaZSzacunkiem} kolekcji (${kosztOdczytow} odczytów).`;
+        } else {
+            statusEl.textContent = `Policzono ${liczbaZSzacunkiem} z ${kolekcjeDoOszacowania.length} (${bledy} błędów, ${kosztOdczytow} odczytów). Szczegóły w konsoli.`;
+        }
+    }
+
+    if (bledy > 0) {
+        console.warn('Błędy przy szacowaniu rozmiarów:', komunikatyBledow);
+    }
+};
 
 window.daneOtworzKolekcja = async function(nazwa) {
     // Sprawdź czy kolekcja jest chroniona - jeśli tak, pokaż modal od razu bez wywołania serwera
@@ -993,26 +1187,43 @@ window.daneOtworzKolekcja = async function(nazwa) {
 };
 
 async function daneWyladujRekordyModal(nazwa) {
+    const bladModalEl = document.getElementById('modal-dane-kolekcja-blad');
     try {
         const wynik = await daneWywolajDane('listAdminDataRecords', { collection: nazwa, pageSize: DANE_REKORDY_STRONA });
         // Obsługa błędów zwracanych w payloadzie (dla kompatybilności z mockami i niektórymi trybami)
         if (wynik && wynik.error && wynik.error.message) {
-            danePokazKomunikat(`<span class="error">${ucieczkaHtml(wynik.error.message)}</span>`);
+            if (bladModalEl) {
+                bladModalEl.textContent = wynik.error.message;
+                bladModalEl.classList.remove('hidden');
+            }
             return;
         }
         const brak = daneFunkcjaNiezaimplementowana('listAdminDataRecords', wynik);
         if (brak) {
-            danePokazKomunikat('<span class="error">' + ucieczkaHtml(brak) + '</span>');
+            if (bladModalEl) {
+                bladModalEl.textContent = brak;
+                bladModalEl.classList.remove('hidden');
+            }
             return;
         }
         if (!wynik || !Array.isArray(wynik.records)) {
-            danePokazKomunikat(daneKomunikatNieMaPola('records', wynik));
+            if (bladModalEl) {
+                bladModalEl.textContent = daneKomunikatNieMaPola('records', wynik);
+                bladModalEl.classList.remove('hidden');
+            }
             return;
         }
         daneModalStan = { nazwa: nazwa, lista: wynik.records, nextCursor: wynik.nextCursor || null };
     } catch (e) {
-        danePokazKomunikat(`<span class="error">Nie udało się pobrać rekordów: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`);
+        if (bladModalEl) {
+            bladModalEl.textContent = 'Nie udało się pobrać rekordów: ' + daneOpisBłędu(e);
+            bladModalEl.classList.remove('hidden');
+        }
         return;
+    }
+    if (bladModalEl) {
+        bladModalEl.classList.add('hidden');
+        bladModalEl.textContent = '';
     }
     window.daneRenderujModalKolekcja();
 }
@@ -1020,14 +1231,22 @@ async function daneWyladujRekordyModal(nazwa) {
 window.daneWyladujDalszyStronRekordyModal = async function() {
     const stan = daneModalStan;
     if (!stan || !stan.nextCursor) return;
+    const bladModalEl = document.getElementById('modal-dane-kolekcja-blad');
     try {
         const wynik = await daneWywolajDane('listAdminDataRecords', { collection: stan.nazwa, pageSize: DANE_REKORDY_STRONA, cursor: stan.nextCursor });
         if (!wynik || !Array.isArray(wynik.records)) return;
         stan.lista = stan.lista.concat(wynik.records);
         stan.nextCursor = wynik.nextCursor || null;
     } catch (e) {
-        danePokazKomunikat(`<span class="error">Nie udało się pobrać kolejnej strony rekordów: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`);
+        if (bladModalEl) {
+            bladModalEl.textContent = 'Nie udało się pobrać kolejnej strony rekordów: ' + daneOpisBłędu(e);
+            bladModalEl.classList.remove('hidden');
+        }
         return;
+    }
+    if (bladModalEl) {
+        bladModalEl.classList.add('hidden');
+        bladModalEl.textContent = '';
     }
     window.daneRenderujModalKolekcja();
 };
@@ -1035,9 +1254,27 @@ window.daneWyladujDalszyStronRekordyModal = async function() {
 function daneRenderujModalKolekcja() {
     const lista = document.getElementById('modal-dane-kolekcja-lista');
     if (!lista || !daneModalStan) return;
+    // Wyczyść błąd przy przerenderowaniu
+    const bladModalEl = document.getElementById('modal-dane-kolekcja-blad');
+    if (bladModalEl) {
+        bladModalEl.classList.add('hidden');
+        bladModalEl.textContent = '';
+    }
     const stan = daneModalStan;
     const tytul = document.getElementById('modal-dane-kolekcja-tytul');
-    if (tytul) tytul.textContent = stan.nazwa + ' — ' + stan.lista.length + ' wpisów';
+    
+    // Oblicz szacunek rozmiaru jeśli mamy rekordy i podsumowanie
+    let szacunekInfo = '';
+    const meta = daneMetaKolekcjiZdalna(stan.nazwa);
+    if (meta && meta.count && stan.lista.length > 0) {
+        const szacunek = daneObliczSzacunekRozmiaru(stan.lista, meta.count);
+        if (szacunek) {
+            daneSzacunkiRozmiaru.set(stan.nazwa, szacunek);
+            szacunekInfo = ' — ok. ' + daneFormatujRozmiar(szacunek.estimatedBytes) + ' (szacunek z ' + stan.lista.length + ' wpisów)';
+        }
+    }
+    
+    if (tytul) tytul.textContent = stan.nazwa + ' — ' + stan.lista.length + ' wpisów' + szacunekInfo;
     let html = '';
     for (const r of stan.lista) {
         const id = (r && (r.id || r.documentId)) || '?';
@@ -1067,12 +1304,28 @@ function daneRenderujModalKolekcja() {
 
 
 window.daneUsunRekordModal = async function(nazwa, id) {
-    if (!confirm('Czy usunąć rekord ' + id + ' z kolekcji ' + nazwa + '?')) return;
+    // Potwierdzenie przez modal zamiast window.confirm()
+    try {
+        await daneOtworzModalPotwierdzenie('rekord', nazwa, id);
+    } catch (e) {
+        return; // Anulowano
+    }
+
+    // Pokaż błąd w modalu kolekcji (nie na stronie)
+    const bladModalEl = document.getElementById('modal-dane-kolekcja-blad');
+    if (bladModalEl) {
+        bladModalEl.classList.add('hidden');
+        bladModalEl.textContent = '';
+    }
+
     try {
         const wynik = await daneWywolajDane('deleteAdminDataRecord', { collection: nazwa, documentId: id });
         const brak = daneFunkcjaNiezaimplementowana('deleteAdminDataRecord', wynik);
         if (brak) {
-            danePokazKomunikat('<span class="error">' + ucieczkaHtml(brak) + '</span>');
+            if (bladModalEl) {
+                bladModalEl.textContent = brak;
+                bladModalEl.classList.remove('hidden');
+            }
             return;
         }
         const stan = daneModalStan;
@@ -1082,36 +1335,57 @@ window.daneUsunRekordModal = async function(nazwa, id) {
         }
         await daneWyladujPodsumowieZdalne();
     } catch (e) {
-        danePokazKomunikat(`<span class="error">Nie udało się usunąć rekordu: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`);
+        if (bladModalEl) {
+            bladModalEl.textContent = 'Nie udało się usunąć rekordu: ' + daneOpisBłędu(e);
+            bladModalEl.classList.remove('hidden');
+        }
     }
 };
 
 window.daneRozpocznijUsuniecieWszystkichModal = async function() {
     if (!daneModalStan) return;
     const nazwa = daneModalStan.nazwa;
-    const wpis = prompt('Wpisz nazwę kolekcji, aby potwierdzić usunięcie wszystkich jej wpisów:');
-    if (wpis === null) return;
-    if (wpis !== nazwa) {
-        danePokazKomunikat('<span class="error">Nazwa nie zgadza się z nazwą kolekcji. Usunięto nic.</span>');
-        return;
+
+    // Krok 1: Wpisanie nazwy kolekcji (zamiast prompt)
+    try {
+        await daneOtworzModalPotwierdzenie('wszystkie', nazwa);
+    } catch (e) {
+        return; // Anulowano
     }
-    // Ostrzeżenie dla kolekcji z datą (np. sprzedaż) — usuwasz CAŁĄ historię, nie zakres
+
+    // Krok 2: Ostrzeżenie dla kolekcji z datą + potwierdzenie końcowe
     const meta = daneMetaKolekcjiZdalna(nazwa);
     const maDateSupport = Boolean(meta && meta.dateSupport);
-    let potwierdzenie = 'Czy na pewno chcesz usunąć wszystkie wpisy z kolekcji ' + nazwa + '?';
+    let tresc = 'To usunie <strong>wszystkie</strong> wpisy z kolekcji <strong>' + ucieczkaHtml(nazwa) + '</strong>.';
     if (maDateSupport) {
-        potwierdzenie += '\\n\\n⚠️ Uwaga: to kolekcja z datami — usuniesz CAŁĄ historię, nie tylko zakres.';
+        tresc += '<br><br>⚠️ <strong>Uwaga:</strong> to kolekcja z datami — usuniesz <strong>CAŁĄ historię</strong>, nie tylko zakres.';
     }
-    if (!confirm(potwierdzenie)) return;
+
+    // Używamy daneOtworzModalPotwierdzenie z typem 'wszystkie-final' (bez pola input)
+    try {
+        await daneOtworzModalPotwierdzenie('wszystkie-final', nazwa, null, tresc);
+    } catch (e) {
+        return; // Anulowano
+    }
+
+    // Tutaj następuje po potwierdzeniu (resolve) lub anulowaniu (reject)
     try {
         const start = await daneWywolajDane('startAdminDataDeleteAll', { collection: nazwa, typedName: nazwa });
         const brak = daneFunkcjaNiezaimplementowana('startAdminDataDeleteAll', start);
         if (brak) {
-            danePokazKomunikat('<span class="error">' + ucieczkaHtml(brak) + '</span>');
+            const bladModalEl = document.getElementById('modal-dane-kolekcja-blad');
+            if (bladModalEl) {
+                bladModalEl.textContent = brak;
+                bladModalEl.classList.remove('hidden');
+            }
             return;
         }
         if (!start || typeof start !== 'object' || typeof start.jobId !== 'string') {
-            danePokazKomunikat(daneKomunikatNieMaPola('jobId', start));
+            const bladModalEl = document.getElementById('modal-dane-kolekcja-blad');
+            if (bladModalEl) {
+                bladModalEl.textContent = daneKomunikatNieMaPola('jobId', start);
+                bladModalEl.classList.remove('hidden');
+            }
             return;
         }
         const postep = document.getElementById('dane-postep');
@@ -1120,7 +1394,11 @@ window.daneRozpocznijUsuniecieWszystkichModal = async function() {
         await daneWyladujRekordyModal(nazwa);
         await daneWyladujPodsumowieZdalne();
     } catch (e) {
-        danePokazKomunikat(`<span class="error">Nie udało się rozpocząć usunięcia wszystkich: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`);
+        const bladModalEl = document.getElementById('modal-dane-kolekcja-blad');
+        if (bladModalEl) {
+            bladModalEl.textContent = 'Nie udało się rozpocząć usunięcia wszystkich: ' + daneOpisBłędu(e);
+            bladModalEl.classList.remove('hidden');
+        }
     }
 };
 
@@ -1143,7 +1421,115 @@ window.daneZamknijModalKoleja = window.daneZamknijModalKolecja = function() {
     }
 };
 
-// Zamykanie: przycisk, klik w tło, Escape.
+// ==================== MODAL POTWIERDZENIA (zastępuje window.confirm/prompt) ====================
+// Stan potwierdzenia: { typ: 'rekord'|'wszystkie', nazwa, id?, resolve, reject }
+let danePotwierdzenieStan = null;
+
+/** Otwiera modal potwierdzenia.
+ * @param {'rekord'|'wszystkie'|'wszystkie-final'} typ
+ * @param {string} nazwa - nazwa kolekcji
+ * @param {string} [id] - ID rekordu (dla typ='rekord')
+ * @param {string} [trescWlasna] - Własna treść HTML (dla typ='wszystkie-final')
+ * @returns {Promise<void>} - rozstrzygnięte gdy użytkownik kliknie Potwierdź/Anuluj
+ */
+window.daneOtworzModalPotwierdzenie = function(typ, nazwa, id, trescWlasna) {
+    return new Promise((resolve, reject) => {
+        const modal = document.getElementById('modal-dane-potwierdzenie');
+        const tytul = document.getElementById('modal-dane-potwierdzenie-tytul');
+        const tresc = document.getElementById('modal-dane-potwierdzenie-tresc');
+        const inputBox = document.getElementById('modal-dane-potwierdzenie-input');
+        const inputLabel = document.getElementById('dane-potwierdzenie-input-label');
+        const inputPole = document.getElementById('dane-potwierdzenie-input-pole');
+        const bladEl = document.getElementById('modal-dane-potwierdzenie-blad');
+        const btnOk = document.getElementById('modal-dane-potwierdzenie-btn-ok');
+
+        // Reset
+        bladEl.classList.add('hidden');
+        bladEl.textContent = '';
+        inputPole.value = '';
+        inputBox.classList.add('hidden');
+
+        if (typ === 'rekord') {
+            tytul.textContent = 'Potwierdź usunięcie rekordu';
+            tresc.innerHTML = 'Czy na pewno chcesz usunąć rekord <code>' + ucieczkaHtml(id) + '</code> z kolekcji <strong>' + ucieczkaHtml(nazwa) + '</strong>?';
+            btnOk.textContent = 'Usuń';
+        } else if (typ === 'wszystkie-final') {
+            tytul.textContent = 'Ostateczne potwierdzenie';
+            tresc.innerHTML = trescWlasna || 'To usunie <strong>wszystkie</strong> wpisy z kolekcji <strong>' + ucieczkaHtml(nazwa) + '</strong>.';
+            btnOk.textContent = 'Usuń wszystkie';
+        } else {
+            tytul.textContent = 'Potwierdź usunięcie wszystkich wpisów';
+            tresc.innerHTML = 'To usunie <strong>wszystkie</strong> wpisy z kolekcji <strong>' + ucieczkaHtml(nazwa) + '</strong>.';
+            // Dodaj pole do wpisania nazwy kolekcji
+            inputLabel.textContent = 'Wpisz nazwę kolekcji, aby potwierdzić:';
+            inputPole.placeholder = nazwa;
+            inputBox.classList.remove('hidden');
+            btnOk.textContent = 'Usuń wszystkie';
+        }
+
+        danePotwierdzenieStan = { typ, nazwa, id, resolve, reject };
+        modal.classList.remove('hidden');
+        // Fokus na przycisk Anuluj (bezpieczniejszy default)
+        const btnAnuluj = modal.querySelector('.btn-neutral');
+        if (btnAnuluj) btnAnuluj.focus();
+    });
+};
+
+/** Zamknięcie modalu potwierdzenia (Anuluj / klik w tło / Escape). */
+window.daneZamknijModalPotwierdzenie = function() {
+    const modal = document.getElementById('modal-dane-potwierdzenie');
+    if (modal) modal.classList.add('hidden');
+    if (danePotwierdzenieStan) {
+        danePotwierdzenieStan.reject(new Error('Anulowano'));
+        danePotwierdzenieStan = null;
+    }
+};
+
+/** Potwierdzenie (klik w Potwierdź/Usuń). */
+window.danePotwierdzModal = function() {
+    const stan = danePotwierdzenieStan;
+    if (!stan) return Promise.resolve();
+
+    const inputPole = document.getElementById('dane-potwierdzenie-input-pole');
+    const bladEl = document.getElementById('modal-dane-potwierdzenie-blad');
+
+    if (stan.typ === 'wszystkie') {
+        const wpis = inputPole.value.trim();
+        if (wpis !== stan.nazwa) {
+            bladEl.textContent = 'Nazwa nie zgadza się z nazwą kolekcji.';
+            bladEl.classList.remove('hidden');
+            inputPole.focus();
+            // Zwróć oryginalny promise (który jest w stan.resolve/reject) - 
+            // on się rozstrzygnie dopiero przy poprawnym wpisaniu i kliknięciu Potwierdź
+            // lub przy Anuluj. Tutaj po prostu nie rozstrzygamy go.
+            return new Promise((resolve, reject) => {
+                // Nie wywołujemy resolve/reject - promise czeka na kolejną próbę
+            });
+        }
+    }
+    // 'wszystkie-final' nie wymaga walidacji - tylko potwierdzenie
+
+    // Sukces - zamknij modal i rozstrzygnij promise
+    const modal = document.getElementById('modal-dane-potwierdzenie');
+    modal.classList.add('hidden');
+    danePotwierdzenieStan = null;
+    stan.resolve();
+    return Promise.resolve();
+};
+
+// Zamykanie modalu potwierdzenia: klik w tło, Escape.
+(function() {
+    const overlay = document.getElementById('modal-dane-potwierdzenie');
+    if (!overlay) return;
+    overlay.addEventListener('click', function(e) {
+        if (e.target === overlay) window.daneZamknijModalPotwierdzenie();
+    });
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && !overlay.classList.contains('hidden')) window.daneZamknijModalPotwierdzenie();
+    });
+})();
+
+// Zamykanie: przycisk, klik w tło, Escape (dla modal-dane-kolekcja).
 (function() {
     const overlay = document.getElementById('modal-dane-kolekcja');
     if (!overlay) return;
