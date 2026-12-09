@@ -165,7 +165,7 @@ exports.startAdminDataAnalysis = onCall({ region: 'europe-central2', ...OPCJE },
     try {
         return await startAdminDataAnalysis(request, adminDataDeps());
     } catch (e) {
-        return mapujBladAdminData(e);
+        throw mapujBladAdminData(e);
     }
 });
 
@@ -173,7 +173,7 @@ exports.advanceAdminDataJob = onCall({ region: 'europe-central2', ...OPCJE }, as
     try {
         return await advanceAdminDataJob(request, adminDataDeps());
     } catch (e) {
-        return mapujBladAdminData(e);
+        throw mapujBladAdminData(e);
     }
 });
 
@@ -181,7 +181,7 @@ exports.listAdminDataJobs = onCall({ region: 'europe-central2', ...OPCJE }, asyn
     try {
         return await listAdminDataJobs(request, adminDataDeps());
     } catch (e) {
-        return mapujBladAdminData(e);
+        throw mapujBladAdminData(e);
     }
 });
 
@@ -189,7 +189,7 @@ exports.startAdminDataDelete = onCall({ region: 'europe-central2', ...OPCJE }, a
     try {
         return await startAdminDataDelete(request, adminDataDeps());
     } catch (e) {
-        return mapujBladAdminData(e);
+        throw mapujBladAdminData(e);
     }
 });
 

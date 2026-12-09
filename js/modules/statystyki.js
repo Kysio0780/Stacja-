@@ -644,6 +644,33 @@ function daneWywolaj(nazwa) {
     return httpsCallable(fbFunctions, nazwa);
 }
 
+// Firebase SDK 10 (modular) zwraca wynik wywołania callable'owego jako
+// { data: <payload> } — odpakujemy .data, zanim wynik traktujemy jako payload.
+async function daneWywolajDane(nazwa, dane) {
+    const wynik = await daneWywolaj(nazwa)(dane);
+    if (wynik && typeof wynik === 'object' && !Array.isArray(wynik) && 'data' in wynik) {
+        return wynik.data;
+    }
+    return wynik;
+}
+
+// Komunikat o tym, że odpowiedź serwera nie zawiera wymaganego pola.
+function daneKomunikatNieMaPola(pola, e) {
+    let komunikat = 'Odpowiedź serwera nie zawiera wymaganego pola ' + pola + '.';
+    if (e && typeof e === 'object' && (e.code || e.message)) {
+        komunikat += ' (błąd ' + String(e.code || 'brak koda') + ': ' + String(e.message || '') + ')';
+    }
+    return `<span class="error">${komunikat}</span>`;
+}
+
+// Kod i treść błędu z e.code i e.message, jeśli dostępne.
+function daneOpisBłędu(e) {
+    if (!e) return 'nieznany błąd';
+    let opis = e.message ? String(e.message) : String(e);
+    if (e.code) opis = String(e.code) + ': ' + opis;
+    return opis;
+}
+
 function daneEtykietaZakresu() {
     const od = document.getElementById('dane-od')?.value || '';
     const docr = document.getElementById('dane-do')?.value || '';
@@ -741,7 +768,12 @@ function daneToBladNieaktualnegoPodgladu(blad) {
 
 /** Pętla wznowialnych kroków zadania; raportuje każdy krok do UI. */
 async function danePrzetworzZadanie(jobId, typ) {
-    const wynik = await daneWywolaj('advanceAdminDataJob')({ jobId });
+    const wynik = await daneWywolajDane('advanceAdminDataJob', { jobId });
+    if (!wynik || typeof wynik !== 'object' || !wynik.status) {
+        // Odpowiedź bez statusu — komunikat w #dane-results (nigdy "()").
+        danePokazKomunikat(daneKomunikatNieMaPola('status', wynik));
+        return null;
+    }
     if (typ === 'analiza') {
         danePokazPostep(wynik.status === 'w_trakcie'
             ? `<div class="dane-postep"><div class="dane-postep-tekst">⏳ Analiza w toku… (${wynik.processed || 0} dokumentów)</div><div class="dane-postep-bar"><div class="dane-postep-wypelnienie dane-postep-nieoznaczony"></div></div></div>`
@@ -883,18 +915,23 @@ window.daneRozpocznijAnalize = async function() {
     }
     daneUstawZajetosc(true);
     try {
-        const { jobId } = await daneWywolaj('startAdminDataAnalysis')({ from: od, to: docr });
+        const start = await daneWywolajDane('startAdminDataAnalysis', { from: od, to: docr });
+        if (!start || typeof start !== 'object' || typeof start.jobId !== 'string') {
+            danePokazKomunikat(daneKomunikatNieMaPola('jobId', start));
+            return;
+        }
+        const { jobId } = start;
         const wynik = await danePrzetworzZadanie(jobId, 'analiza');
-        if (wynik.status === 'zakonczony' && wynik.summary) {
+        if (wynik && wynik.status === 'zakonczony' && wynik.summary) {
             daneSummary = wynik.summary;
             danePodgladJobId = jobId;
             danePodgladZakres = { od, docr };
             window.daneRenderujTabele();
-        } else {
+        } else if (wynik) {
             danePokazKomunikat(`<span class="error">Analiza nie powiodła się (${ucieczkaHtml(wynik.status)}). Spróbuj ponownie.</span>`);
         }
     } catch (e) {
-        danePokazKomunikat(`<span class="error">Błąd analizy: ${ucieczkaHtml(e.message || e)}</span>`);
+        danePokazKomunikat(`<span class="error">Błąd analizy: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`);
     } finally {
         daneUstawZajetosc(false);
         daneAktualizujZaznaczenie();
@@ -950,17 +987,22 @@ window.daneRozpocznijUsuwanie = async function() {
 
     daneUstawZajetosc(true);
     try {
-        const { jobId } = await daneWywolaj('startAdminDataDelete')({
+        const start = await daneWywolajDane('startAdminDataDelete', {
             previewJobId: danePodgladJobId,
             collectionNames: wybrane,
             confirmation: { reviewed: true, irreversible: true }
         });
+        if (!start || typeof start !== 'object' || typeof start.jobId !== 'string') {
+            danePokazKomunikat(daneKomunikatNieMaPola('jobId', start));
+            return;
+        }
+        const { jobId } = start;
         const wynik = await danePrzetworzZadanie(jobId, 'usuniecie');
-        if (wynik.status === 'wymaga_ponownego_podgladu') {
+        if (wynik && wynik.status === 'wymaga_ponnowego_podgladu') {
             // Podgląd nieaktualny — wymaga nowej analizy i potwierdzeń.
             daneWyczyscPodglad('<div class="dane-postep warning">⚠️ Usuwanie zatrzymano: dane zmieniły się względem podglądu. Podgląd jest nieaktualny — uruchom analizę ponownie.</div>');
         }
-        if (wynik.status === 'zakonczony') {
+        if (wynik && wynik.status === 'zakonczony') {
             // Dane się zmieniły — stary podgląd nie nadaje się do kolejnego usuwania.
             daneWyczyscPodglad();
             if (typeof window.odswiezRozmiarZdjecJesliAdmin === 'function') window.odswiezRozmiarZdjecJesliAdmin();
@@ -971,7 +1013,7 @@ window.daneRozpocznijUsuwanie = async function() {
             // "wymaga ponownego podglądu" — stan UI musi to odzwierciedlać.
             daneWyczyscPodglad('<div class="dane-postep warning">⚠️ Podgląd nieaktualny: dane zmieniły się od czasu analizy, dlatego nic nie usunięto. Uruchom analizę ponownie.</div>');
         } else {
-            danePokazKomunikat(`<span class="error">Błąd usuwania: ${ucieczkaHtml(e.message || e)}</span>`);
+            danePokazKomunikat(`<span class="error">Błąd usuwania: ${ucieczkaHtml(daneOpisBłąd(e))}</span>`);
         }
     } finally {
         daneUstawZajetosc(false);
@@ -983,8 +1025,12 @@ window.daneOdswiezZadania = async function() {
     const box = document.getElementById('dane-zadania');
     if (!box) return;
     try {
-        const { jobs } = await daneWywolaj('listAdminDataJobs')({});
-        daneListaZadan = Array.isArray(jobs) ? jobs : [];
+        const lista = await daneWywolajDane('listAdminDataJobs', {});
+        if (!lista || typeof lista !== 'object' || !Array.isArray(lista.jobs)) {
+            box.innerHTML = '<span class="error">Nie udało się pobrać zadań: odpowiedź bez listy zadań.</span>';
+            return;
+        }
+        daneListaZadan = lista.jobs;
         const wznowialne = daneListaZadan.filter(j => j.status === 'w_trakcie' || j.status === 'wymaga_ponownego_podgladu');
         box.innerHTML = wznowialne.length
             ? `<div class="dane-zadania-lista"><h4>Wznowialne zadania</h4>${wznowialne.map(j => `
@@ -999,7 +1045,7 @@ window.daneOdswiezZadania = async function() {
                 </div>`).join('')}</div>`
             : '';
     } catch (e) {
-        box.innerHTML = `<span class="error">Nie udało się pobrać zadań: ${ucieczkaHtml(e.message || e)}</span>`;
+        box.innerHTML = `<span class="error">Nie udało się pobrać zadań: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`;
     }
 };
 
@@ -1009,7 +1055,7 @@ window.daneWznowZadanie = async function(jobId) {
     daneUstawZajetosc(true);
     try {
         const wynik = await danePrzetworzZadanie(jobId, info.typ === 'usuniecie' ? 'usuniecie' : 'analiza');
-        if (wynik.status === 'zakonczony') {
+        if (wynik && wynik.status === 'zakonczony') {
             if (info.typ === 'analiza' && wynik.summary) {
                 daneSummary = wynik.summary;
                 danePodgladJobId = jobId;
@@ -1022,14 +1068,14 @@ window.daneWznowZadanie = async function(jobId) {
                 daneWyczyscPodglad();
             }
         }
-        if (wynik.status === 'wymaga_ponownego_podgladu') {
+        if (wynik && wynik.status === 'wymaga_ponnowego_podgladu') {
             daneWyczyscPodglad('<div class="dane-postep warning">⚠️ Podgląd nieaktualny — uruchom analizę ponownie.</div>');
         }
     } catch (e) {
         if (daneToBladNieaktualnegoPodgladu(e)) {
             daneWyczyscPodglad('<div class="dane-postep warning">⚠️ Podgląd nieaktualny: dane zmieniły się od czasu analizy, dlatego nic nie usunięto. Uruchom analizę ponownie.</div>');
         } else {
-            danePokazKomunikat(`<span class="error">Błąd wznawiania: ${ucieczkaHtml(e.message || e)}</span>`);
+            danePokazKomunikat(`<span class="error">Błąd wznawiania: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`);
         }
     } finally {
         daneUstawZajetosc(false);

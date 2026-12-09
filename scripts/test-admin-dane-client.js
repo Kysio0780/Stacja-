@@ -69,7 +69,9 @@ function utworzSrodowisko() {
         wywolania.push({ nazwa, dane });
         const odp = odpowiedzi.get(nazwa);
         if (odp === undefined) throw new Error('mock: brak odpowiedzi dla ' + nazwa);
-        return typeof odp === 'function' ? odp(dane) : odp;
+        // Atrapa zwraca { data: payload } — tak jak prawdziwy SDK 10 (modular).
+        const payload = typeof odp === 'function' ? odp(dane) : odp;
+        return { data: payload };
     };
 
     const alerty = [];
@@ -476,6 +478,76 @@ async function testChangedDatesAfterAnalysisBlockDeleteAndConfirmUsesPreviewRang
         'potwierdzenie pokazuje zakres z podglądu (2026-12-01 – 2026-12-31)');
 }
 
+async function testAnalysisUnwrapsDataAndPassesJobIdToAdvance() {
+    const env = utworzSrodowisko();
+    env.element('dane-od').value = '2026-12-01';
+    env.element('dane-do').value = '2026-12-31';
+    env.odpowiedzi.set('startAdminDataAnalysis', { jobId: 'job-1' });
+    env.odpowiedzi.set('advanceAdminDataJob', kolejkaOdpowiedzi([
+        { jobId: 'job-1', status: 'w_trakcie', phase: 'skan', processed: 2, total: null, summary: null },
+        { jobId: 'job-1', status: 'zakonczony', phase: 'gotowe', processed: 179, total: 179, summary: podsumowaniePrzyklad() }
+    ]));
+
+    await env.window.daneRozpocznijAnalize();
+
+    const start = env.wywolania.find(w => w.nazwa === 'startAdminDataAnalysis');
+    assert(start && start.dane.from === '2026-12-01' && start.dane.to === '2026-12-31',
+        'start dostaje zakres dat');
+    const advance = env.wywolania.find(w => w.nazwa === 'advanceAdminDataJob');
+    assert(advance && advance.dane.jobId === 'job-1',
+        'advance dostaje prawidłowy jobId (po odpakowaniu .data)');
+    const tabela = env.element('dane-tabela').innerHTML;
+    assert(tabela.includes('notatki'), 'tabela pokazuje kolekcję notatki');
+    assert(env.element('dane-podsumowanie').textContent.includes('dokumentów w zakresie'),
+        'podsumowanie pokazuje liczniki z summary');
+    assert(env.element('dane-results').innerHTML === '',
+        'analiza zakończona bez komunikatu błędu');
+}
+
+async function testServerErrorShowsCodeAndMessageInResults() {
+    const env = utworzSrodowisko();
+    env.element('dane-od').value = '2026-12-01';
+    env.element('dane-do').value = '2026-12-31';
+    env.odpowiedzi.set('startAdminDataAnalysis', () => {
+        const e = new Error('Zakres dat jest pusty.');
+        e.code = 'invalid-argument';
+        throw e;
+    });
+
+    await env.window.daneRozpocznijAnalize();
+
+    const komunikat = env.element('dane-results').innerHTML;
+    assert(komunikat.includes('invalid-argument'), 'komunikat zawiera kod błędu');
+    assert(komunikat.includes('Zakres dat jest pusty.'), 'komunikat zawiera treść błędu');
+}
+
+async function testMalformedStartResponseWithoutJobIdShowsReadableMessage() {
+    const env = utworzSrodowisko();
+    env.element('dane-od').value = '2026-12-01';
+    env.element('dane-do').value = '2026-12-31';
+    env.odpowiedzi.set('startAdminDataAnalysis', {});
+
+    await env.window.daneRozpocznijAnalize();
+
+    const komunikat = env.element('dane-results').innerHTML;
+    assert(komunikat.includes('jobId'), 'komunikat informuje o braku jobId');
+    assert(!komunikat.includes('()'), 'komunikat nie zawiera "()');
+}
+
+async function testMalformedAdvanceResponseWithoutStatusShowsReadableMessage() {
+    const env = utworzSrodowisko();
+    env.element('dane-od').value = '2026-12-01';
+    env.element('dane-do').value = '2026-12-31';
+    env.odpowiedzi.set('startAdminDataAnalysis', { jobId: 'job-1' });
+    env.odpowiedzi.set('advanceAdminDataJob', { jobId: 'job-1' });
+
+    await env.window.daneRozpocznijAnalize();
+
+    const komunikat = env.element('dane-results').innerHTML;
+    assert(komunikat.includes('status'), 'komunikat informuje o braku statusu');
+    assert(!komunikat.includes('()'), 'komunikat nie zawiera "()');
+}
+
 // ==================== URUCHAMIANIE ====================
 
 async function uruchom() {
@@ -488,7 +560,11 @@ async function uruchom() {
         testPartialFailureIsNotRenderedAsSuccess,
         testHostileCollectionNameDoesNotBreakInlineHandler,
         testDriftExceptionClearsPreviewAndRequiresReanalysis,
-        testChangedDatesAfterAnalysisBlockDeleteAndConfirmUsesPreviewRange
+        testChangedDatesAfterAnalysisBlockDeleteAndConfirmUsesPreviewRange,
+        testAnalysisUnwrapsDataAndPassesJobIdToAdvance,
+        testServerErrorShowsCodeAndMessageInResults,
+        testMalformedStartResponseWithoutJobIdShowsReadableMessage,
+        testMalformedAdvanceResponseWithoutStatusShowsReadableMessage
     ];
 
     const niepowodzenia = [];
