@@ -1,6 +1,6 @@
 # 03-ui-header.md — kafelki menu, modal TPS, header
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `5da4edb` (SHA kodu: feat(admin) Dane — przebudowany moduł (getAdminDataSummary, lista grup, modal rekordów), usunięty hasDateSupport z startAdminDataDeleteAll, podglądy zdjęć (aparat.js), nowe CSS .dane-grupa*, .dane-kol-row, .dane-rekord-modal, .zdjecie-podglad, .zdjecie-licznik, .zdjecie-usun + cache-bust 20261215b).
+Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `62ccabd` (SHA kodu: feat(admin) Dane — przebudowany moduł (getAdminDataSummary, lista grup, modal rekordów), usunięty hasDateSupport z startAdminDataDeleteAll, podglądy zdjęć (aparat.js), nowe CSS .dane-grupa*, .dane-kol-row, .dane-rekord-modal, .zdjecie-podglad, .zdjecie-licznik, .zdjecie-usun + cache-bust 20261215b; hotfix: zliczDokumenty czyta snap.data().count, getAdminDataSummary z Number.isFinite, testy 31/334).
 
 ## Kafelki menu głównego
 
