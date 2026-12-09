@@ -815,6 +815,70 @@
     font-size: 0.88em;
 }
 
+.dane-grupa {
+    margin-bottom: 12px;
+}
+
+.dane-grupa-header {
+    cursor: pointer;
+    font-weight: bold;
+    padding: 6px 8px;
+    user-select: none;
+}
+
+.dane-grupa-panel {
+    overflow-x: auto;
+}
+
+.dane-kol {
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    margin: 8px 0;
+    background: var(--card-bg);
+}
+
+.dane-kol-header {
+    cursor: pointer;
+    padding: 6px 10px;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.dane-kol-panel {
+    padding: 6px 10px;
+    min-width: 0;
+}
+
+.dane-rekord {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 6px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.dane-rekord > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.dane-rekord .btn-danger,
+.dane-kol-header .btn-danger,
+.dane-kol-header .btn-info {
+    min-width: 32px;
+}
+
+@media (max-width: 480px) {
+    .dane-kol-header .btn-danger,
+    .dane-kol-header .btn-info {
+        width: 100%;
+    }
+}
+
 @media (max-width: 480px) {
     .dane-tabela {
         font-size: 0.82em;
