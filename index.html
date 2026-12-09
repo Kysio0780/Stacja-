@@ -537,46 +537,38 @@
             </div>
 
             <div class="field-group dane-panel" style="margin-top: 16px;">
-                <h4>Analiza i usuwanie danych</h4>
-                <p class="text-muted" style="font-size: 0.86em; margin-top: 0;">Pełna lista kolekcji bazy. Zakres obejmuje pełne dni (Europe/Warsaw); dokumenty bez rozpoznanej daty nie są usuwane operacją zakresową. Kolekcje chronione i kolekcje bez obsługi daty nie mogą być usunięte z tego ekranu.</p>
+                <h4>Dane bazy</h4>
+                <p class="text-muted" style="font-size: 0.86em; margin-top: 0;">Pełna lista kolekcji bazy z liczbą wpisów.</p>
                 <div class="dane-filtry">
-                    <div class="dane-datki">
-                        <div>
-                            <label for="dane-od">Od:</label>
-                            <input type="date" id="dane-od" onchange="window.daneAktualizujZaznaczenie()">
-                        </div>
-                        <div>
-                            <label for="dane-do">Do:</label>
-                            <input type="date" id="dane-do" onchange="window.daneAktualizujZaznaczenie()">
-                        </div>
-                        <button id="dane-analizuj" onclick="window.daneRozpocznijAnalize()" class="btn-info"><svg class="bi" aria-hidden="true"><use href="#bi-chart"/></svg>Analizuj</button>
-                    </div>
                     <div class="dane-filtry-wiersz">
                         <input type="search" id="dane-szukaj" placeholder="Szukaj kolekcji…" oninput="window.daneRenderujTabele()" aria-label="Szukaj kolekcji">
-                        <select id="dane-filtr" onchange="window.daneRenderujTabele()" aria-label="Filtr obsługi daty">
-                            <option value="all" selected>Wszystkie</option>
-                            <option value="date">Z datą</option>
-                            <option value="nodate">Bez daty</option>
-                            <option value="protected">Chronione</option>
-                        </select>
-                        <span id="dane-zaznaczenie" class="text-muted" aria-live="polite">Zaznaczono: 0</span>
                     </div>
                 </div>
+                <button id="dane-analizuj" onclick="window.danePobierzDane()" class="btn-info"><svg class="bi" aria-hidden="true"><use href="#bi-database"/></svg>Pobierz dane z serwera</button>
 
-                <div id="dane-zadania" class="dane-zadania"></div>
                 <div id="dane-postep" aria-live="polite"></div>
                 <p id="dane-podsumowanie" class="text-muted dane-podsumowanie" aria-live="polite"></p>
                 <div id="dane-tabela" class="table-responsive"></div>
-                <p id="dane-usun-hint" class="text-muted" style="font-size:0.82em; margin:6px 0 0;">Zaznacz kolekcje z liczbą dokumentów większą od 0, aby włączyć usuwanie.</p>
                 <div class="dane-ostrzezenie" role="note">
                     <svg class="bi" aria-hidden="true"><use href="#bi-alert"/></svg>
                     <span>Usunięcie jest <strong>nieodwracalne</strong>. Pliki zdjęć notatek w Firebase Storage pozostaną na serwerze. Usunięcie danych push może przerwać powiadomienia na urządzeniach.</span>
                 </div>
                 <div id="dane-results"></div>
-                <button id="dane-usun" onclick="window.daneRozpocznijUsuwanie()" class="btn-danger" style="margin-top:10px;" aria-describedby="dane-usun-hint" disabled><svg class="bi" aria-hidden="true"><use href="#bi-alert"/></svg>Usuń zaznaczone z zakresu</button>
             </div>
         </div>
 
+        <!-- MODAL KOLEKCJI DANYCH -->
+        <div id="modal-dane-kolekcja" class="modal-overlay hidden" role="dialog" aria-modal="true">
+            <div class="modal-content" style="max-width:560px;">
+                <h4 id="modal-dane-kolekcja-tytul"></h4>
+                <div id="modal-dane-kolekcja-lista" class="table-responsive"></div>
+                <div id="modal-dane-kolekcja-more" style="margin-top:8px;"></div>
+                <div id="modal-dane-kolekcja-akcje" style="margin-top:14px;"></div>
+                <div class="actions-row" style="margin-top:14px;">
+                    <button onclick="window.daneZamknijModalKolekcji()" class="btn-neutral">Zamknij</button>
+                </div>
+            </div>
+        </div>
         <!-- MODAL DODAWANIA/EDYCJI PROMOCJI -->
         <div id="modal-marketing" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width:560px;">

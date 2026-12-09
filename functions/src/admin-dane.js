@@ -450,6 +450,56 @@ function getKnownCollections() {
     return Object.keys(KATALOG_KOLEKCJI).sort();
 }
 
+
+/**
+ * Zlicza dokumenty w kolekcji. Prefers count() z SDK; fallback: strony
+ * przez limit/offset (mock w testach nie ma count()).
+ */
+async function zliczDokumenty(ref) {
+    if (typeof ref.count === 'function') {
+        try {
+            const snap = await ref.count();
+            if (snap && typeof snap.data === 'function') return snap.data().size;
+            return snap.size;
+        } catch (e) { /* fallback */ }
+    }
+    let total = 0;
+    const page = 50;
+    let offset = 0;
+    for (;;) {
+        const snap = await ref.limit(page).offset(offset).get();
+        total += snap.docs.length;
+        if (snap.docs.length < page) break;
+        offset += page;
+    }
+    return total;
+}
+
+/**
+ * Podsumowanie wszystkich kolekcji katalogu i odkrytych (bez zakresu dat).
+ * Tylko admin; bez zapisów do Firestore, bez zadań.
+ */
+async function getAdminDataSummary(request, deps) {
+    const db = deps.db;
+    const uid = wymaganAdmin(request);
+    await sprawdzRoleAdmina(db, uid);
+    const odkryte = (await db.listCollections()).map(c => c.id);
+    const nazwy = Array.from(new Set(getKnownCollections().concat(odkryte))).sort();
+    const kolekcje = [];
+    for (const nazwa of nazwy) {
+        const meta = KATALOG_KOLEKCJI[nazwa] || { dateSupported: false, protected: false };
+        const count = await zliczDokumenty(db.collection(nazwa));
+        kolekcje.push({
+            name: nazwa,
+            count: count,
+            dateSupport: Boolean(meta.dateSupported),
+            protected: Boolean(meta.protected)
+        });
+    }
+    const total = kolekcje.reduce((a, c) => a + c.count, 0);
+    return { collections: kolekcje, total: total };
+}
+
 function intervalsOverlap(aStart, aEnd, bStart, bEnd) {
     return aStart <= bEnd && aEnd >= bStart;
 }
@@ -1174,6 +1224,7 @@ module.exports = {
     listAdminDataRecords,
     deleteAdminDataRecord,
     startAdminDataDeleteAll,
+    getAdminDataSummary,
     AdminDataError,
     // Eksportujemy też helpery do testów
     _internal: {

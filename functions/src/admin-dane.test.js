@@ -1011,6 +1011,26 @@ async function testStartAdminDataDeleteAllZawieraNiepowodzenieGdyJedenDokumentNi
     assert(mock.dane.pushTokens.p2 !== undefined, 'p2 pozostał');
 }
 
+
+async function testGetAdminDataSummaryZwracaWszystkieKolekcjeZBlycami() {
+    const { getAdminDataSummary } = adminDane;
+    const { deps } = utworzSrodowiskoZadan(danePodstawowe());
+    const wynik = await getAdminDataSummary(zadanie('adminA'), deps);
+    assert(Array.isArray(wynik.collections), 'zwraca listę kolekcji');
+    assert(wynik.total > 0, 'total > 0');
+    const ajd = wynik.collections.find(c => c.name === 'admin_data_jobs');
+    assert(ajd && ajd.protected === true, 'admin_data_jobs chroniona');
+    const sprzedaz = wynik.collections.find(c => c.name === 'sprzedaz');
+    assert(sprzedaz && sprzedaz.count === 3, 'sprzedaz ma 3 dokumenty');
+    const nazwy = wynik.collections.map(c => c.name);
+    assert(JSON.stringify(nazwy) === JSON.stringify([...nazwy].sort()), 'posortowane po nazwie');
+    wynik.collections.forEach(c => {
+        assert(typeof c.count === 'number', 'count to liczba dla ' + c.name);
+        assert(typeof c.dateSupport === 'boolean', 'dateSupport to boolean dla ' + c.name);
+        assert(typeof c.protected === 'boolean', 'protected to boolean dla ' + c.name);
+    });
+}
+
 // Uruchamianie testów - raport z niezerowym kodem wyjścia przy błędzie.
 // Testy mogą być synchroniczne lub asynchroniczne - każde jest awaitowane,
 // a odrzucona obietnica to porażka testu (bez cichego fałszywego PASS).
@@ -1043,7 +1063,8 @@ async function uruchom() {
         testStartAdminDataDeleteAllRejectsDatedCollection,
         testDeleteAdminDataRecordUsuniaJednoDokumentIAudytujeWpis,
         testStartAdminDataDeleteAllZakładaZadanieIUsuwaDokumenty,
-        testStartAdminDataDeleteAllZawieraNiepowodzenieGdyJedenDokumentNieUsunie
+        testStartAdminDataDeleteAllZawieraNiepowodzenieGdyJedenDokumentNieUsunie,
+        testGetAdminDataSummaryZwracaWszystkieKolekcjeZBlycami
     ];
 
     const niepowodzenia = [];
