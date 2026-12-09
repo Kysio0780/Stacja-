@@ -1,6 +1,6 @@
 # CODEMAP — indeks (SPapp, Kysio0780/Stacja-)
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `52d0f2b` (SHA kodu: fix: 4 user-reported bugs — admin Dane KATALOG_KOLEKCJI +6 (grafik, grafik_obrazy, raporty, pule_premii, premia_konfiguracja, pushTesty), isCollectionAllowed guard (3 callables), zliczDokumenty AggregateQuery.get(), statystyki.js a11y (button headers, aria-expanded, Enter/Space), modal close alias daneZamknijModalKoleja, cache-bust 20261215c).
+Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `d42982d` (SHA kodu: admin Dane — system_ustawienia protected, UID lista w module Dane (danePrzelaczUzytkownicy, daneWyladujUzytkownikow, daneRenderujUzytkownikow, daneKopiujUid, kluczSortowaniaPracownika), statystyki.js cache-bust 20261215d, invalid-argument dla protected/nieistniejących, testy 45/396 server + 22/81 client).
 Mapa kodu jest podzielona na pliki per obszar: czytaj TYLKO plik swojego obszaru (~600–1200 tokenów).
 
 ## Gdzie co jest

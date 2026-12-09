@@ -1,6 +1,6 @@
 # 99-gotchas.md — pułapki i twarde reguły
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `52d0f2b` (SHA kodu: fix: 4 user-reported bugs — admin Dane KATALOG_KOLEKCJI +6, isCollectionAllowed guard, zliczDokumenty AggregateQuery.get(), statystyki.js a11y, modal close alias, cache-bust 20261215c).
+Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `d42982d` (SHA kodu: admin Dane — system_ustawienia protected, UID lista w module Dane, statystyki.js cache-bust 20261215d, invalid-argument dla protected/nieistniejących, testy 45/396 server + 22/81 client).
 
 ## Firestore i uprawnienia
 
@@ -87,9 +87,12 @@ Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `52d0f2b` (SHA kodu: fix: 4 user-
 - Po pushu kodu aktualizuj `docs/CODEMAP.md` i pliki `docs/codemap/*` osobnym commitem docs; nagłówek wskazuje SHA commita kodu, nie commita docs.
 - Sprawdzaj numery linii w stanie bieżącego commita — po dodaniu modułu Dane przesunęły się wszystkie `<script defer>` (config 1825 – auth 1881) i numeracja w `functions/src/index.js`.
 
-## Nowe pułapki (od SHA 52d0f2b)
+## Nowe pułapki (od SHA d42982d)
 
 - **Firebase Admin SDK `count()` → `AggregateQuery.get()`**: stare `ref.get().size` NIE DZIAŁA w SDK 10 modular. Prawidłowy wzorzec: `const aq = ref.count(); const snap = await aq.get(); const count = snap.data().count;` — używany w `admin-dane.js:489–579` (`zliczDokumenty`). Wersja SDK: `admin.SDK_VERSION` lub `process.env.FIREBASE_ADMIN_SDK_VERSION` (nie kodować na sztywno).
-- **KATALOG_KOLEKCJI rozbudowany do 36 wpisów** (35 kolekcji aplikacji + `admin_data_jobs` z `protected: true`). Nowe: `grafik`, `grafik_obrazy`, `raporty`, `raporty_paliwa`, `raporty_liczniki`, `raporty_operacyjne`, `pule_premii`, `premia_konfiguracja`, `pushTesty`. `grafik`/`grafik_obrazy`/`grafiki` mają resolver daty (ID `RRRR-MM`, `kind: month`). `raporty*` resolvera nie mają (tylko `updatedAt` — techniczne). `pule_premii`/`premia_konfiguracja`/`pushTesty` — konfiguracyjne, bez daty biznesowej. `dateSupported: false` = fail-closed.
-- **`isCollectionAllowed(collectionName, db)`** (admin-dane.js:470–477) — strażnik wywoływany w **3 callables**: `listAdminDataRecords`, `deleteAdminDataRecord`, `startAdminDataDeleteAll`. Zwraca `false` **tylko gdy `protected === true`** (np. `admin_data_jobs`). Kolekcje z datą (`dateSupported: true`) są **dozwolone** — guard `hasDateSupport` usunięty z `startAdminDataDeleteAll`. Spoza katalogu sprawdza realne istnienie przez `db.listCollections()`. Działanie: odrzuca wywołanie `invalid-argument` z komunikatem „Kolekcja chroniona / nieznana”. Nie chroni przed ręcznym `deleteDoc` z klienta (reguły Firestore to oddzielna warstwa).
-- **Cache-bust statystyki.js**: parametr `?v=20261215c` w `index.html:1861` — podniesiony przy zmianach a11y (button headers, aria-expanded, Enter/Space) i aliasie zamknięcia modala. `aparat.js?v=20261215b` (index.html:1864).
+- **KATALOG_KOLEKCJI = 36 wpisów** (35 kolekcji aplikacji + 2 chronione: `admin_data_jobs`, `system_ustawienia` z `protected: true`). Nowe od 52d0f2b: `grafik`, `grafik_obrazy`, `raporty`, `raporty_paliwa`, `raporty_liczniki`, `raporty_operacyjne`, `pule_premii`, `premia_konfiguracja`, `pushTesty`. `grafik`/`grafik_obrazy`/`grafiki` mają resolver daty (ID `RRRR-MM`, `kind: month`). `raporty*` resolvera nie mają (tylko `updatedAt` — techniczne). `pule_premii`/`premia_konfiguracja`/`pushTesty` — konfiguracyjne, bez daty biznesowej. `dateSupported: false` = fail-closed.
+- **`isCollectionAllowed(collectionName, db)`** (admin-dane.js:470–477) — strażnik wywoływany w **3 callables**: `listAdminDataRecords`, `deleteAdminDataRecord`, `startAdminDataDeleteAll`. Zwraca `false` **tylko gdy `protected === true`** (np. `admin_data_jobs`, `system_ustawienia`). Kolekcje z datą (`dateSupported: true`) są **dozwolone** — guard `hasDateSupport` usunięty z `startAdminDataDeleteAll`. Spoza katalogu sprawdza realne istnienie przez `db.listCollections()`. Działanie: odrzuca wywołanie `invalid-argument` z komunikatem `Nieznana lub niedozwolona kolekcja: <nazwa>.` Nie chroni przed ręcznym `deleteDoc` z klienta (reguły Firestore to oddzielna warstwa).
+- **Błędy callable**: 7 eksportów `onCall` rzucają `throw mapujBladAdminData(e)`; dla `protected` i nieistniejących kolekcji zwracają `invalid-argument` z komunikatem `Nieznana lub niedozwolona kolekcja: <nazwa>.` (nie `permission-denied`).
+- **UID lista w module Dane**: nowa sekcja w `index.html` (`#dane-uzytkownicy-panel` 567, `#dane-uzytkownicy-lista` 568) i `statystyki.js` (`danePrzelaczUzytkownicy` 875, `daneWyladujUzytkownikow` 812, `daneRenderujUzytkownikow` 853, `daneKopiujUid` 889, `kluczSortowaniaPracownika` 916); pobiera przez `listAdminDataRecords` z `system_ustawienia` (chroniona).
+- **Cache-bust**: `statystyki.js?v=20261215d` (index.html:1877), `aparat.js?v=20261215b` (index.html:1880).
+- **Testy**: serwer 45/396, klient 22/81 (nowe testy UID).

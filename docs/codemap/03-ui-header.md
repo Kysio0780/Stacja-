@@ -1,6 +1,6 @@
 # 03-ui-header.md — kafelki menu, modal TPS, header
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `52d0f2b` (SHA kodu: fix: 4 user-reported bugs — admin Dane KATALOG_KOLEKCJI +6, isCollectionAllowed guard, zliczDokumenty AggregateQuery.get(), statystyki.js a11y, modal close alias, cache-bust 20261215c).
+Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `d42982d` (SHA kodu: admin Dane — system_ustawienia protected, UID lista w module Dane, statystyki.js cache-bust 20261215d, invalid-argument dla protected/nieistniejących, testy 45/396 server + 22/81 client).
 
 ## Kafelki menu głównego
 

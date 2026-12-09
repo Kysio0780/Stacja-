@@ -1,6 +1,6 @@
 # 02-modules.md — moduły `js/modules/`
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `52d0f2b` (SHA kodu: fix: 4 user-reported bugs — admin Dane KATALOG_KOLEKCJI +6, isCollectionAllowed guard, zliczDokumenty AggregateQuery.get(), statystyki.js a11y, modal close alias, cache-bust 20261215c).
+Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `d42982d` (SHA kodu: admin Dane — system_ustawienia protected, UID lista w module Dane, statystyki.js cache-bust 20261215d, invalid-argument dla protected/nieistniejących, testy 45/396 server + 22/81 client).
 Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | max 1 pułapka. (finanse.js → `04-finanse.md`)
 
 ## grafik.js — Grafik interaktywny (plan, święta, statystyki, urlopy)
@@ -82,7 +82,7 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - **Statystyki**: `narysujWykresSprzedazy` (42), `pokazOpcjeStatystyk` (184), `toggleStatsCustomDates` (190), `przeliczIWygenerujStatystyki` (195).
 - **Helper callable**: `daneWywolajDane(nazwa, dane)` (649) — odpakowuje `{ data }` z wyników `httpsCallable` (Firebase SDK 10 modular); wywołuje `daneWywolaj` (643).
 - **Ekran „Dane” (od 629; reszta pliku):**
-  - Tabela grup: `daneRenderujTabele` (643) — **grupy „Kolekcje z datą” / „Kolekcje bez daty” / „Kolekcje chronione”** (`daneGrupyOtwarte` + `window.daneZgrupaPrzeklopnij` = `window.danePrzelaczGrupa` 639), zwijanie grup i zadań; przyciski nagłówka grupy w `daneRenderujListeZdalne` (752) to `<button>` z `aria-expanded`/`aria-controls` (826) + obsługa Enter/Space (a11y).
+  - Tabela grup: `daneRenderujTabele` (746) — **grupy „Kolekcje z datą” / „Kolekcje bez daty” / „Kolekcje chronione”** (`daneGrupyOtwarte` + `window.daneZgrupaPrzeklopnij` = `window.danePrzelaczGrupa` 639), zwijanie grup i zadań; przyciski nagłówka grupy w `daneRenderujListeZdalne` (924) to `<button>` z `aria-expanded`/`aria-controls` (943) + obsługa Enter/Space (a11y).
   - **Panel rekordów**: `window.daneZRodzKolekcja` (658) — rozwijanie kolekcji, `daneWyladujPierwszyStroneRekord` (672) + `daneWyladujDalszyStronRekordy` (695) (paginacja, serwer klina do 50, klient wyświetla po 20).
   - **Kosz pojedynczego rekordu**: `window.daneUsunRekordu` (708) → `deleteAdminDataRecord` (tylko niechronione kolekcje).
   - **„Usuń wszystko”**: `window.daneRozpocznijUsuniecieWszystkich` (724) → `startAdminDataDeleteAll` (kolekcje bez daty, wymaga `typedName`, odrzuca chronione i z datą).
@@ -90,10 +90,11 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
   - **Opis kolekcji**: `daneOpisKolekcji` (752) — zastępuje `[object Object]` (np. `"sprzedaz, tps, misje +9"`).
   - **Obsługa błędów**: `daneFunkcjaNiezaimplementowana` (741) wykrywa `not-found`/`unimplemented` z callable.
   - Stan widoku: `daneSummary`, `danePodgladJobId`, `danePodgladZakres`, `daneWybor`, `daneListaZadan` (635–639). Zakres podglądu autorytatywny: `daneZakresPodgladuAktualny` (706) blokuje usuwanie po zmianie dat.
-  - **Modal kolekcji**: `daneOtworzKolekcja` (831) otwiera, `daneWyladujRekordyModal` (852) ładuje rekordy (stronicowanie `DANE_REKORDY_STRONA` 843 = 20), `daneUsunRekordModal` (909), `daneRozpocznijUsuniecieWszystkichModal` (923).
-  - **Alias zamykania modala kolekcji**: `window.daneZamknijModalKoleja` (987) — ten sam co `daneZamknijModalKolecja`, używany w HTML przyciskiem zamknięcia (`index.html:568`).
+  - **Modal kolekcji**: `daneOtworzKolekcja` (962) otwiera (ma gałąź dla kolekcji chronionej bez `listAdminDataRecords`), `daneWyladujRekordyModal` (995) ładuje rekordy (stronicowanie `DANE_REKORDY_STRONA` 960 = 20), `daneUsunRekordModal` (1069), `daneRozpocznijUsuniecieWszystkichModal` (1089).
+  - **UID użytkowników (nowa sekcja)**: `danePrzelaczUzytkownicy` (875) — toggle panelu UID (`aria-expanded` na `#dane-uzytkownicy-naglowek` 561 w index.html), `daneWyladujUzytkownikow` (812) pobiera listę przez `listAdminDataRecords` z `system_ustawienia`, `daneRenderujUzytkownikow` (853) renderuje tabelę z `kluczSortowaniaPracownika` (916) i `daneKopiujUid` (889).
+  - **Alias zamykania modala kolekcji**: `window.daneZamknijModalKoleja` (1127) — ten sam co `daneZamknijModalKolecja`, używany w HTML przyciskiem zamknięcia (`index.html:568`).
 - Firestore: **bez zapisów** — przepływ Dane idzie przez callable `startAdminDataAnalysis` / `advanceAdminDataJob` / `listAdminDataJobs` / `startAdminDataDelete` / `listAdminDataRecords` / `deleteAdminDataRecord` / `startAdminDataDeleteAll`; `getDocs` tylko w statystykach.
-- CSS: `09-modules-misc.css` (sekcja „Dane bazy (admin)” od 621). HTML: `#modul-dane` (index.html:533–578), cache-bust `statystyki.js?v=20261215c` (index.html:1861). Testy klienta: `scripts/test-admin-dane-client.js` (VM + mocki callable, 17 testów / 58 asercji; atrapa `httpsCallable` zwraca `{ data: payload }`).
+- CSS: `09-modules-misc.css` (sekcja „Dane bazy (admin)” od 621). HTML: `#modul-dane` (index.html:533–578), nowa sekcja UID (`#dane-uzytkownicy-panel` 567, `#dane-uzytkownicy-lista` 568), cache-bust `statystyki.js?v=20261215d` (index.html:1877). Testy klienta: `scripts/test-admin-dane-client.js` (VM + mocki callable, 22 testy / 81 asercji; atrapa `httpsCallable` zwraca `{ data: payload }`).
 - Pułapka: bezpośrednie klienckie ścieżki masowego kasowania (`usunDaneAplikacji`, `usunDaneSerwera`, `usunDaneKategoriiZakresu`, `uruchomProcedureUsuwaniaDanych`) zostały usunięte — nie przywracaj ich; każde kasowanie musi iść przez callable i podgląd. Nazwy kolekcji wstawiane do `onchange`/`onclick` wymagają `ucieczkaHtml(ucieczkaJs(...))`, bo pochodzą też z kolekcji odkrytych w Firestore.
 
 ## aparat.js — Wspólny aparat

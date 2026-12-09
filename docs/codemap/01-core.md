@@ -1,6 +1,6 @@
 # 01-core.md — warstwa `js/core/` + config
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `52d0f2b` (SHA kodu: fix: 4 user-reported bugs — admin Dane KATALOG_KOLEKCJI +6, isCollectionAllowed guard, zliczDokumenty AggregateQuery.get(), statystyki.js a11y, modal close alias, cache-bust 20261215c).
+Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `d42982d` (SHA kodu: admin Dane — system_ustawienia protected, UID lista w module Dane, statystyki.js cache-bust 20261215d, invalid-argument dla protected/nieistniejących, testy 45/396 server + 22/81 client).
 
 ## Kolejność ładowania skryptów w `index.html` (linie 1825–1881)
 - config.js (1825), firebase.js (1848), state.js (1849), capacitor-native.js (1851), native.js (1852), utils.js (1854), storage-stats.js (1855), ui.js (1856), zoom.js (1857), settings.js (1858), router.js (1859), grafik.js (1860), grafik-druk.js (1861), grafik-obecnosc.js (1862), tps.js (1863), premia.js (1864), pracownicy.js (1865), wiadomosci.js (1866), marketing.js (1867), finanse.js (1868), statystyki.js (1869), misje.js (1870), planogramy.js (1871), aparat.js (1872), sprzatanie.js (1873), liczenie.js (1874), raporty.js (1875), sprzedaz.js (1876), notatki.js (1877), push.js (1878), czas-blokady.js (1879), tutorial.js (1880), auth.js (1881).
