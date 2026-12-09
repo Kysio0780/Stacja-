@@ -787,6 +787,8 @@ async function daneWyladujPodsumowieZdalne() {
 
 window.danePobierzDane = async function() {
     await daneWyladujPodsumowieZdalne();
+    // Załaduj też listę użytkowników (raz na sesję)
+    await daneWyladujUzytkownikow();
 };
 
 // Meta kolekcji z podsumowania zdalnego (lub z wyników analizy jako fallback).
@@ -801,6 +803,121 @@ function daneMetaKolekcjiZdalna(nazwa) {
 function isKolekcjaChroniona(nazwa) {
     const meta = daneMetaKolekcjiZdalna(nazwa);
     return Boolean(meta && meta.protected);
+}
+
+// ==================== SEKCJA UID UŻYTKOWNIKÓW ====================
+let daneUzytkownicyCache = null; // { lista: [...], zaladowano: boolean }
+
+// Ładuje listę użytkowników z kolekcji 'uzytkownicy' (raz na sesję modułu).
+async function daneWyladujUzytkownikow() {
+    const listaEl = document.getElementById('dane-uzytkownicy-lista');
+    const bladEl = document.getElementById('dane-uzytkownicy-blad');
+    const licznikEl = document.getElementById('dane-uzytkownicy-licznik');
+
+    if (daneUzytkownicyCache?.zaladowano) {
+        daneRenderujUzytkownikow();
+        return;
+    }
+
+    if (listaEl) listaEl.innerHTML = '<p class="text-muted">Ładowanie użytkowników…</p>';
+    if (bladEl) { bladEl.style.display = 'none'; bladEl.textContent = ''; }
+
+    try {
+        const snap = await getDocs(collection(db, 'uzytkownicy'));
+        const uzytkownicy = [];
+        snap.forEach(docSnap => {
+            const d = docSnap.data() || {};
+            uzytkownicy.push({
+                uid: docSnap.id,
+                imie: d.imie || '',
+                login: d.login || '',
+                rola: d.rola || 'pracownik'
+            });
+        });
+
+        // Sortuj po imieniu (klucz sortowania: nazwisko, potem reszta)
+        uzytkownicy.sort((a, b) => kluczSortowaniaPracownika(a.imie).localeCompare(kluczSortowaniaPracownika(b.imie), 'pl', { sensitivity: 'base' }));
+
+        daneUzytkownicyCache = { lista: uzytkownicy, zaladowano: true };
+        if (licznikEl) licznikEl.textContent = uzytkownicy.length;
+        daneRenderujUzytkownikow();
+    } catch (e) {
+        daneUzytkownicyCache = { lista: [], zaladowano: true };
+        if (bladEl) { bladEl.textContent = 'Błąd odczytu użytkowników: ' + daneOpisBłędu(e); bladEl.style.display = 'block'; }
+        if (licznikEl) licznikEl.textContent = '0';
+        if (listaEl) listaEl.innerHTML = '';
+    }
+}
+
+// Renderuje listę użytkowników w #dane-uzytkownicy-lista.
+function daneRenderujUzytkownikow() {
+    const listaEl = document.getElementById('dane-uzytkownicy-lista');
+    if (!listaEl || !daneUzytkownicyCache) return;
+
+    const uzytkownicy = daneUzytkownicyCache.lista || [];
+    if (uzytkownicy.length === 0) {
+        listaEl.innerHTML = '<p class="text-muted">Brak użytkowników w bazie.</p>';
+        return;
+    }
+
+    let html = '<div class="table-responsive"><table class="standard-table" style="text-align:left;">';
+    html += '<tr><th>Imię</th><th>Login</th><th>Rola</th><th>UID</th></tr>';
+    for (const u of uzytkownicy) {
+        const rolaTekst = u.rola === 'admin' ? 'Admin' : 'Pracownik';
+        const uidHtml = '<code class="dane-uid-kod" onclick="window.daneKopiujUid(\'' + ucieczkaJs(u.uid) + '\')" title="Kliknij, aby skopiować UID">' + ucieczkaHtml(u.uid) + '</code>';
+        html += '<tr><td><strong>' + ucieczkaHtml(u.imie || '—') + '</strong></td><td>' + ucieczkaHtml(u.login || '—') + '</td><td>' + ucieczkaHtml(rolaTekst) + '</td><td>' + uidHtml + '</td></tr>';
+    }
+    html += '</table></div>';
+    listaEl.innerHTML = html;
+}
+
+// Przełącza widoczność panelu użytkowników.
+window.danePrzelaczUzytkownicy = function() {
+    const panel = document.getElementById('dane-uzytkownicy-panel');
+    const header = document.getElementById('dane-uzytkownicy-naglowek');
+    if (!panel || !header) return;
+    const otwarte = panel.style.display !== 'none';
+    panel.style.display = otwarte ? 'none' : 'block';
+    header.setAttribute('aria-expanded', otwarte ? 'false' : 'true');
+    // Jeśli otwieramy po raz pierwszy, załaduj dane
+    if (!otwarte && daneUzytkownicyCache === null) {
+        daneWyladujUzytkownikow();
+    }
+};
+
+// Kopiuje UID do schowka z potwierdzeniem.
+window.daneKopiujUid = async function(uid) {
+    try {
+        await navigator.clipboard.writeText(uid);
+        // Krótkie potwierdzenie wizualne
+        const kodEl = document.querySelector('.dane-uid-kod[onclick*="' + ucieczkaJs(uid) + '"]');
+        if (kodEl) {
+            const oryginalnyTekst = kodEl.textContent;
+            kodEl.textContent = '✓ Skopiowano';
+            kodEl.style.color = 'var(--success)';
+            setTimeout(() => {
+                kodEl.textContent = oryginalnyTekst;
+                kodEl.style.color = '';
+            }, 1200);
+        }
+    } catch (e) {
+        // Fallback dla starszych przeglądarek / bez HTTPS
+        const textarea = document.createElement('textarea');
+        textarea.value = uid;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        alert('Skopiowano UID: ' + uid);
+    }
+};
+
+// Klucz sortowania pracownika (po nazwisku) – wzór z pracownicy.js.
+function kluczSortowaniaPracownika(imie) {
+    const czesci = String(imie || '').trim().split(/\s+/).filter(Boolean);
+    if (czesci.length === 0) return '';
+    const nazwisko = czesci[czesci.length - 1];
+    return `${nazwisko} ${czesci.join(' ')}`;
 }
 
 // Render listy kolekcji z podsumowania zdalnego w trzech zwiniętych grupach.
@@ -843,6 +960,29 @@ let daneModalStan = null; // { nazwa, lista: [rekordy], nextCursor }
 const DANE_REKORDY_STRONA = 20;
 
 window.daneOtworzKolekcja = async function(nazwa) {
+    // Sprawdź czy kolekcja jest chroniona - jeśli tak, pokaż modal od razu bez wywołania serwera
+    if (isKolekcjaChroniona(nazwa)) {
+        const tytul = document.getElementById('modal-dane-kolekcja-tytul');
+        if (tytul) tytul.textContent = nazwa + ' — chroniona';
+        const modal = document.getElementById('modal-dane-kolekcja');
+        if (modal) modal.classList.remove('hidden');
+        const lista = document.getElementById('modal-dane-kolekcja-lista');
+        if (lista) {
+            // Pobierz liczbę wpisów z podsumowania jeśli dostępna
+            const meta = daneMetaKolekcjiZdalna(nazwa);
+            const count = meta ? meta.count : '?';
+            lista.innerHTML = '<p class="text-muted">Kolekcja chroniona — tylko wgląd w metadane, wpisów nie można przeglądać ani usuwać.</p>' +
+                '<p class="text-muted" style="margin-top:8px;">Liczba wpisów: ' + count + '</p>';
+        }
+        const akcjaKontener = document.getElementById('modal-dane-kolekcja-akcje');
+        if (akcjaKontener) {
+            akcjaKontener.innerHTML = '<p class="text-muted">Kolekcja chroniona — rekordy nie mogą być edytowane ani usunięte.</p>';
+        }
+        const more = document.getElementById('modal-dane-kolekcja-more');
+        if (more) more.innerHTML = '';
+        return;
+    }
+
     const tytul = document.getElementById('modal-dane-kolekcja-tytul');
     if (tytul) tytul.textContent = nazwa + ' — ładowanie…';
     const modal = document.getElementById('modal-dane-kolekcja');

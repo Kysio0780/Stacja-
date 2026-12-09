@@ -554,6 +554,22 @@
                     <span>Usunięcie jest <strong>nieodwracalne</strong>. Pliki zdjęć notatek w Firebase Storage pozostaną na serwerze. Usunięcie danych push może przerwać powiadomienia na urządzeniach.</span>
                 </div>
                 <div id="dane-results"></div>
+
+                <!-- Sekcja UID użytkowników -->
+                <div class="field-group dane-panel" style="margin-top: 24px; border-left-color: var(--info);">
+                    <h4>
+                        <button type="button" id="dane-uzytkownicy-naglowek" class="dane-grupa-header" role="button" tabindex="0"
+                            aria-expanded="false" aria-controls="dane-uzytkownicy-panel"
+                            onclick="window.danePrzelaczUzytkownicy()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.danePrzelaczUzytkownicy()}">
+                            UID użytkowników (<span id="dane-uzytkownicy-licznik">0</span>)
+                        </button>
+                    </h4>
+                    <div id="dane-uzytkownicy-panel" style="display:none;">
+                        <div id="dane-uzytkownicy-lista" class="table-responsive"></div>
+                        <p id="dane-uzytkownicy-blad" class="text-muted" style="display:none;"></p>
+                    </div>
+                </div>
+
             </div>
         </div>
 
@@ -1858,7 +1874,7 @@
     <script defer src="js/modules/wiadomosci.js?v=20261208c"></script>
     <script defer src="js/modules/marketing.js?v=20261129b"></script>
     <script defer src="js/modules/finanse.js?v=20261203b"></script>
-    <script defer src="js/modules/statystyki.js?v=20261215c"></script>
+    <script defer src="js/modules/statystyki.js?v=20261215d"></script>
     <script defer src="js/modules/misje.js?v=20261203a"></script>
     <script defer src="js/modules/planogramy.js?v=20261129c"></script>
     <script defer src="js/modules/aparat.js?v=20261215b"></script>

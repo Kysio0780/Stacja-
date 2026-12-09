@@ -63,10 +63,20 @@ function utworzSrodowiskoDane() {
     const elementy = new Map();
     const element = id => { if (!elementy.has(id)) elementy.set(id, utworzElement(id)); return elementy.get(id); };
 
+    // Pre-create elements for the user section that would come from index.html
+    element('dane-uzytkownicy-naglowek');
+    element('dane-uzytkownicy-panel');
+    element('dane-uzytkownicy-lista');
+    element('dane-uzytkownicy-blad');
+    element('dane-uzytkownicy-licznik');
+
     const document = {
         getElementById: element,
         createElement: () => utworzElement(''),
-        querySelector: () => null,
+        querySelector: (sel) => {
+            if (sel === '#dane-uzytkownicy-panel') return element('dane-uzytkownicy-panel');
+            return null;
+        },
         querySelectorAll: () => [],
         addEventListener() {},
         body: utworzElement('body')
@@ -563,6 +573,159 @@ async function testKolekcjaNieWKataloguINieIstniejcaOdrzucona() {
     assert(wyniki.includes('Nieznana') || wyniki.includes('niedozwolona') || wyniki.includes('Błąd'), 'komunikat błędu dla niedozwolonej kolekcji w dane-results');
 }
 
+async function testKolekcjaChronionaNieWolajeListAdminDataRecords() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'admin_data_jobs', count: 3, dateSupport: false, protected: true },
+        { name: 'system_ustawienia', count: 1, dateSupport: false, protected: true }
+    ], total: 4 });
+    await env.window.danePobierzDane();
+
+    // Kliknięcie w chronioną kolekcję NIE powinno wołać listAdminDataRecords
+    await env.window.daneOtworzKolekcja('admin_data_jobs');
+    const wywolaniaList = env.wywolania.filter(w => w.nazwa === 'listAdminDataRecords');
+    assert(wywolaniaList.length === 0, 'listAdminDataRecords nie wołane dla chronionej kolekcji');
+
+    // Modal powinien pokazać komunikat o chronionej kolekcji
+    const lista = env.element('modal-dane-kolekcja-lista').innerHTML;
+    assert(lista.includes('chroniona'), 'modal pokazuje komunikat o kolekcji chronionej');
+    assert(lista.includes('3'), 'modal pokazuje liczbę wpisów z podsumowania');
+
+    // Przycisk "Usuń wszystkie" nie powinien być widoczny
+    const akcja = env.element('modal-dane-kolekcja-akcje').innerHTML;
+    assert(!akcja.includes('Usuń wszystkie'), 'brak przycisku Usuń wszystkie dla chronionej');
+
+    // Test system_ustawienia
+    env.wywolania.length = 0;
+    await env.window.daneOtworzKolekcja('system_ustawienia');
+    const wywolaniaList2 = env.wywolania.filter(w => w.nazwa === 'listAdminDataRecords');
+    assert(wywolaniaList2.length === 0, 'listAdminDataRecords nie wołane dla system_ustawienia');
+}
+
+async function testSekcjaUzytkownikowRenderujeUIDImieLoginSortujePoImieniu() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'pushTokens', count: 5, dateSupport: false, protected: false }
+    ], total: 5 });
+
+    // Mock getDocs dla kolekcji uzytkownicy PRZED wywołaniem danePobierzDane
+    const uzytkownicyMock = [
+        { id: 'uid-3', data: () => ({ imie: 'Adam Nowak', login: 'adam.n', rola: 'pracownik' }) },
+        { id: 'uid-1', data: () => ({ imie: 'Jan Kowalski', login: 'jan.k', rola: 'admin' }) },
+        { id: 'uid-2', data: () => ({ imie: 'Zofia Wiśniewska', login: 'zofia.w', rola: 'pracownik' }) }
+    ];
+    env.window.getDocs = async (query) => {
+        console.log('DEBUG: getDocs called with', query);
+        return { docs: uzytkownicyMock, forEach: fn => uzytkownicyMock.forEach(fn), empty: false };
+    };
+
+    // Also mock daneOpisBledu to avoid errors
+    env.window.daneOpisBledu = (e) => e.message;
+
+    await env.window.danePobierzDane();
+
+    // Check cache state
+    console.log('DEBUG: daneUzytkownicyCache =', env.window.daneUzytkownicyCache);
+
+    // Otwórz sekcję użytkowników
+    env.window.danePrzelaczUzytkownicy();
+    
+    // Sprawdź, że licznik pokazuje 3
+    const licznikEl = env.element('dane-uzytkownicy-licznik');
+    const licznik = String(licznikEl.textContent);
+    assert(licznik === '3', 'licznik pokazuje 3 użytkowników, got: ' + licznik);
+
+    // Sprawdź renderowanie wierszy (posortowane po nazwisku: Kowalski, Nowak, Wiśniewska)
+    const listaHtml = env.element('dane-uzytkownicy-lista').innerHTML;
+    assert(listaHtml.includes('Jan Kowalski'), 'Jan Kowalski widać');
+    assert(listaHtml.includes('Adam Nowak'), 'Adam Nowak widać');
+    assert(listaHtml.includes('Zofia Wiśniewska'), 'Zofia Wiśniewska widać');
+    assert(listaHtml.includes('jan.k'), 'login jan.k widać');
+    assert(listaHtml.includes('adam.n'), 'login adam.n widać');
+    assert(listaHtml.includes('zofia.w'), 'login zofia.w widać');
+    assert(listaHtml.includes('Admin'), 'rola Admin widać');
+    assert(listaHtml.includes('Pracownik'), 'rola Pracownik widać');
+    assert(listaHtml.includes('uid-1') && listaHtml.includes('uid-2') && listaHtml.includes('uid-3'), 'UID-y widoczne');
+
+    // Sprawdź kolejność: Kowalski (K), Nowak (N), Wiśniewska (W)
+    const idxKowalski = listaHtml.indexOf('Jan Kowalski');
+    const idxNowak = listaHtml.indexOf('Adam Nowak');
+    const idxWisniewska = listaHtml.indexOf('Zofia Wiśniewska');
+    assert(idxKowalski < idxNowak && idxNowak < idxWisniewska, 'posortowane po nazwisku');
+}
+
+async function testKlikUIDKopiujeDoSchowka() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'pushTokens', count: 5, dateSupport: false, protected: false }
+    ], total: 5 });
+
+    const uzytkownicyMock = [
+        { id: 'uid-test-123', data: () => ({ imie: 'Test User', login: 'test', rola: 'pracownik' }) }
+    ];
+    env.window.getDocs = async () => ({ docs: uzytkownicyMock, forEach: fn => uzytkownicyMock.forEach(fn), empty: false });
+
+    await env.window.danePobierzDane();
+
+    let clipboardText = '';
+    env.window.navigator = {
+        clipboard: {
+            writeText: async (text) => { clipboardText = text; }
+        }
+    };
+
+    env.window.danePrzelaczUzytkownicy();
+    
+    // Znajdź element code i symuluj kliknięcie
+    const listaHtml = env.element('dane-uzytkownicy-lista').innerHTML;
+    assert(listaHtml.includes('uid-test-123'), 'UID widoczny przed kliknięciem');
+
+    // Wywołaj funkcję kopiowania bezpośrednio
+    await env.window.daneKopiujUid('uid-test-123');
+    assert(clipboardText === 'uid-test-123', 'UID skopiowany do schowka');
+}
+
+async function testSekcjaUzytkownicyBladOdczytuKomunikatem() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'pushTokens', count: 5, dateSupport: false, protected: false }
+    ], total: 5 });
+
+    // Symuluj błąd getDocs
+    env.window.getDocs = async () => { throw new Error('permission-denied'); };
+
+    await env.window.danePobierzDane();
+
+    env.window.danePrzelaczUzytkownicy();
+    
+    const bladEl = env.element('dane-uzytkownicy-blad');
+    assert(bladEl.style.display !== 'none', 'błąd widoczny');
+    assert(bladEl.textContent.includes('permission-denied'), 'komunikat błędu zawiera kod błędu');
+    
+    const licznik = String(env.element('dane-uzytkownicy-licznik').textContent);
+    assert(licznik === '0', 'licznik na 0 przy błędzie');
+}
+
+async function testSekcjaUzytkownicyPustaListaKomunikatem() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'pushTokens', count: 5, dateSupport: false, protected: false }
+    ], total: 5 });
+
+    // Pusta lista użytkowników
+    env.window.getDocs = async () => ({ docs: [], forEach: fn => {}, empty: true });
+
+    await env.window.danePobierzDane();
+
+    env.window.danePrzelaczUzytkownicy();
+    
+    const listaHtml = env.element('dane-uzytkownicy-lista').innerHTML;
+    assert(listaHtml.includes('Brak użytkowników'), 'komunikat o pustej liście');
+    
+    const licznik = String(env.element('dane-uzytkownicy-licznik').textContent);
+    assert(licznik === '0', 'licznik na 0 dla pustej listy');
+}
+
 // ==================== URUCHAMIANIE ====================
 
 async function uruchom() {
@@ -583,7 +746,12 @@ async function uruchom() {
         testNaglowekGrupyMaAriaExpandedAriaControlsTabindex,
         testZamknijModalPrzyciskDziala,
         testNoweKolekcjeWKataloguSaDostepne,
-        testKolekcjaNieWKataloguINieIstniejcaOdrzucona
+        testKolekcjaNieWKataloguINieIstniejcaOdrzucona,
+        testKolekcjaChronionaNieWolajeListAdminDataRecords,
+        testSekcjaUzytkownikowRenderujeUIDImieLoginSortujePoImieniu,
+        testKlikUIDKopiujeDoSchowka,
+        testSekcjaUzytkownicyBladOdczytuKomunikatem,
+        testSekcjaUzytkownicyPustaListaKomunikatem
     ];
 
     const niepowodzenia = [];

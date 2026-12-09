@@ -282,7 +282,7 @@ const KATALOG_KOLEKCJI = {
     // Bez daty biznesowej
     uzytkownicy: { dateSupported: false, dateType: 'none', source: null },
     preferencje_uzytkownika: { dateSupported: false, dateType: 'none', source: null },
-    system_ustawienia: { dateSupported: false, dateType: 'none', source: null },
+    system_ustawienia: { dateSupported: false, dateType: 'none', source: null, protected: true },
     zdjecia: { dateSupported: false, dateType: 'none', source: null },
     pushObecnosc: { dateSupported: false, dateType: 'none', source: null },
     pushTesty: { dateSupported: false, dateType: 'none', source: null },

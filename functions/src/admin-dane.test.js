@@ -1245,6 +1245,52 @@ async function testZliczDokumentyWrappedCount() {
     assert(!mock.odczyty['test_wrapped2'], 'nie było fallbacku do paginacji');
 }
 
+async function testSystemUstawieniaProtectedRejectedInListAdminDataRecords() {
+    const { listAdminDataRecords } = adminDane;
+    const { deps } = utworzSrodowiskoZadan({ system_ustawienia: { s1: {} } });
+    let blad = null;
+    try { await listAdminDataRecords(zadanie('adminA', { collection: 'system_ustawienia' }), deps); } catch (e) { blad = e; }
+    assert(blad && blad.code === 'invalid-argument', 'system_ustawienia -> invalid-argument (protected odrzucana)');
+    assert(blad && blad.message.includes('Nieznana lub niedozwolona'), 'komunikat o niedozwolonej kolekcji');
+}
+
+async function testSystemUstawieniaProtectedRejectedInDeleteAdminDataRecord() {
+    const { deleteAdminDataRecord } = adminDane;
+    const { deps } = utworzSrodowiskoZadan({ system_ustawienia: { s1: {} } });
+    let blad = null;
+    try { await deleteAdminDataRecord(zadanie('adminA', { collection: 'system_ustawienia', documentId: 's1' }), deps); } catch (e) { blad = e; }
+    assert(blad && blad.code === 'invalid-argument', 'system_ustawienia delete -> invalid-argument (protected odrzucana)');
+}
+
+async function testSystemUstawieniaProtectedRejectedInStartAdminDataDeleteAll() {
+    const { startAdminDataDeleteAll } = adminDane;
+    const { deps } = utworzSrodowiskoZadan({ system_ustawienia: { s1: {} } });
+    let blad = null;
+    try { await startAdminDataDeleteAll(zadanie('adminA', { collection: 'system_ustawienia', typedName: 'system_ustawienia' }), deps); } catch (e) { blad = e; }
+    assert(blad && blad.code === 'invalid-argument', 'system_ustawienia deleteAll -> invalid-argument (protected odrzucana)');
+}
+
+async function testAdminDataJobsStillBlocked() {
+    const { listAdminDataRecords, deleteAdminDataRecord, startAdminDataDeleteAll } = adminDane;
+    const { deps } = utworzSrodowiskoZadan({ admin_data_jobs: { j1: {} } });
+    for (const fn of [listAdminDataRecords, deleteAdminDataRecord, startAdminDataDeleteAll]) {
+        let blad = null;
+        try {
+            if (fn === listAdminDataRecords) await fn(zadanie('adminA', { collection: 'admin_data_jobs' }), deps);
+            else if (fn === deleteAdminDataRecord) await fn(zadanie('adminA', { collection: 'admin_data_jobs', documentId: 'j1' }), deps);
+            else await fn(zadanie('adminA', { collection: 'admin_data_jobs', typedName: 'admin_data_jobs' }), deps);
+        } catch (e) { blad = e; }
+        assert(blad && (blad.code === 'invalid-argument' || blad.code === 'failed-precondition'), 'admin_data_jobs nadal zablokowane: ' + blad.code);
+    }
+}
+
+async function testPushTestyStillAllowed() {
+    const { listAdminDataRecords } = adminDane;
+    const { deps } = utworzSrodowiskoZadan({ pushTesty: { p1: {}, p2: {} } });
+    const wynik = await listAdminDataRecords(zadanie('adminA', { collection: 'pushTesty' }), deps);
+    assert(wynik && Array.isArray(wynik.records) && wynik.records.length === 2, 'pushTesty nadal dozwolone');
+}
+
 // Uruchamianie testów - raport z niezerowym kodem wyjścia przy błędzie.
 // Testy mogą być synchroniczne lub asynchroniczne - każde jest awaitowane,
 // a odrzucona obietnica to porażka testu (bez cichego fałszywego PASS).
@@ -1289,7 +1335,12 @@ async function uruchom() {
         testZliczDokumentyEmptyDataObject,
         testZliczDokumentyUnknownAlias,
         testZliczDokumentyWrappedValue,
-        testZliczDokumentyWrappedCount
+        testZliczDokumentyWrappedCount,
+        testSystemUstawieniaProtectedRejectedInListAdminDataRecords,
+        testSystemUstawieniaProtectedRejectedInDeleteAdminDataRecord,
+        testSystemUstawieniaProtectedRejectedInStartAdminDataDeleteAll,
+        testAdminDataJobsStillBlocked,
+        testPushTestyStillAllowed
     ];
 
     const niepowodzenia = [];
