@@ -192,7 +192,7 @@ window.otworzAparatDlaSprzatania = function() {
     window.zapiszSzczegolyPolki({ aparat: true });
 };
 
-/* ===== Podglądy wybranych zdjęć (widget .zdjecie-dodawane) ===== */
+/* ===== Podglądy wybranych zdjęć (widget .zdjecie-dodawanie) ===== */
 // Po wyborze plików (input change, także pliki z aparatu) pokazujemy
 // miniaturki (URL.createObjectURL, wysokość ~64px, zaokrąglone) albo, gdy
 // miniatura się nie da, ikonę #bi-camera z nazwą pliku. Przy wielu plikach
@@ -203,10 +203,6 @@ const ZDJEC_URLI = new WeakMap();
 function poleZDanychZKontenera(kontener) {
     if (!kontener || !kontener.dataset.input) return null;
     return document.getElementById(kontener.dataset.input);
-}
-
-function zbierzPolaZdjec() {
-    return Array.from(document.querySelectorAll('.zdjecie-dodawane')).map(kontener => poleZDanychZKontenera(kontener)).filter(Boolean);
 }
 
 function usunZdjecieZKontenera(kontener, plik) {
@@ -306,7 +302,7 @@ document.addEventListener('change', event => {
 
 // Globalny czyszczący wszystkie wybory zdjęć.
 window.czysczZdjecia = function() {
-    document.querySelectorAll('.zdjecie-dodawane').forEach(kontener => {
+    document.querySelectorAll('.zdjecie-dodawanie').forEach(kontener => {
         const pole = poleZDanychZKontenera(kontener);
         if (pole) pole.value = '';
     });
@@ -320,7 +316,7 @@ document.addEventListener('click', event => {
     if (!target || !target.closest) return;
     const overlay = target.closest('.modal-overlay');
     if (!overlay) return;
-    if (!overlay.querySelector('.zdjecie-dodawane input[type="file"]')) return;
+    if (!overlay.querySelector('.zdjecie-dodawanie input[type="file"]')) return;
     const tekst = (target.textContent || '').trim();
     if (target === overlay || tekst === 'Zamknij' || tekst === 'Anuluj') {
         window.czysczZdjecia();

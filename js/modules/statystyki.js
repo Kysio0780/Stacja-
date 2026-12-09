@@ -755,7 +755,8 @@ window.pokazPodgladKategorii = window.zaladujDane;
 // ==================== PODSUMOWA OD SERWERA (getAdminDataSummary) ====================
 let danePodsumowieZdalne = null;
 
-window.danePobierzDane = async function() {
+// Ładuje podsumowanie zdalne (getAdminDataSummary) i przerenderuje listę.
+async function daneWyladujPodsumowieZdalne() {
     const kontener = document.getElementById('dane-tabela');
     if (kontener) kontener.innerHTML = '<p class="text-muted">Ładowanie podsumowania z serwera…</p>';
     try {
@@ -775,6 +776,10 @@ window.danePobierzDane = async function() {
         return;
     }
     window.daneRenderujTabele();
+}
+
+window.danePobierzDane = async function() {
+    await daneWyladujPodsumowieZdalne();
 };
 
 // Meta kolekcji z podsumowania zdalnego (lub z wyników analizy jako fallback).
@@ -919,6 +924,7 @@ window.daneUsunRekordModal = async function(nazwa, id) {
             stan.lista = stan.lista.filter(r => ((r && (r.id || r.documentId)) || '?') !== id);
             window.daneRenderujModalKolekcja();
         }
+        await daneWyladujPodsumowieZdalne();
     } catch (e) {
         danePokazKomunikat(`<span class="error">Nie udało się usunąć rekordu: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`);
     }
@@ -949,7 +955,7 @@ window.daneRozpocznijUsuniecieWszystkichModal = async function() {
         if (postep) postep.innerHTML = '<p class="text-muted">Usuwanie wszystkich wpisów w kolekcji ' + ucieczkaHtml(nazwa) + '…</p>';
         await danePrzetworzZadanie(start.jobId, 'usuniecie');
         await daneWyladujRekordyModal(nazwa);
-        window.daneRenderujTabele();
+        await daneWyladujPodsumowieZdalne();
     } catch (e) {
         danePokazKomunikat(`<span class="error">Nie udało się rozpocząć usunięcia wszystkich: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`);
     }

@@ -1,7 +1,6 @@
 'use strict';
-// Testy klienta ekranu admina "Dane" (js/modules/statystyki.js) — Node VM
-// z atrapami window/DOM i wywołań callable. Bez Firebase, bez sieci, bez
-// operacji na żywym Firestore. Harness kończy się kodem != 0 przy porażce.
+// Testy klienta ekranu admina "Dane" (js/modules/statystyki.js) + widget zdjęć (js/modules/aparat.js) — Node VM
+// z atrapami window/DOM i wywołań callable. Bez Firebase, bez sieci, bez operacji na żywym Firestore. Harness kończy się kodem != 0 przy porażce.
 
 const fs = require('fs');
 const path = require('path');
@@ -19,6 +18,7 @@ function assert(warunek, opis) {
 
 function utworzElement(id) {
     const klasy = new Set();
+    const children = [];
     return {
         id,
         value: '',
@@ -31,10 +31,7 @@ function utworzElement(id) {
         classList: {
             add: (...n) => n.forEach(x => klasy.add(x)),
             remove: (...n) => n.forEach(x => klasy.delete(x)),
-            toggle: (n, f) => {
-                const on = f === undefined ? !klasy.has(n) : Boolean(f);
-                if (on) klasy.add(n); else klasy.delete(n);
-            },
+            toggle: (n, f) => { const on = f === undefined ? !klasy.has(n) : Boolean(f); if (on) klasy.add(n); else klasy.delete(n); },
             contains: n => klasy.has(n)
         },
         setAttribute() {},
@@ -42,18 +39,18 @@ function utworzElement(id) {
         removeAttribute() {},
         addEventListener() {},
         focus() {},
-        blur() {}
+        blur() {},
+        appendChild: (child) => { children.push(child); return child; },
+        removeChild: (child) => { const idx = children.indexOf(child); if (idx >= 0) children.splice(idx, 1); return child; }
     };
 }
 
-// ==================== ŚRODOWISKO TESTOWE ====================
+// ==================== ŚRODOWISKO TESTOWE DANE ====================
 
-function utworzSrodowisko() {
+function utworzSrodowiskoDane() {
     const elementy = new Map();
-    const element = id => {
-        if (!elementy.has(id)) elementy.set(id, utworzElement(id));
-        return elementy.get(id);
-    };
+    const element = id => { if (!elementy.has(id)) elementy.set(id, utworzElement(id)); return elementy.get(id); };
+
     const document = {
         getElementById: element,
         createElement: () => utworzElement(''),
@@ -63,25 +60,23 @@ function utworzSrodowisko() {
         body: utworzElement('body')
     };
 
-    const wywolania = [];        // { nazwa, dane } — wywołania callable
-    const odpowiedzi = new Map(); // nazwa -> wartość lub funkcja(dane)
+    const wywolania = [];
+    const odpowiedzi = new Map();
     const httpsCallable = (klient, nazwa) => async dane => {
         wywolania.push({ nazwa, dane });
         const odp = odpowiedzi.get(nazwa);
         if (odp === undefined) throw new Error('mock: brak odpowiedzi dla ' + nazwa);
-        // Atrapa zwraca { data: payload } — tak jak prawdziwy SDK 10 (modular).
         const payload = typeof odp === 'function' ? odp(dane) : odp;
         return { data: payload };
     };
 
     const alerty = [];
     const konfirmacje = [];
-    const odpowiedziConfirm = []; // kolejka; pusta -> false (fail-closed)
+    const odpowiedziConfirm = [];
     const prompty = [];
 
     const sandbox = {
         console,
-        // Globalne z js/core/firebase.js:
         fbFunctions: { mock: 'functions-client' },
         httpsCallable,
         db: { mock: 'firestore' },
@@ -90,24 +85,13 @@ function utworzSrodowisko() {
         doc: (kol, a, b) => ({ mock: 'doc', a, b }),
         deleteDoc: async () => { throw new Error('mock: deleteDoc wywołany w przepływie Dane (zabronione)'); },
         updateDoc: async () => { throw new Error('mock: updateDoc wywołany w przepływie Dane (zabronione)'); },
-        // Globalne z js/core/utils.js (tylko to, co potrzebuje moduł):
-        ucieczkaHtml: s => String(s == null ? '' : s).replace(/[&<>"']/g, c => (
-            { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-        )),
-        ucieczkaJs: s => String(s == null ? '' : s)
-            .replace(/\\/g, '\\\\')
-            .replace(/'/g, "\\'")
-            .replace(/\r/g, '\\r')
-            .replace(/\n/g, '\\n'),
+        ucieczkaHtml: s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+        ucieczkaJs: s => String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r/g, '\\r').replace(/\n/g, '\\n'),
         pobierzDateDoObiektu: v => (v ? new Date(v + 'T00:00:00') : null),
         normalizujDzien: d => d,
         formatujDateLokalna: d => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d)),
-        // Przeglądarka:
         alert: komunikat => { alerty.push(String(komunikat)); },
-        confirm: komunikat => {
-            konfirmacje.push(String(komunikat));
-            return odpowiedziConfirm.shift() || false;
-        },
+        confirm: komunikat => { konfirmacje.push(String(komunikat)); return odpowiedziConfirm.shift() || false; },
         prompt: () => (prompty.length ? prompty.shift() : null),
         setTimeout: () => 0,
         clearTimeout() {},
@@ -123,75 +107,104 @@ function utworzSrodowisko() {
     return { window: sandbox, element, wywolania, odpowiedzi, alerty, konfirmacje, odpowiedziConfirm, prompty };
 }
 
+// ==================== ŚRODOWISKO TESTOWE ZDJĘCIA (aparat.js) ====================
+
+function utworzSrodowiskoZdjecia() {
+    const elementy = new Map();
+    const element = id => { if (!elementy.has(id)) elementy.set(id, utworzElement(id)); return elementy.get(id); };
+
+    const querySelectorAll = sel => {
+        if (sel === '.zdjecie-dodawanie') {
+            return Array.from(elementy.values()).filter(e => e.classList && e.classList.contains('zdjecie-dodawanie'));
+        }
+        if (sel === '.zdjecie-podglad') {
+            return Array.from(elementy.values()).filter(e => e.classList && e.classList.contains('zdjecie-podglad'));
+        }
+        if (sel === '.zdjecie-licznik') {
+            return Array.from(elementy.values()).filter(e => e.classList && e.classList.contains('zdjecie-licznik'));
+        }
+        if (sel === '.modal-overlay') {
+            return Array.from(elementy.values()).filter(e => e.classList && e.classList.contains('modal-overlay'));
+        }
+        if (sel && sel.includes('input[type="file"]')) {
+            return Array.from(elementy.values()).filter(e => e.id && e.type === 'file');
+        }
+        return [];
+    };
+
+    const document = {
+        getElementById: element,
+        createElement: tag => {
+            const el = utworzElement('');
+            if (tag === 'img') el.src = '';
+            return el;
+        },
+        createElementNS: (ns, tag) => {
+            const el = utworzElement('');
+            if (tag === 'svg') el.namespaceURI = ns;
+            return el;
+        },
+        querySelector: sel => querySelectorAll(sel)[0] || null,
+        querySelectorAll,
+        addEventListener() {},
+        body: utworzElement('body'),
+        URL: { createObjectURL: () => 'blob:mock', revokeObjectURL: () => {} }
+    };
+
+    const wywolania = [];
+    const odpowiedzi = new Map();
+    const httpsCallable = (klient, nazwa) => async dane => {
+        wywolania.push({ nazwa, dane });
+        const odp = odpowiedzi.get(nazwa);
+        if (odp === undefined) throw new Error('mock: brak odpowiedzi dla ' + nazwa);
+        const payload = typeof odp === 'function' ? odp(dane) : odp;
+        return { data: payload };
+    };
+
+    const sandbox = {
+        console,
+        fbFunctions: { mock: 'functions-client' },
+        httpsCallable,
+        alert: () => {},
+        confirm: () => true,
+        prompt: () => null,
+        setTimeout: () => 0,
+        clearTimeout() {},
+        document,
+        URL: document.URL,
+        NativeApp: undefined,
+        File: global.File || function() {},
+        DataTransfer: class DataTransfer { constructor() { this.items = []; this.files = []; } add(file) { this.items.push(file); this.files = [...this.items]; } }
+    };
+    sandbox.window = sandbox;
+
+    vm.createContext(sandbox);
+    const sciezka = path.join(__dirname, '..', 'js', 'modules', 'aparat.js');
+    const kod = fs.readFileSync(sciezka, 'utf8');
+    vm.runInContext(kod, sandbox, { filename: 'js/modules/aparat.js' });
+
+    return { window: sandbox, element, wywolania, odpowiedzi, querySelectorAll };
+}
+
 function kolejkaOdpowiedzi(odpowiedzi) {
     let i = 0;
-    return () => {
-        if (i >= odpowiedzi.length) {
-            throw new Error('mock: koniec kolejki odpowiedzi advanceAdminDataJob (' + i + ')');
-        }
-        return odpowiedzi[i++];
-    };
-}
-
-function podsumowaniePrzyklad() {
-    const collections = [
-        { name: 'admin_data_jobs', totalDocuments: 2, inRangeDocuments: 0, outOfRangeDocuments: 0, undatedDocuments: 2, eligibleDocuments: 0, eligibleEntries: 0, dateSupport: false, protected: true },
-        { name: 'notatki', totalDocuments: 7, inRangeDocuments: 3, outOfRangeDocuments: 4, undatedDocuments: 0, eligibleDocuments: 3, eligibleEntries: 3, dateSupport: true, protected: false },
-        { name: 'pushTokens', totalDocuments: 42, inRangeDocuments: 0, outOfRangeDocuments: 0, undatedDocuments: 42, eligibleDocuments: 0, eligibleEntries: 0, dateSupport: false, protected: false },
-        { name: 'sprzedaz', totalDocuments: 120, inRangeDocuments: 18, outOfRangeDocuments: 102, undatedDocuments: 0, eligibleDocuments: 18, eligibleEntries: 18, dateSupport: true, protected: false },
-        { name: 'sprzatanie', totalDocuments: 3, inRangeDocuments: 2, outOfRangeDocuments: 0, undatedDocuments: 1, eligibleDocuments: 2, eligibleEntries: 5, dateSupport: true, protected: false },
-        { name: 'uzytkownicy', totalDocuments: 5, inRangeDocuments: 0, outOfRangeDocuments: 0, undatedDocuments: 5, eligibleDocuments: 0, eligibleEntries: 0, dateSupport: false, protected: false }
-    ];
-    const totals = collections.reduce((a, c) => ({
-        totalDocuments: a.totalDocuments + c.totalDocuments,
-        inRangeDocuments: a.inRangeDocuments + c.inRangeDocuments,
-        outOfRangeDocuments: a.outOfRangeDocuments + c.outOfRangeDocuments,
-        undatedDocuments: a.undatedDocuments + c.undatedDocuments,
-        eligibleDocuments: a.eligibleDocuments + c.eligibleDocuments,
-        eligibleEntries: a.eligibleEntries + c.eligibleEntries
-    }), {
-        totalDocuments: 0, inRangeDocuments: 0, outOfRangeDocuments: 0,
-        undatedDocuments: 0, eligibleDocuments: 0, eligibleEntries: 0
-    });
-    return { collections, totals };
-}
-
-/** Uruchomia kompletną analizę przez atrapy i czyści log wywołań. */
-async function zaladujPodsumowanie(env, podgladId) {
-    podgladId = podgladId || 'job-1';
-    env.element('dane-od').value = '2026-12-01';
-    env.element('dane-do').value = '2026-12-31';
-    env.odpowiedzi.set('startAdminDataAnalysis', { jobId: podgladId });
-    env.odpowiedzi.set('advanceAdminDataJob', {
-        jobId: podgladId, status: 'zakonczony', phase: 'gotowe',
-        processed: 179, total: 179, summary: podsumowaniePrzyklad()
-    });
-    await env.window.daneRozpocznijAnalize();
-    env.wywolania.length = 0;
-}
-
-/** Zwraca wiersz tabeli (fragment HTML) zawierający nazwę kolekcji. */
-function wierszKolekcji(html, nazwa) {
-    return html.split('<tr').find(wiersz => wiersz.includes(nazwa)) || '';
+    return () => { if (i >= odpowiedzi.length) throw new Error('mock: koniec kolejki odpowiedzi advanceAdminDataJob (' + i + ')'); return odpowiedzi[i++]; };
 }
 
 // ==================== TESTY ====================
 
 async function testNotImplementedListAdminDataRecords() {
-    const env = utworzSrodowisko();
-    env.odpowiedzi.set('getAdminDataSummary', { collections: [
-        { name: 'notatki', count: 1, dateSupport: true, protected: false }
-    ], total: 1 });
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [ { name: 'notatki', count: 1, dateSupport: true, protected: false } ], total: 1 });
     await env.window.danePobierzDane();
     env.odpowiedzi.set('listAdminDataRecords', { status: 'not-found' });
     await env.window.daneOtworzKolekcja('notatki');
     const komunikat = env.element('dane-results').innerHTML;
-    assert(komunikat.includes('listAdminDataRecords nie jest jeszcze wdrożona'),
-        'komunikat o braku implementacji listAdminDataRecords');
+    assert(komunikat.includes('listAdminDataRecords nie jest jeszcze wdrożona'), 'komunikat o braku implementacji listAdminDataRecords');
 }
 
 async function testPobierzDaneZwracaListeZeStatkamiGrupami() {
-    const env = utworzSrodowisko();
+    const env = utworzSrodowiskoDane();
     env.odpowiedzi.set('getAdminDataSummary', { collections: [
         { name: 'pushTokens', count: 5, dateSupport: false, protected: false },
         { name: 'notatki', count: 3, dateSupport: true, protected: false },
@@ -207,7 +220,7 @@ async function testPobierzDaneZwracaListeZeStatkamiGrupami() {
 }
 
 async function testOtwarcieModalKolekcjiWyświetlaRekordy() {
-    const env = utworzSrodowisko();
+    const env = utworzSrodowiskoDane();
     env.odpowiedzi.set('getAdminDataSummary', { collections: [
         { name: 'pushTokens', count: 5, dateSupport: false, protected: false },
         { name: 'admin_data_jobs', count: 2, dateSupport: false, protected: true }
@@ -221,51 +234,45 @@ async function testOtwarcieModalKolekcjiWyświetlaRekordy() {
     assert(lista.includes('doc-1'), 'rekord widać');
     assert(lista.includes('2026-12-01'), 'etykieta daty widać');
     assert(!lista.includes('Koszt'), 'w modalu nie ma przycisku Koszt');
-    assert(lista.includes('Usuń'), 'dla niechronionej kolekcji jest przycisk Usun');
-    // chroniona: bez przycisków usuwania
+    assert(lista.includes('Usuń'), 'dla niechronionej kolekcji jest przycisk Usuń');
     env.odpowiedzi.set('listAdminDataRecords', { records: [{ id: 'job-1' }], nextCursor: null });
     await env.window.daneOtworzKolekcja('admin_data_jobs');
     const listaChron = env.element('modal-dane-kolekcja-lista').innerHTML;
     assert(!listaChron.includes('Koszt'), 'chroniona kolekcja nie ma Koszt');
-    assert(!listaChron.includes('Usuń'), 'chroniona kolekcja nie ma Usun');
+    assert(!listaChron.includes('Usuń'), 'chroniona kolekcja nie ma Usuń');
     const akcja = env.element('modal-dane-kolekcja-akcje').innerHTML;
     assert(akcja.includes('chroniona'), 'akcje informują o kolekcji chronionej');
 }
 
 async function testModalPokażBmorePobieraKolejnąStronę() {
-    const env = utworzSrodowisko();
-    env.odpowiedzi.set('getAdminDataSummary', { collections: [
-        { name: 'notatki', count: 2, dateSupport: true, protected: false }
-    ], total: 2 });
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [ { name: 'notatki', count: 2, dateSupport: true, protected: false } ], total: 2 });
     await env.window.danePobierzDane();
     env.odpowiedzi.set('listAdminDataRecords', { records: [{ id: 'doc-1' }], nextCursor: 'doc-1' });
     await env.window.daneOtworzKolekcja('notatki');
     const more = env.element('modal-dane-kolekcja-more').innerHTML;
-    assert(more.includes('Pokaż więcej'), 'jest przycisk „Pokaż więcej”');
+    assert(more.includes('Pokaż więcej'), 'jest przycisk "Pokaż więcej"');
     env.odpowiedzi.set('listAdminDataRecords', dane => {
-        assert(dane.cursor === 'doc-1', 'kolejną stronę pobiera z cursora');
+        assert(dane.cursor === 'doc-1', 'kolejna strona pobiera z cursora');
         assert(dane.pageSize === 20, 'strona ma 20 rekordów');
         return { records: [{ id: 'doc-2' }], nextCursor: null };
     });
     await env.window.daneWyladujDalszyStronRekordyModal();
     const lista = env.element('modal-dane-kolekcja-lista').innerHTML;
-    assert(lista.includes('doc-2'), 'drugi rekord po „Pokaż więcej”');
+    assert(lista.includes('doc-2'), 'drugi rekord po "Pokaż więcej"');
     const more2 = env.element('modal-dane-kolekcja-more').innerHTML;
-    assert(!more2.includes('Pokaż więcej'), 'po ostatniej stronie nie ma „Pokaż więcej”');
+    assert(!more2.includes('Pokaż więcej'), 'po ostatniej stronie nie ma "Pokaż więcej"');
 }
 
 async function testUsunWszystkichModalRequiressTypedName() {
-    const env = utworzSrodowisko();
-    env.odpowiedzi.set('getAdminDataSummary', { collections: [
-        { name: 'pushTokens', count: 5, dateSupport: false, protected: false }
-    ], total: 5 });
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [ { name: 'pushTokens', count: 5, dateSupport: false, protected: false } ], total: 5 });
     await env.window.danePobierzDane();
     env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
     await env.window.daneOtworzKolekcja('pushTokens');
     env.prompty.push('inne');
     await env.window.daneRozpocznijUsuniecieWszystkichModal();
-    assert(!env.wywolania.some(w => w.nazwa === 'startAdminDataDeleteAll'),
-        'błędna nazwa -> brak wywołania startAdminDataDeleteAll');
+    assert(!env.wywolania.some(w => w.nazwa === 'startAdminDataDeleteAll'), 'błędna nazwa -> brak wywołania startAdminDataDeleteAll');
     env.prompty.push('pushTokens');
     env.odpowiedziConfirm.push(true);
     env.odpowiedzi.set('startAdminDataDeleteAll', { jobId: 'job-delall' });
@@ -275,20 +282,62 @@ async function testUsunWszystkichModalRequiressTypedName() {
     env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
     await env.window.daneRozpocznijUsuniecieWszystkichModal();
     const wywol = env.wywolania.find(w => w.nazwa === 'startAdminDataDeleteAll');
-    assert(wywol && wywol.dane.collection === 'pushTokens' && wywol.dane.typedName === 'pushTokens',
-        'startAdminDataDeleteAll dostaje collection i zgodną typedName');
+    assert(wywol && wywol.dane.collection === 'pushTokens' && wywol.dane.typedName === 'pushTokens', 'startAdminDataDeleteAll dostaje collection i zgodną typedName');
 }
 
+async function testUsunRekordOdswiezaLicznikWliscie() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [ { name: 'pushTokens', count: 5, dateSupport: false, protected: false } ], total: 5 });
+    await env.window.danePobierzDane();
+    let tabela = env.element('dane-tabela').innerHTML;
+    assert(tabela.includes('pushTokens (5)'), 'początkowo licznik 5');
+
+    env.odpowiedzi.set('listAdminDataRecords', { records: [{ id: 'doc-1' }], nextCursor: null });
+    await env.window.daneOtworzKolekcja('pushTokens');
+
+    env.odpowiedziConfirm.push(true); // confirm usunięcia
+    env.odpowiedzi.set('deleteAdminDataRecord', { ok: true });
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [ { name: 'pushTokens', count: 4, dateSupport: false, protected: false } ], total: 4 });
+
+    await env.window.daneUsunRekordModal('pushTokens', 'doc-1');
+
+    tabela = env.element('dane-tabela').innerHTML;
+    assert(tabela.includes('pushTokens (4)'), 'po usunięciu rekordu licznik spada do 4');
+}
+
+async function testUsunWszystkieOdswiezaLicznikNaZero() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [ { name: 'pushTokens', count: 5, dateSupport: false, protected: false } ], total: 5 });
+    await env.window.danePobierzDane();
+    let tabela = env.element('dane-tabela').innerHTML;
+    assert(tabela.includes('pushTokens (5)'), 'początkowo licznik 5');
+
+    env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
+    await env.window.daneOtworzKolekcja('pushTokens');
+
+    env.prompty.push('pushTokens');
+    env.odpowiedziConfirm.push(true);
+    env.odpowiedzi.set('startAdminDataDeleteAll', { jobId: 'job-delall' });
+    env.odpowiedzi.set('advanceAdminDataJob', kolejkaOdpowiedzi([
+        { jobId: 'job-delall', status: 'zakonczony', phase: 'gotowe', processed: 5, usuniete: 5, liczbaCeli: 5 }
+    ]));
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [ { name: 'pushTokens', count: 0, dateSupport: false, protected: false } ], total: 0 });
+    env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
+
+    await env.window.daneRozpocznijUsuniecieWszystkichModal();
+
+    tabela = env.element('dane-tabela').innerHTML;
+    assert(!tabela.includes('pushTokens (5)'), 'licznik 5 zniknął po usunięciu wszystkich');
+}
 
 async function testWejscieWModulNieWywalaListAdminDataJobs() {
-    const env = utworzSrodowisko();
+    const env = utworzSrodowiskoDane();
     await env.window.zaladujDane();
-    assert(!env.wywolania.some(w => w.nazwa === 'listAdminDataJobs'),
-        'wejście w moduł nie woła listAdminDataJobs');
+    assert(!env.wywolania.some(w => w.nazwa === 'listAdminDataJobs'), 'wejście w moduł nie woła listAdminDataJobs');
 }
 
 async function testSzukajFiltrujeListePoPobraniu() {
-    const env = utworzSrodowisko();
+    const env = utworzSrodowiskoDane();
     env.odpowiedzi.set('getAdminDataSummary', { collections: [
         { name: 'pushTokens', count: 5, dateSupport: false, protected: false },
         { name: 'notatki', count: 3, dateSupport: true, protected: false }
@@ -297,8 +346,29 @@ async function testSzukajFiltrujeListePoPobraniu() {
     env.element('dane-szukaj').value = 'push';
     env.window.daneRenderujTabele();
     const tabela = env.element('dane-tabela').innerHTML;
-    assert(tabela.includes('pushTokens'), 'pushTokens widać po wyszukaniu „push”');
-    assert(!tabela.includes('notatki'), 'notatki ukryty po wyszukaniu „push”');
+    assert(tabela.includes('pushTokens'), 'pushTokens widać po wyszukaniu "push"');
+    assert(!tabela.includes('notatki'), 'notatki ukryty po wyszukaniu "push"');
+}
+
+async function testCzysczZdjeciaUsuwaWartoscInputaIPodglady() {
+    const env = utworzSrodowiskoZdjecia();
+    const kontener = env.element('kontener-test');
+    kontener.classList.add('zdjecie-dodawanie');
+    kontener.dataset.input = 'test-input';
+    const pole = env.element('test-input');
+    pole.type = 'file';
+    // Symuluj plik używając File API dostępnego w sandboxie
+    const mockFile = new File(['test'], 'test.jpg', { type: 'image/jpeg' });
+    // Użyj DataTransfer z sandboxu
+    const dt = new env.window.DataTransfer();
+    dt.add(mockFile);
+    pole.files = dt.files;
+
+    env.window.czysczZdjecia();
+
+    assert(pole.value === '', 'pole.value jest puste po czyszczeniu');
+    const podglady = env.querySelectorAll('.zdjecie-podglad');
+    assert(podglady.length === 0, 'brak elementów .zdjecie-podglad po czyszczeniu');
 }
 
 // ==================== URUCHAMIANIE ====================
@@ -310,8 +380,11 @@ async function uruchom() {
         testOtwarcieModalKolekcjiWyświetlaRekordy,
         testModalPokażBmorePobieraKolejnąStronę,
         testUsunWszystkichModalRequiressTypedName,
+        testUsunRekordOdswiezaLicznikWliscie,
+        testUsunWszystkieOdswiezaLicznikNaZero,
         testWejscieWModulNieWywalaListAdminDataJobs,
-        testSzukajFiltrujeListePoPobraniu
+        testSzukajFiltrujeListePoPobraniu,
+        testCzysczZdjeciaUsuwaWartoscInputaIPodglady
     ];
 
     const niepowodzenia = [];
@@ -328,11 +401,11 @@ async function uruchom() {
     if (niepowodzenia.length > 0) {
         console.log('\nNIEZALICZONE TESTY (' + niepowodzenia.length + '):');
         niepowodzenia.forEach(f => console.log(' - ' + f));
-        console.log('WYNIJ: FAIL (' + zaliczone + ' asercji PASS, ' + niepowodzenia.length + ' testów FAIL)');
+        console.log('WYNIK: FAIL (' + zaliczone + ' asercji PASS, ' + niepowodzenia.length + ' testów FAIL)');
         process.exit(1);
     }
 
-    console.log('\nWYNIJ: PASS (' + testy.length + ' testów, ' + zaliczone + ' asercji)');
+    console.log('\nWYNIK: PASS (' + testy.length + ' testów, ' + zaliczone + ' asercji)');
     process.exit(0);
 }
 
