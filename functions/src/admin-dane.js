@@ -455,25 +455,82 @@ function getKnownCollections() {
  * Zlicza dokumenty w kolekcji. Prefers count() z SDK; fallback: strony
  * przez limit/offset (mock w testach nie ma count()).
  * SDK @google-cloud/firestore: AggregateQuerySnapshot.data() -> { count: number }
+ * Ale w praktyce kształt bywa inny: { innyAlias: N }, { count: { value: N } }, itp.
  */
-async function zliczDokumenty(ref) {
-    if (typeof ref.count === 'function') {
+async function zliczDokumenty(ref, options) {
+    options = options || {};
+    // Używamy diagnostyki przekazanej z getAdminDataSummary, albo tworzymy nową
+    const diagnostics = options.diagnostics || {
+        countAvailable: typeof ref.count === 'function',
+        countErrors: [],
+        triedShapes: [],
+        finalShape: null,
+        snapCtor: null
+    };
+    const diagnosticsLogged = { value: false };
+
+    function logDiagnosticsOnce() {
+        if (diagnosticsLogged.value) return;
+        diagnosticsLogged.value = true;
+        console.warn('[zliczDokumenty][diag] countAvailable=' + diagnostics.countAvailable +
+            ' errors=' + diagnostics.countErrors.join('; ') +
+            ' triedShapes=' + JSON.stringify(diagnostics.triedShapes) +
+            ' finalShape=' + JSON.stringify(diagnostics.finalShape) +
+            ' firebase-admin=' + (function() { try { return require('firebase-admin/package.json').version; } catch(_) { return 'unknown'; } })() +
+            ' snapCtor=' + (diagnostics.snapCtor || 'n/a'));
+    }
+
+    // Inicjalizujemy countAvailable jeśli to nowa diagnostyka
+    if (diagnostics.countAvailable === undefined) {
+        diagnostics.countAvailable = typeof ref.count === 'function';
+    }
+
+    if (diagnostics.countAvailable) {
         try {
             const snap = await ref.count();
+            diagnostics.snapCtor = snap && snap.constructor ? snap.constructor.name : 'unknown';
+
             if (snap && typeof snap.data === 'function') {
                 const data = snap.data();
-                // SDK zwraca { count: number }; akceptujemy size jako fallback kompatybilności
-                if (typeof data.count === 'number') return data.count;
-                if (typeof data.size === 'number') return data.size;
+                diagnostics.triedShapes.push('snap.data()');
+                diagnostics.finalShape = data;
+
+                // Wyciągnij pierwszą skończoną liczbę z wartości obiektu
+                // Obsługuj: { count: N }, { inny: N }, { count: { value: N } }, { count: { count: N } }
+                const values = Object.values(data);
+                for (const val of values) {
+                    if (typeof val === 'number' && Number.isFinite(val)) {
+                        return val;
+                    }
+                    if (val && typeof val === 'object') {
+                        // { value: N } lub { count: N }
+                        if (typeof val.value === 'number' && Number.isFinite(val.value)) {
+                            return val.value;
+                        }
+                        if (typeof val.count === 'number' && Number.isFinite(val.count)) {
+                            return val.count;
+                        }
+                    }
+                }
             }
             // Fallback na snap.size (starsze SDK / inne środowiska)
-            if (typeof snap.size === 'number') return snap.size;
-            throw new Error('AggregateQuerySnapshot nie zawiera count/size');
+            diagnostics.triedShapes.push('snap.size');
+            if (typeof snap.size === 'number' && Number.isFinite(snap.size)) {
+                return snap.size;
+            }
+            diagnostics.countErrors.push('AggregateQuerySnapshot nie zawiera skończonej liczby (data=' + JSON.stringify(snap && snap.data ? snap.data() : 'brak data') + ', size=' + snap.size + ')');
+            throw new Error('AggregateQuerySnapshot nie zawiera skończonej liczby');
         } catch (e) {
-            // Logujemy błąd count() zamiast cichego fallbacku
-            console.error('[zliczDokumenty] count() failed, fallback do paginacji:', e.message);
+            diagnostics.countErrors.push(e.message);
+            // Nie logujemy tu - zrobimy to raz na wywołanie getAdminDataSummary
         }
+    } else {
+        diagnostics.countErrors.push('count() niedostępne na referencji');
     }
+
+    // Fallback do paginacji - logujemy diagnosticę RAZ na wywołanie zliczDokumenty
+    logDiagnosticsOnce();
+
     let total = 0;
     const page = 50;
     let offset = 0;
@@ -497,13 +554,21 @@ async function getAdminDataSummary(request, deps) {
     const odkryte = (await db.listCollections()).map(c => c.id);
     const nazwy = Array.from(new Set(getKnownCollections().concat(odkryte))).sort();
     const kolekcje = [];
+    const summaryDiagnostics = { fallbackCount: 0, collectionsWithFallback: [] };
+
     for (const nazwa of nazwy) {
         const meta = KATALOG_KOLEKCJI[nazwa] || { dateSupported: false, protected: false };
-        let count = await zliczDokumenty(db.collection(nazwa));
+        // Przekazujemy obiekt diagnostyki, który zliczDokumenty wypełni
+        const diagnostics = { countAvailable: true, countErrors: [], triedShapes: [], finalShape: null, snapCtor: null };
+        let count = await zliczDokumenty(db.collection(nazwa), { diagnostics });
         // Zabezpieczenie: count musi być skończoną liczbą (nikt nie chce NaN w JSON)
         if (!Number.isFinite(count)) {
             console.error('[getAdminDataSummary] nieskończony count dla', nazwa, '-> 0');
             count = 0;
+        }
+        if (!diagnostics.countAvailable || diagnostics.countErrors.length > 0) {
+            summaryDiagnostics.fallbackCount++;
+            summaryDiagnostics.collectionsWithFallback.push(nazwa);
         }
         kolekcje.push({
             name: nazwa,
@@ -512,6 +577,13 @@ async function getAdminDataSummary(request, deps) {
             protected: Boolean(meta.protected)
         });
     }
+
+    // Jeden zbiorczy log na wywołanie, jeśli count() zawiodło dla jakichś kolekcji
+    if (summaryDiagnostics.fallbackCount > 0) {
+        console.warn('[getAdminDataSummary] count() niedostępne dla ' + summaryDiagnostics.fallbackCount +
+            ' kolekcji (' + summaryDiagnostics.collectionsWithFallback.join(', ') + '), użyto paginacji');
+    }
+
     const total = kolekcje.reduce((a, c) => a + (Number.isFinite(c.count) ? c.count : 0), 0);
     return { collections: kolekcje, total: total };
 }

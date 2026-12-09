@@ -1078,6 +1078,87 @@ async function testZliczDokumentyFallbackGdyCountRzucaBlad() {
     assert(count === 2, 'fallback paginacja zwraca 2');
 }
 
+async function testZliczDokumentyEmptyDataObject() {
+    // Pusty obiekt data() -> fallback do snap.size (nie paginacji)
+    const { deps, mock } = utworzSrodowiskoZadan({
+        test_empty: { a: {}, b: {}, c: {} }
+    });
+    // Nadpisujemy count() żeby zwracało pusty obiekt
+    const origCol = deps.db.collection;
+    deps.db.collection = function(name) {
+        const ref = origCol(name);
+        ref.count = async () => ({
+            data: () => ({}), // pusty obiekt
+            size: 3
+        });
+        return ref;
+    };
+    const { zliczDokumenty } = adminDane._internal;
+    const count = await zliczDokumenty(deps.db.collection('test_empty'));
+    assert(count === 3, 'pusty data() -> snap.size zwraca 3');
+    assert(!mock.odczyty['test_empty'], 'nie było fallbacku do paginacji (użyto snap.size)');
+}
+
+async function testZliczDokumentyUnknownAlias() {
+    // Nieznany alias w data() -> pierwsza skończona liczba
+    const { deps, mock } = utworzSrodowiskoZadan({
+        test_alias: { a: {}, b: {}, c: {}, d: {}, e: {}, f: {}, g: {} }
+    });
+    const origCol = deps.db.collection;
+    deps.db.collection = function(name) {
+        const ref = origCol(name);
+        ref.count = async () => ({
+            data: () => ({ inny: 7, cosInnego: 'tekst' }), // nieznany alias + tekst
+            size: 7
+        });
+        return ref;
+    };
+    const { zliczDokumenty } = adminDane._internal;
+    const count = await zliczDokumenty(deps.db.collection('test_alias'));
+    assert(count === 7, 'nieznany alias "inny" -> 7 (pierwsza liczba)');
+    assert(!mock.odczyty['test_alias'], 'nie było fallbacku do paginacji');
+}
+
+async function testZliczDokumentyWrappedValue() {
+    // Opakowana wartość { count: { value: 7 } } -> 7
+    const { deps, mock } = utworzSrodowiskoZadan({
+        test_wrapped: { a: {}, b: {}, c: {}, d: {}, e: {}, f: {}, g: {} }
+    });
+    const origCol = deps.db.collection;
+    deps.db.collection = function(name) {
+        const ref = origCol(name);
+        ref.count = async () => ({
+            data: () => ({ count: { value: 7 } }), // opakowana wartość
+            size: 7
+        });
+        return ref;
+    };
+    const { zliczDokumenty } = adminDane._internal;
+    const count = await zliczDokumenty(deps.db.collection('test_wrapped'));
+    assert(count === 7, 'opakowana wartość count.value -> 7');
+    assert(!mock.odczyty['test_wrapped'], 'nie było fallbacku do paginacji');
+}
+
+async function testZliczDokumentyWrappedCount() {
+    // Opakowana wartość { count: { count: 5 } } -> 5
+    const { deps, mock } = utworzSrodowiskoZadan({
+        test_wrapped2: { a: {}, b: {}, c: {}, d: {}, e: {} }
+    });
+    const origCol = deps.db.collection;
+    deps.db.collection = function(name) {
+        const ref = origCol(name);
+        ref.count = async () => ({
+            data: () => ({ count: { count: 5 } }), // zagnieżdżony count
+            size: 5
+        });
+        return ref;
+    };
+    const { zliczDokumenty } = adminDane._internal;
+    const count = await zliczDokumenty(deps.db.collection('test_wrapped2'));
+    assert(count === 5, 'zagnieżdżony count.count -> 5');
+    assert(!mock.odczyty['test_wrapped2'], 'nie było fallbacku do paginacji');
+}
+
 // Uruchamianie testów - raport z niezerowym kodem wyjścia przy błędzie.
 // Testy mogą być synchroniczne lub asynchroniczne - każde jest awaitowane,
 // a odrzucona obietnica to porażka testu (bez cichego fałszywego PASS).
@@ -1113,7 +1194,11 @@ async function uruchom() {
         testStartAdminDataDeleteAllZawieraNiepowodzenieGdyJedenDokumentNieUsunie,
         testGetAdminDataSummaryZwracaWszystkieKolekcjeZBlycami,
         testZliczDokumentyUzywaCountZSDK,
-        testZliczDokumentyFallbackGdyCountRzucaBlad
+        testZliczDokumentyFallbackGdyCountRzucaBlad,
+        testZliczDokumentyEmptyDataObject,
+        testZliczDokumentyUnknownAlias,
+        testZliczDokumentyWrappedValue,
+        testZliczDokumentyWrappedCount
     ];
 
     const niepowodzenia = [];
