@@ -454,6 +454,14 @@ function utworzMockFirestore(danePoczatkowe, opcje) {
                     .map(([id, d]) => ({ id, exists: true, data: () => kopia(d) }));
                 wpisy = wpisy.slice(offsetN, limitN === null ? undefined : offsetN + limitN);
                 return { docs: wpisy, size: wpisy.length, empty: wpisy.length === 0 };
+            },
+            async count() {
+                zlicz(sciezka + '_count');
+                const docs = Object.keys(dane[sciezka] || {});
+                return {
+                    data: () => ({ count: docs.length }),
+                    size: docs.length
+                };
             }
         };
         return ref;
@@ -1037,6 +1045,37 @@ async function testGetAdminDataSummaryZwracaWszystkieKolekcjeZBlycami() {
     });
 }
 
+async function testZliczDokumentyUzywaCountZSDK() {
+    // Test regresyjny: zliczDokumenty musi czytać snap.data().count (SDK), nie snap.data().size
+    // Na starym kodzie (snap.data().size) ten test by był CZERWONY, bo mock zwraca { count: N }
+    const { deps, mock } = utworzSrodowiskoZadan({
+        test_count: { a: {}, b: {}, c: {} } // 3 dokumenty
+    });
+    const { zliczDokumenty } = adminDane._internal;
+    const count = await zliczDokumenty(deps.db.collection('test_count'));
+    assert(count === 3, 'zliczDokumenty zwraca 3 (odczytane z count)');
+    // Sprawdzamy, że mock.count() został wywołany
+    assert(mock.odczyty['test_count_count'] === 1, 'mock.count() został wywołany raz');
+}
+
+async function testZliczDokumentyFallbackGdyCountRzucaBlad() {
+    // Fallback do paginacji gdy count() rzuca błąd
+    const { deps, mock } = utworzSrodowiskoZadan({
+        test_fallback: { x: {}, y: {} }
+    });
+    // Nadpisujemy count() żeby rzuciło błąd
+    const origCol = deps.db.collection;
+    deps.db.collection = function(name) {
+        const ref = origCol(name);
+        const origCount = ref.count;
+        ref.count = async () => { throw new Error('count niedostępne'); };
+        return ref;
+    };
+    const { zliczDokumenty } = adminDane._internal;
+    const count = await zliczDokumenty(deps.db.collection('test_fallback'));
+    assert(count === 2, 'fallback paginacja zwraca 2');
+}
+
 // Uruchamianie testów - raport z niezerowym kodem wyjścia przy błędzie.
 // Testy mogą być synchroniczne lub asynchroniczne - każde jest awaitowane,
 // a odrzucona obietnica to porażka testu (bez cichego fałszywego PASS).
@@ -1070,7 +1109,9 @@ async function uruchom() {
         testDeleteAdminDataRecordUsuniaJednoDokumentIAudytujeWpis,
         testStartAdminDataDeleteAllZakładaZadanieIUsuwaDokumenty,
         testStartAdminDataDeleteAllZawieraNiepowodzenieGdyJedenDokumentNieUsunie,
-        testGetAdminDataSummaryZwracaWszystkieKolekcjeZBlycami
+        testGetAdminDataSummaryZwracaWszystkieKolekcjeZBlycami,
+        testZliczDokumentyUzywaCountZSDK,
+        testZliczDokumentyFallbackGdyCountRzucaBlad
     ];
 
     const niepowodzenia = [];

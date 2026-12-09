@@ -454,14 +454,25 @@ function getKnownCollections() {
 /**
  * Zlicza dokumenty w kolekcji. Prefers count() z SDK; fallback: strony
  * przez limit/offset (mock w testach nie ma count()).
+ * SDK @google-cloud/firestore: AggregateQuerySnapshot.data() -> { count: number }
  */
 async function zliczDokumenty(ref) {
     if (typeof ref.count === 'function') {
         try {
             const snap = await ref.count();
-            if (snap && typeof snap.data === 'function') return snap.data().size;
-            return snap.size;
-        } catch (e) { /* fallback */ }
+            if (snap && typeof snap.data === 'function') {
+                const data = snap.data();
+                // SDK zwraca { count: number }; akceptujemy size jako fallback kompatybilności
+                if (typeof data.count === 'number') return data.count;
+                if (typeof data.size === 'number') return data.size;
+            }
+            // Fallback na snap.size (starsze SDK / inne środowiska)
+            if (typeof snap.size === 'number') return snap.size;
+            throw new Error('AggregateQuerySnapshot nie zawiera count/size');
+        } catch (e) {
+            // Logujemy błąd count() zamiast cichego fallbacku
+            console.error('[zliczDokumenty] count() failed, fallback do paginacji:', e.message);
+        }
     }
     let total = 0;
     const page = 50;
@@ -488,7 +499,12 @@ async function getAdminDataSummary(request, deps) {
     const kolekcje = [];
     for (const nazwa of nazwy) {
         const meta = KATALOG_KOLEKCJI[nazwa] || { dateSupported: false, protected: false };
-        const count = await zliczDokumenty(db.collection(nazwa));
+        let count = await zliczDokumenty(db.collection(nazwa));
+        // Zabezpieczenie: count musi być skończoną liczbą (nikt nie chce NaN w JSON)
+        if (!Number.isFinite(count)) {
+            console.error('[getAdminDataSummary] nieskończony count dla', nazwa, '-> 0');
+            count = 0;
+        }
         kolekcje.push({
             name: nazwa,
             count: count,
@@ -496,7 +512,7 @@ async function getAdminDataSummary(request, deps) {
             protected: Boolean(meta.protected)
         });
     }
-    const total = kolekcje.reduce((a, c) => a + c.count, 0);
+    const total = kolekcje.reduce((a, c) => a + (Number.isFinite(c.count) ? c.count : 0), 0);
     return { collections: kolekcje, total: total };
 }
 
@@ -1235,6 +1251,7 @@ module.exports = {
         intervalsOverlap,
         intervalFullyContained,
         KATALOG_KOLEKCJI,
-        COLLECTION_DATE_RESOLVERS
+        COLLECTION_DATE_RESOLVERS,
+        zliczDokumenty
     }
 };
