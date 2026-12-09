@@ -238,11 +238,15 @@ const KATALOG_KOLEKCJI = {
     plany_miesieczne: { dateSupported: true, dateType: 'month', source: 'ID RRRR-MM' },
 
     // Grafiki: ID dokumentu = RRRR-MM - js/modules/grafik.js:178,875
+    grafik: { dateSupported: true, dateType: 'month', source: 'ID RRRR-MM' },
+    grafik_obrazy: { dateSupported: false, dateType: 'none', source: null },
     grafiki: { dateSupported: true, dateType: 'month', source: 'ID RRRR-MM' },
 
     // Notatki: dataUtworzenia (ISO) - js/modules/notatki.js:608
     notatki: { dateSupported: true, dateType: 'point', source: 'dataUtworzenia' },
 
+    // Raporty: ID dokumentu = YYYY-MM-DD - js/modules/raporty.js
+    raporty: { dateSupported: true, dateType: 'point', source: 'ID YYYY-MM-DD' },
     // Raporty paliwa/liczników/operacyjne: ID dokumentu = YYYY-MM-DD - js/modules/raporty.js:306,336
     raporty_paliwa: { dateSupported: true, dateType: 'point', source: 'ID YYYY-MM-DD' },
     raporty_liczniki: { dateSupported: true, dateType: 'point', source: 'ID YYYY-MM-DD' },
@@ -261,6 +265,8 @@ const KATALOG_KOLEKCJI = {
     finanse_budzet: { dateSupported: false, dateType: 'none', source: null },
 
     // Premie: statusy (ID RRRR-MM_pracownikId), pule (ID RRRR-MM) - js/modules/premia.js
+    pule_premii: { dateSupported: true, dateType: 'month', source: 'ID RRRR-MM' },
+    premia_konfiguracja: { dateSupported: false, dateType: 'none', source: null },
     premie_statusy: { dateSupported: true, dateType: 'month', source: 'ID RRRR-MM_*' },
     premie_pule: { dateSupported: true, dateType: 'month', source: 'ID RRRR-MM' },
     // Premie dodatkowe: zapis nie zawiera pola daty (tylko updatedAt) -> brak obsługi
@@ -278,8 +284,9 @@ const KATALOG_KOLEKCJI = {
     preferencje_uzytkownika: { dateSupported: false, dateType: 'none', source: null },
     system_ustawienia: { dateSupported: false, dateType: 'none', source: null },
     zdjecia: { dateSupported: false, dateType: 'none', source: null },
-    pushTokens: { dateSupported: false, dateType: 'none', source: null },
     pushObecnosc: { dateSupported: false, dateType: 'none', source: null },
+    pushTesty: { dateSupported: false, dateType: 'none', source: null },
+    pushTokens: { dateSupported: false, dateType: 'none', source: null },
     pushWysylki: { dateSupported: false, dateType: 'none', source: null },
 
     // Kolekcja narzędzia admina: chroniona przed analizą/usuwaniem
@@ -450,11 +457,33 @@ function getKnownCollections() {
     return Object.keys(KATALOG_KOLEKCJI).sort();
 }
 
+/**
+ * Sprawdza czy kolekcja jest dozwolona do operacji (list/usuń/usuń wszystko).
+ * Dozwolone, jeśli:
+ * - jest w KATALOG_KOLEKCJI I nie jest protected, LUB
+ * - istnieje realnie w Firestore (sprawdzane przez db.listCollections()) I nie jest protected.
+ * Chronione (admin_data_jobs i inne z protected: true) zawsze odrzucane.
+ * @param {string} collectionName
+ * @param {FirebaseFirestore.Firestore} db
+ * @returns {Promise<boolean>}
+ */
+async function isCollectionAllowed(collectionName, db) {
+    const meta = KATALOG_KOLEKCJI[collectionName];
+    if (meta?.protected) return false;
+    if (meta) return true; // w katalogu i nie protected
+    // Spoza katalogu - sprawdź czy istnieje w Firestore
+    const odkryte = (await db.listCollections()).map(c => c.id);
+    return odkryte.includes(collectionName);
+}
+
 
 /**
  * Zlicza dokumenty w kolekcji. Prefers count() z SDK; fallback: strony
  * przez limit/offset (mock w testach nie ma count()).
- * SDK @google-cloud/firestore: AggregateQuerySnapshot.data() -> { count: number }
+ * SDK @google-cloud/firestore:
+ *   ref.count() -> AggregateQuery
+ *   AggregateQuery.get() -> AggregateQuerySnapshot
+ *   AggregateQuerySnapshot.data() -> { count: number } (alias agregacji)
  * Ale w praktyce kształt bywa inny: { innyAlias: N }, { count: { value: N } }, itp.
  */
 async function zliczDokumenty(ref, options) {
@@ -476,7 +505,7 @@ async function zliczDokumenty(ref, options) {
             ' errors=' + diagnostics.countErrors.join('; ') +
             ' triedShapes=' + JSON.stringify(diagnostics.triedShapes) +
             ' finalShape=' + JSON.stringify(diagnostics.finalShape) +
-            ' firebase-admin=' + (function() { try { return require('firebase-admin/package.json').version; } catch(_) { return 'unknown'; } })() +
+            ' firebase-admin=' + (function() { try { return require('firebase-admin').SDK_VERSION || 'unknown'; } catch(_) { return 'unknown'; } })() +
             ' snapCtor=' + (diagnostics.snapCtor || 'n/a'));
     }
 
@@ -487,7 +516,9 @@ async function zliczDokumenty(ref, options) {
 
     if (diagnostics.countAvailable) {
         try {
-            const snap = await ref.count();
+            // ref.count() zwraca AggregateQuery, trzeba wywołać .get() by dostać snapshot
+            const aq = ref.count();
+            const snap = (aq && typeof aq.get === 'function') ? await aq.get() : await aq;
             diagnostics.snapCtor = snap && snap.constructor ? snap.constructor.name : 'unknown';
 
             if (snap && typeof snap.data === 'function') {
@@ -1160,11 +1191,9 @@ async function listAdminDataRecords(request, deps) {
     if (typeof collection !== 'string' || !collection.trim()) {
         throw new AdminDataError('invalid-argument', 'listAdminDataRecords wymaga collection.');
     }
-    if (!KATALOG_KOLEKCJI[collection]) {
-        throw new AdminDataError('invalid-argument', 'Nieznana kolekcja: ' + collection + '.');
-    }
-    if (KATALOG_KOLEKCJI[collection].protected) {
-        throw new AdminDataError('permission-denied', 'Kolekcja ' + collection + ' jest chroniona.');
+    const dozwolona = await isCollectionAllowed(collection, db);
+    if (!dozwolona) {
+        throw new AdminDataError('invalid-argument', 'Nieznana lub niedozwolona kolekcja: ' + collection + '.');
     }
     let pageSize = d.pageSize;
     if (pageSize === undefined || pageSize === null) pageSize = 50;
@@ -1214,11 +1243,9 @@ async function deleteAdminDataRecord(request, deps) {
     if (typeof documentId !== 'string' || !documentId.trim()) {
         throw new AdminDataError('invalid-argument', 'deleteAdminDataRecord wymaga documentId.');
     }
-    if (!KATALOG_KOLEKCJI[collection]) {
-        throw new AdminDataError('invalid-argument', 'Nieznana kolekcja: ' + collection + '.');
-    }
-    if (KATALOG_KOLEKCJI[collection].protected) {
-        throw new AdminDataError('permission-denied', 'Kolekcja ' + collection + ' jest chroniona.');
+    const dozwolona = await isCollectionAllowed(collection, db);
+    if (!dozwolona) {
+        throw new AdminDataError('invalid-argument', 'Nieznana lub niedozwolona kolekcja: ' + collection + '.');
     }
     const ref = db.collection(collection).doc(documentId);
     const snap = await ref.get();
@@ -1257,11 +1284,9 @@ async function startAdminDataDeleteAll(request, deps) {
     if (typedName !== collection) {
         throw new AdminDataError('invalid-argument', 'typedName musi być identycznie równoważnie collection.');
     }
-    if (!KATALOG_KOLEKCJI[collection]) {
-        throw new AdminDataError('invalid-argument', 'Nieznana kolekcja: ' + collection + '.');
-    }
-    if (KATALOG_KOLEKCJI[collection].protected) {
-        throw new AdminDataError('permission-denied', 'Kolekcja ' + collection + ' jest chroniona.');
+    const dozwolona = await isCollectionAllowed(collection, db);
+    if (!dozwolona) {
+        throw new AdminDataError('invalid-argument', 'Nieznana lub niedozwolona kolekcja: ' + collection + '.');
     }
     const snap = await db.collection(collection).get();
     const jobId = deps.generujId ? deps.generujId('usuniecie') : 'usuniecie-' + Date.now();
@@ -1324,6 +1349,7 @@ module.exports = {
         intervalFullyContained,
         KATALOG_KOLEKCJI,
         COLLECTION_DATE_RESOLVERS,
-        zliczDokumenty
+        zliczDokumenty,
+        isCollectionAllowed
     }
 };

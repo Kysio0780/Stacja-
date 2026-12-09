@@ -51,7 +51,8 @@ function utworzElement(id) {
         set parentNode(v) { parent = v; },
         get children() { return children; },
         get isConnected() { return isConnected; },
-        set isConnected(v) { isConnected = Boolean(v); }
+        set isConnected(v) { isConnected = Boolean(v); },
+        querySelectorAll: () => []
     };
     return el;
 }
@@ -454,6 +455,114 @@ async function testCzysczZdjeciaUsuwaWartoscInputaIPodglady() {
     assert(revokeCalls === 2, 'URL.revokeObjectURL wywołano 2 razy (dla każdego pliku)');
 }
 
+async function testGrupaZwinRozwinOdswiezaWidokNatychmiast() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'pushTokens', count: 5, dateSupport: false, protected: false },
+        { name: 'notatki', count: 3, dateSupport: true, protected: false }
+    ], total: 8 });
+    await env.window.danePobierzDane();
+
+    // Początkowo obie grupy rozwinięte (panel bez display:none)
+    let tabela = env.element('dane-tabela').innerHTML;
+    assert(tabela.includes('pushTokens'), 'pushTokens widoczne na początku');
+    assert(tabela.includes('notatki'), 'notatki widoczne na początku');
+    assert(tabela.includes('dane-grupa-panel-nodate'), 'panel nodate istnieje w HTML');
+
+    // Zwiń grupę "Kolekcje bez daty" (klucz: nodate) - panel ma display:none
+    env.window.danePrzelaczGrupa('nodate');
+    tabela = env.element('dane-tabela').innerHTML;
+    // W mocku DOM innerHTML nadal zawiera treść, ale panel ma style="display:none"
+    assert(tabela.includes('dane-grupa-panel-nodate'), 'panel nodate nadal w HTML');
+    assert(tabela.includes('display:none'), 'panel nodate ma display:none po zwinięciu');
+    assert(tabela.includes('notatki'), 'notatki nadal widoczne (grupa date otwarta)');
+
+    // Rozwiń grupę z powrotem - panel nie ma display:none
+    env.window.danePrzelaczGrupa('nodate');
+    tabela = env.element('dane-tabela').innerHTML;
+    assert(tabela.includes('pushTokens'), 'pushTokens znów w HTML po rozwinięciu');
+    // Sprawdź, że panel nodate NIE ma display:none
+    const panelStart = tabela.indexOf('dane-grupa-panel-nodate');
+    const panelEnd = tabela.indexOf('</div>', panelStart);
+    const panelHtml = tabela.substring(panelStart, panelEnd + 6);
+    assert(!panelHtml.includes('display:none'), 'panel nodate nie ma display:none po rozwinięciu');
+}
+
+async function testNaglowekGrupyMaAriaExpandedAriaControlsTabindex() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'pushTokens', count: 5, dateSupport: false, protected: false }
+    ], total: 5 });
+    await env.window.danePobierzDane();
+
+    const tabela = env.element('dane-tabela').innerHTML;
+    // Sprawdź, że przycisk grupy ma atrybuty dostępności
+    // aria-expanded może być "true" lub "false" (zależy od stanu początkowego)
+    assert(tabela.includes('aria-expanded="') && (tabela.includes('aria-expanded="true"') || tabela.includes('aria-expanded="false"')), 'aria-expanded na nagłówku grupy');
+    assert(tabela.includes('aria-controls="'), 'aria-controls wskazuje na ID zawartości grupy');
+    assert(tabela.includes('tabindex="0"'), 'tabindex="0" dla fokusowania klawiatury');
+    assert(tabela.includes('onclick="window.danePrzelaczGrupa'), 'onclick wywołuje danePrzelaczGrupa');
+    assert(tabela.includes('onkeydown'), 'onkeydown obsługuje klawisz Enter/Space');
+}
+
+async function testZamknijModalPrzyciskDziala() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'pushTokens', count: 5, dateSupport: false, protected: false }
+    ], total: 5 });
+    await env.window.danePobierzDane();
+
+    // Otwórz modal
+    env.odpowiedzi.set('listAdminDataRecords', { records: [{ id: 'doc-1' }], nextCursor: null });
+    await env.window.daneOtworzKolekcja('pushTokens');
+
+    // Sprawdź, że modal jest otwarty (nie ma klasy hidden na overlay)
+    const modal = env.element('modal-dane-kolekcja');
+    assert(!modal.classList.contains('hidden'), 'modal jest otwarty');
+
+    // Kliknij "Zamknij" - sprawdzamy czy funkcja istnieje i działa
+    env.window.daneZamknijModalKoleja();
+    
+    // Modal powinien być ukryty
+    assert(modal.classList.contains('hidden'), 'modal ukryty po kliknięciu Zamknij');
+}
+
+async function testNoweKolekcjeWKataloguSaDostepne() {
+    const env = utworzSrodowiskoDane();
+    // Symulujemy, że getAdminDataSummary zwraca nowe kolekcje
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'pushTesty', count: 2, dateSupport: false, protected: false },
+        { name: 'raporty', count: 10, dateSupport: true, protected: false }
+    ], total: 12 });
+    await env.window.danePobierzDane();
+
+    const tabela = env.element('dane-tabela').innerHTML;
+    assert(tabela.includes('pushTesty'), 'pushTesty widoczna na liście (w katalogu, bez daty)');
+    assert(tabela.includes('raporty'), 'raporty widoczna na liście (w katalogu, z datą)');
+    
+    // Oba powinny mieć przycisk otwierania modalu
+    assert(tabela.match(/window\.daneOtworzKolekcja\(['\"]pushTesty['\"]\)/), 'pushTesty ma przycisk otwierania modalu');
+    assert(tabela.match(/window\.daneOtworzKolekcja\(['\"]raporty['\"]\)/), 'raporty ma przycisk otwierania modalu');
+}
+
+async function testKolekcjaNieWKataloguINieIstniejcaOdrzucona() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'pushTokens', count: 5, dateSupport: false, protected: false }
+    ], total: 5 });
+    await env.window.danePobierzDane();
+
+    // Próba otwarcia nieistniejącej kolekcji - powinna być odrzucona przez walidację
+    // Serwer rzuca błąd 'invalid-argument', który w payloadzie callable'a trafia jako error.message
+    env.odpowiedzi.set('listAdminDataRecords', { error: { message: 'Nieznana lub niedozwolona kolekcja: nieistniejaca' } });
+    
+    // Wywołujemy otwarcie - to powinno wyświetlić błąd w obszarze wyników (dane-results)
+    await env.window.daneOtworzKolekcja('nieistniejaca');
+    
+    const wyniki = env.element('dane-results').innerHTML;
+    assert(wyniki.includes('Nieznana') || wyniki.includes('niedozwolona') || wyniki.includes('Błąd'), 'komunikat błędu dla niedozwolonej kolekcji w dane-results');
+}
+
 // ==================== URUCHAMIANIE ====================
 
 async function uruchom() {
@@ -469,7 +578,12 @@ async function uruchom() {
         testUsunWszystkieBezOstrzezeniaDlaKolekcjiBezDat,
         testWejscieWModulNieWywalaListAdminDataJobs,
         testSzukajFiltrujeListePoPobraniu,
-        testCzysczZdjeciaUsuwaWartoscInputaIPodglady
+        testCzysczZdjeciaUsuwaWartoscInputaIPodglady,
+        testGrupaZwinRozwinOdswiezaWidokNatychmiast,
+        testNaglowekGrupyMaAriaExpandedAriaControlsTabindex,
+        testZamknijModalPrzyciskDziala,
+        testNoweKolekcjeWKataloguSaDostepne,
+        testKolekcjaNieWKataloguINieIstniejcaOdrzucona
     ];
 
     const niepowodzenia = [];

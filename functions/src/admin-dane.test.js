@@ -31,13 +31,15 @@ function warsawDayEndMs(isoDateStr) {
     return _internal.warsawDayEndMs(isoDateStr);
 }
 
-// Wszystkie 29 nazw kolekcji aplikacji: 24 z kolekcjaAplikacji w firestore.rules,
-// osobno tpsy, osobno notatki, trzy kolekcje push.
+// Wszystkie 35 nazw kolekcji aplikacji: 24 z kolekcjaAplikacji w firestore.rules,
+// osobno tpsy, osobno notatki, trzy kolekcje push, plus 6 nowych z logów produkcji.
 const OCZEKIWANE_KOLEKCJE = [
     'admin_data_jobs',
     'finanse_budzet',
     'finanse_prognoza',
     'finanse_rozliczenie',
+    'grafik',
+    'grafik_obrazy',
     'grafiki',
     'liczenie',
     'marketing',
@@ -47,13 +49,17 @@ const OCZEKIWANE_KOLEKCJE = [
     'plany_miesieczne',
     'potwierdzenia_obecnosci',
     'preferencje_uzytkownika',
+    'premia_konfiguracja',
     'premie_dodatkowe',
     'premie_pule',
     'premie_statusy',
     'prosby_o_zmiany',
+    'pule_premii',
     'pushObecnosc',
+    'pushTesty',
     'pushTokens',
     'pushWysylki',
+    'raporty',
     'raporty_liczniki',
     'raporty_operacyjne',
     'raporty_paliwa',
@@ -240,6 +246,78 @@ function testHasDateSupportReadsMetadataAndThresholds() {
     assert(getDateSupportType('sprzatanie') === 'nested', 'typ sprzatanie = nested');
     assert(getDateSupportType('planogramy') === 'none', 'typ planogramy = none');
     assert(getDateSupportType('nieznana') === 'none', 'typ nieznanej kolekcji = none');
+}
+
+function testNewCollectionsHaveCorrectMetadata() {
+    const { hasDateSupport, getDateSupportType, _internal: { KATALOG_KOLEKCJI } } = adminDane;
+
+    // grafik - ID RRRR-MM
+    assert(hasDateSupport('grafik') === true, 'hasDateSupport(grafik) = true');
+    assert(getDateSupportType('grafik') === 'month', 'typ grafik = month');
+    assert(KATALOG_KOLEKCJI.grafik.source === 'ID RRRR-MM', 'grafik source = ID RRRR-MM');
+
+    // grafik_obrazy - bez daty
+    assert(hasDateSupport('grafik_obrazy') === false, 'hasDateSupport(grafik_obrazy) = false');
+    assert(getDateSupportType('grafik_obrazy') === 'none', 'typ grafik_obrazy = none');
+
+    // premia_konfiguracja - bez daty
+    assert(hasDateSupport('premia_konfiguracja') === false, 'hasDateSupport(premia_konfiguracja) = false');
+    assert(getDateSupportType('premia_konfiguracja') === 'none', 'typ premia_konfiguracja = none');
+
+    // pule_premii - ID RRRR-MM
+    assert(hasDateSupport('pule_premii') === true, 'hasDateSupport(pule_premii) = true');
+    assert(getDateSupportType('pule_premii') === 'month', 'typ pule_premii = month');
+    assert(KATALOG_KOLEKCJI.pule_premii.source === 'ID RRRR-MM', 'pule_premii source = ID RRRR-MM');
+
+    // pushTesty - bez daty
+    assert(hasDateSupport('pushTesty') === false, 'hasDateSupport(pushTesty) = false');
+    assert(getDateSupportType('pushTesty') === 'none', 'typ pushTesty = none');
+
+    // raporty - ID YYYY-MM-DD
+    assert(hasDateSupport('raporty') === true, 'hasDateSupport(raporty) = true');
+    assert(getDateSupportType('raporty') === 'point', 'typ raporty = point');
+    assert(KATALOG_KOLEKCJI.raporty.source === 'ID YYYY-MM-DD', 'raporty source = ID YYYY-MM-DD');
+}
+
+async function testIsCollectionAllowedKatalogowaNieprotected() {
+    const { _internal: { isCollectionAllowed, KATALOG_KOLEKCJI } } = adminDane;
+    // Mock db.listCollections()
+    const db = {
+        listCollections: async () => [{ id: 'sprzedaz' }, { id: 'inny_katalog' }]
+    };
+    const ok = await isCollectionAllowed('sprzedaz', db);
+    assert(ok === true, 'kolekcja w katalogu i nie protected -> allowed');
+}
+
+async function testIsCollectionAllowedProtectedZawszeOdrzucone() {
+    const { _internal: { isCollectionAllowed, KATALOG_KOLEKCJI } } = adminDane;
+    const db = {
+        listCollections: async () => [{ id: 'admin_data_jobs' }]
+    };
+    const ok = await isCollectionAllowed('admin_data_jobs', db);
+    assert(ok === false, 'kolekcja protected -> rejected');
+}
+
+async function testIsCollectionAllowedNieWKataloguAleIstniejeWFirestore() {
+    const { _internal: { isCollectionAllowed, KATALOG_KOLEKCJI } } = adminDane;
+    const db = {
+        listCollections: async () => [{ id: 'pushTesty' }, { id: 'raporty' }, { id: 'inna_odkryta' }]
+    };
+    const ok1 = await isCollectionAllowed('pushTesty', db);
+    const ok2 = await isCollectionAllowed('raporty', db);
+    const ok3 = await isCollectionAllowed('inna_odkryta', db);
+    assert(ok1 === true, 'pushTesty w katalogu (bez daty) -> allowed');
+    assert(ok2 === true, 'raporty w katalogu (z datą) -> allowed');
+    assert(ok3 === true, 'odkryta kolekcja spoza katalogu -> allowed');
+}
+
+async function testIsCollectionAllowedNieWKataloguINieIstnieje() {
+    const { _internal: { isCollectionAllowed, KATALOG_KOLEKCJI } } = adminDane;
+    const db = {
+        listCollections: async () => [{ id: 'sprzedaz' }]
+    };
+    const ok = await isCollectionAllowed('nieistniejaca', db);
+    assert(ok === false, 'kolekcja ani w katalogu ani w Firestore -> rejected');
 }
 
 function testUnknownOrInvalidDateIsNotRangeDeletable() {
@@ -455,12 +533,18 @@ function utworzMockFirestore(danePoczatkowe, opcje) {
                 wpisy = wpisy.slice(offsetN, limitN === null ? undefined : offsetN + limitN);
                 return { docs: wpisy, size: wpisy.length, empty: wpisy.length === 0 };
             },
-            async count() {
+            count() {
                 zlicz(sciezka + '_count');
                 const docs = Object.keys(dane[sciezka] || {});
-                return {
+                // Symuluj prawdziwe API: count() -> AggregateQuery (synchroniczne) -> get() -> AggregateQuerySnapshot
+                // AggregateQuery jest thenable i ma metodę get()
+                const snapshot = {
                     data: () => ({ count: docs.length }),
                     size: docs.length
+                };
+                return {
+                    get: () => snapshot,
+                    then: (resolve) => resolve(snapshot)
                 };
             }
         };
@@ -940,7 +1024,9 @@ async function testListAdminDataRecordsRejectsProtectedCollection() {
     const { deps } = utworzSrodowiskoZadan(danePodstawowe());
     let blad = null;
     try { await listAdminDataRecords(zadanie('adminA', { collection: 'admin_data_jobs' }), deps); } catch (e) { blad = e; }
-    assert(blad && blad.code === 'permission-denied', 'admin_data_jobs -> permission-denied');
+    // Nowa walidacja: zamiast 'permission-denied' rzuca 'invalid-argument' z komunikatem 'Nieznana lub niedozwolona kolekcja'
+    assert(blad && blad.code === 'invalid-argument', 'admin_data_jobs -> invalid-argument (protected odrzucana)');
+    assert(blad && blad.message.includes('Nieznana lub niedozwolona'), 'komunikat o niedozwolonej kolekcji');
 }
 
 async function testStartAdminDataDeleteAllRequiresTypedNameMatch() {
@@ -1170,6 +1256,11 @@ async function uruchom() {
         testInvalidBusinessDateIsNotRangeDeletable,
         testCollectionCatalogIncludesEmptyKnownAndDiscoveredCollections,
         testHasDateSupportReadsMetadataAndThresholds,
+        testNewCollectionsHaveCorrectMetadata,
+        testIsCollectionAllowedKatalogowaNieprotected,
+        testIsCollectionAllowedProtectedZawszeOdrzucone,
+        testIsCollectionAllowedNieWKataloguAleIstniejeWFirestore,
+        testIsCollectionAllowedNieWKataloguINieIstnieje,
         testUnknownOrInvalidDateIsNotRangeDeletable,
         testMarketingIntervalOverlapsButPartialOverlapIsNotDeletable,
         testMonthlyDocumentIdMatchesSelectedMonth,

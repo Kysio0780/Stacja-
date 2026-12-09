@@ -634,10 +634,13 @@ window.przeliczIWygenerujStatystyki = async function() {
 
 
 // Stan zwinięcia grup w #dane-tabela (przetrwający render)
-let daneGrupyOtwarte = new Set();
-window.daneZgrupaPrzeklopnij = function(klucz) {
+// Domyślnie wszystkie grupy otwarte
+let daneGrupyOtwarte = new Set(['date', 'nodate', 'chronione']);
+window.daneZgrupaPrzeklopnij = window.danePrzelaczGrupa = function(klucz) {
     if (daneGrupyOtwarte.has(klucz)) daneGrupyOtwarte.delete(klucz);
     else daneGrupyOtwarte.add(klucz);
+    // Przerenderuj listę od razu (lokalnie, bez pobierania z serwera), zachowując filtr
+    window.daneRenderujTabele();
 };
 
 // Wykrywa odpowiedź not-found/unimplemented (callable jeszcze nie wdrożony).
@@ -742,7 +745,11 @@ async function danePrzetworzZadanie(jobId, typ) {
 }
 window.daneRenderujTabele = function() {
     const kontener = document.getElementById('dane-tabela');
-    if (!kontener) return;
+    if (!kontener) {
+        // console.log('[DEBUG] daneRenderujTabele: no kontener');
+        return;
+    }
+    // console.log('[DEBUG] daneRenderujTabele: calling daneRenderujListeZdalne');
     daneRenderujListeZdalne();
 };
 
@@ -814,17 +821,21 @@ function daneRenderujListeZdalne() {
     let html = '';
     for (const g of grupy) {
         const wiersze = wszystkie.filter(g.pass);
-        const header = `<div class="dane-grupa-header" onclick="window.daneZgrupaPrzeklopnij('${g.klucz}')">${g.tytul} (${wiersze.length})</div>`;
-        const zablokowane = !daneGrupyOtwarte.has(g.klucz);
+        const otwarte = daneGrupyOtwarte.has(g.klucz);
+        const panelId = 'dane-grupa-panel-' + g.klucz;
+        const header = `<button type="button" class="dane-grupa-header" role="button" tabindex="0" aria-expanded="${otwarte}" aria-controls="${panelId}" onclick="window.danePrzelaczGrupa('${g.klucz}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.danePrzelaczGrupa('${g.klucz}')}">${g.tytul} (${wiersze.length})</button>`;
+        const zablokowane = !otwarte;
         const wierszeHtml = wiersze.map(c => {
             const nazwaJs = ucieczkaJs(c.name);
             const chip = c.protected ? 'chroniona' : (c.dateSupport ? 'z datą' : 'bez daty');
             return `<button type="button" class="dane-kol-row" onclick="window.daneOtworzKolekcja('${nazwaJs}')" aria-label="Otwórz ${ucieczkaHtml(c.name)}">${ucieczkaHtml(c.name)} (${c.count}) <span class="dane-kol-chip">${chip}</span></button>`;
         }).join('');
-        html += `<div class="dane-grupa" data-grupa="${g.klucz}">${header}<div class="dane-grupa-panel"${zablokowane ? ' style="display:none"' : ''}>${wierszeHtml}</div></div>`;
+        html += `<div class="dane-grupa" data-grupa="${g.klucz}">${header}<div id="${panelId}" class="dane-grupa-panel"${zablokowane ? ' style="display:none"' : ''}>${wierszeHtml}</div></div>`;
     }
+    // console.log('[DEBUG] daneRenderujListeZdalne: about to set innerHTML, html length:', html.length);
     kontener.innerHTML = `<div class="dane-grupy">${html}</div>` +
         (wszystkie.length ? '' : '<p class="text-muted">Brak kolekcji pasujących do filtra.</p>');
+    // console.log('[DEBUG] daneRenderujListeZdalne: innerHTML set, new value:', kontener.innerHTML.substring(0, 200));
 }
 
 // ==================== MODAL KOLEKCJI DANYCH ====================
@@ -844,6 +855,11 @@ window.daneOtworzKolekcja = async function(nazwa) {
 async function daneWyladujRekordyModal(nazwa) {
     try {
         const wynik = await daneWywolajDane('listAdminDataRecords', { collection: nazwa, pageSize: DANE_REKORDY_STRONA });
+        // Obsługa błędów zwracanych w payloadzie (dla kompatybilności z mockami i niektórymi trybami)
+        if (wynik && wynik.error && wynik.error.message) {
+            danePokazKomunikat(`<span class="error">${ucieczkaHtml(wynik.error.message)}</span>`);
+            return;
+        }
         const brak = daneFunkcjaNiezaimplementowana('listAdminDataRecords', wynik);
         if (brak) {
             danePokazKomunikat('<span class="error">' + ucieczkaHtml(brak) + '</span>');
@@ -968,7 +984,7 @@ window.daneRozpocznijUsuniecieWszystkichModal = async function() {
     }
 };
 
-window.daneZamknijModalKolecja = function() {
+window.daneZamknijModalKoleja = window.daneZamknijModalKolecja = function() {
     const modal = document.getElementById('modal-dane-kolekcja');
     if (modal) modal.classList.add('hidden');
     // Powrót fokusa na wiersz kolekcji w liście.
