@@ -191,3 +191,124 @@ window.otworzAparatDlaSprzatania = function() {
     // Wywołanie przechodzi przez normalne zapisywanie szczegółów półki.
     window.zapiszSzczegolyPolki({ aparat: true });
 };
+
+/* ===== Podglądy wybranych zdjęć (widget .zdjecie-dodawane) ===== */
+// Po wyborze plików (input change, także pliki z aparatu) pokazujemy
+// miniaturki (URL.createObjectURL, wysokość ~64px, zaokrąglone) albo, gdy
+// miniatura się nie da, ikonę #bi-camera z nazwą pliku. Przy wielu plikach
+// miniwekty + licznik „wybrano N”. Przycisk „×” czyszczy wybór i url.
+
+const ZDJEC_URLI = new WeakMap();
+
+function poleZDanychZKontenera(kontener) {
+    if (!kontener || !kontener.dataset.input) return null;
+    return document.getElementById(kontener.dataset.input);
+}
+
+function zbierzPolaZdjec() {
+    return Array.from(document.querySelectorAll('.zdjecie-dodawane')).map(kontener => poleZDanychZKontenera(kontener)).filter(Boolean);
+}
+
+function usunZdjecieZKontenera(kontener, plik) {
+    const pole = poleZDanychZKontenera(kontener);
+    if (!pole) return;
+    const pozostale = Array.from(pole.files || []).filter(f => f !== plik);
+    if (typeof DataTransfer !== 'undefined') {
+        const dt = new DataTransfer();
+        pozostale.forEach(f => dt.items.add(f));
+        pole.files = dt.files;
+    }
+    if (ZDJEC_URLI.has(plik)) {
+        try { URL.revokeObjectURL(ZDJEC_URLI.get(plik)); } catch (e) { }
+        ZDJEC_URLI.delete(plik);
+    }
+    odswiezPodgladyZdjec();
+}
+
+function odswiezPodgladyZdjec() {
+    document.querySelectorAll('.zdjecie-podglad').forEach(el => el.remove());
+    document.querySelectorAll('.zdjecie-licznik').forEach(el => el.remove());
+    const kontenery = Array.from(document.querySelectorAll('.zdjecie-dodawanie'));
+    let liczba = 0;
+    for (const kontener of kontenery) {
+        const pole = poleZDanychZKontenera(kontener);
+        if (!pole || !pole.files || pole.files.length === 0) continue;
+        for (const plik of Array.from(pole.files)) {
+            liczba++;
+            const wrap = document.createElement('div');
+            wrap.className = 'zdjecie-podglad';
+            let zalaczono = false;
+            try {
+                const url = URL.createObjectURL(plik);
+                ZDJEC_URLI.set(plik, url);
+                const img = document.createElement('img');
+                img.src = url;
+                img.alt = plik.name;
+                img.style.height = '64px';
+                img.style.borderRadius = '8px';
+                img.style.maxWidth = '64px';
+                img.style.objectFit = 'cover';
+                wrap.appendChild(img);
+                zalaczono = true;
+            } catch (e) { }
+            if (!zalaczono) {
+                const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                svg.className = 'bi';
+                svg.setAttribute('width', '64');
+                svg.setAttribute('height', '64');
+                svg.setAttribute('viewBox', '0 0 16 16');
+                const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+                use.setAttribute('href', '#bi-camera');
+                svg.appendChild(use);
+                const nazwa = document.createElement('div');
+                nazwa.textContent = plik.name;
+                nazwa.style.fontSize = '0.7em';
+                nazwa.style.maxWidth = '64px';
+                nazwa.style.overflow = 'hidden';
+                nazwa.style.textOverflow = 'ellipsis';
+                wrap.appendChild(svg);
+                wrap.appendChild(nazwa);
+            }
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'zdjecie-usun';
+            btn.setAttribute('aria-label', 'Usuń ' + plik.name);
+            btn.textContent = '×';
+            btn.addEventListener('click', () => {
+                const k = btn.closest('.zdjecie-dodawanie');
+                usunZdjecieZKontenera(k, plik);
+            });
+            wrap.appendChild(btn);
+            kontener.appendChild(wrap);
+        }
+    }
+    if (liczba > 0) {
+        const licznik = document.createElement('span');
+        licznik.className = 'zdjecie-licznik';
+        licznik.textContent = 'wybrano ' + liczba;
+        document.querySelectorAll('.zdjecie-licznik').forEach(el => el.remove());
+        // dodaj licznik do pierwszego kontenera z plikami
+        for (const kontener of kontenery) {
+            const pole = poleZDanychZKontenera(kontener);
+            if (pole && pole.files && pole.files.length > 0) {
+                kontener.appendChild(licznik);
+                break;
+            }
+        }
+    }
+}
+
+document.addEventListener('change', event => {
+    if (event.target && event.target.type === 'file') {
+        odswiezPodgladyZdjec();
+    }
+});
+
+// Globalny czyszczący wszystkie wybory zdjęć.
+window.czysczZdjecia = function() {
+    document.querySelectorAll('.zdjecie-dodawane').forEach(kontener => {
+        const pole = poleZDanychZKontenera(kontener);
+        if (pole) pole.value = '';
+    });
+    odswiezPodgladyZdjec();
+};

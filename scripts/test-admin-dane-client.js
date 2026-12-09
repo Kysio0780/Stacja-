@@ -632,6 +632,96 @@ async function testNotImplementedListAdminDataRecords() {
         'komunikat o braku implementacji listAdminDataRecords');
 }
 
+async function testPobierzDaneZwracaListeZeStatkamiGrupami() {
+    const env = utworzSrodowisko();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'pushTokens', count: 5, dateSupport: false, protected: false },
+        { name: 'notatki', count: 3, dateSupport: true, protected: false },
+        { name: 'admin_data_jobs', count: 2, dateSupport: false, protected: true }
+    ], total: 10 });
+    await env.window.danePobierzDane();
+    const tabela = env.element('dane-tabela').innerHTML;
+    assert(tabela.includes('Kolekcje z datą (1)'), 'grupa z datą ma licznik (1)');
+    assert(tabela.includes('Kolekcje bez daty (1)'), 'grupa bez daty ma licznik (1)');
+    assert(tabela.includes('Chronione (1)'), 'grupa chroniona ma licznik (1)');
+    assert(tabela.includes('pushTokens (5)'), 'wiersz zawiera nazwę i liczbę');
+    assert(tabela.includes('window.daneOtworzKolekcja'), 'wiersz jest przyciskiem otwierającym modal');
+}
+
+async function testOtwarcieModalKolekcjiWyświetlaRekordy() {
+    const env = utworzSrodowisko();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'pushTokens', count: 5, dateSupport: false, protected: false },
+        { name: 'admin_data_jobs', count: 2, dateSupport: false, protected: true }
+    ], total: 7 });
+    await env.window.danePobierzDane();
+    env.odpowiedzi.set('listAdminDataRecords', { records: [{ id: 'doc-1', daty: '2026-12-01' }], nextCursor: null });
+    await env.window.daneOtworzKolekcja('pushTokens');
+    const tytul = env.element('modal-dane-kolekcja-tytul').textContent;
+    assert(tytul.includes('pushTokens'), 'tytuł zawiera nazwę kolekcji');
+    const lista = env.element('modal-dane-kolekcja-lista').innerHTML;
+    assert(lista.includes('doc-1'), 'rekord widać');
+    assert(lista.includes('2026-12-01'), 'etykieta daty widać');
+    assert(lista.includes('Koszt'), 'dla niechronionej kolekcji jest przycisk Koszt');
+    assert(lista.includes('Usuń'), 'dla niechronionej kolekcji jest przycisk Usun');
+    // chroniona: bez koszy i bez usuń
+    env.odpowiedzi.set('listAdminDataRecords', { records: [{ id: 'job-1' }], nextCursor: null });
+    await env.window.daneOtworzKolekcja('admin_data_jobs');
+    const listaChron = env.element('modal-dane-kolekcja-lista').innerHTML;
+    assert(!listaChron.includes('Koszt'), 'chroniona kolekcja nie ma Koszt');
+    assert(!listaChron.includes('Usuń'), 'chroniona kolekcja nie ma Usun');
+    const akcja = env.element('modal-dane-kolekcja-akcje').innerHTML;
+    assert(akcja.includes('chroniona'), 'akcje informują o kolekcji chronionej');
+}
+
+async function testModalPokażBmorePobieraKolejnąStronę() {
+    const env = utworzSrodowisko();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'notatki', count: 2, dateSupport: true, protected: false }
+    ], total: 2 });
+    await env.window.danePobierzDane();
+    env.odpowiedzi.set('listAdminDataRecords', { records: [{ id: 'doc-1' }], nextCursor: 'doc-1' });
+    await env.window.daneOtworzKolekcja('notatki');
+    const more = env.element('modal-dane-kolekcja-more').innerHTML;
+    assert(more.includes('Pokaż więcej'), 'jest przycisk „Pokaż więcej”');
+    env.odpowiedzi.set('listAdminDataRecords', dane => {
+        assert(dane.cursor === 'doc-1', 'kolejną stronę pobiera z cursora');
+        assert(dane.pageSize === 20, 'strona ma 20 rekordów');
+        return { records: [{ id: 'doc-2' }], nextCursor: null };
+    });
+    await env.window.daneWyladujDalszyStronRekordyModal();
+    const lista = env.element('modal-dane-kolekcja-lista').innerHTML;
+    assert(lista.includes('doc-2'), 'drugi rekord po „Pokaż więcej”');
+    const more2 = env.element('modal-dane-kolekcja-more').innerHTML;
+    assert(!more2.includes('Pokaż więcej'), 'po ostatniej stronie nie ma „Pokaż więcej”');
+}
+
+async function testUsunWszystkichModalRequiressTypedName() {
+    const env = utworzSrodowisko();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [
+        { name: 'pushTokens', count: 5, dateSupport: false, protected: false }
+    ], total: 5 });
+    await env.window.danePobierzDane();
+    env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
+    await env.window.daneOtworzKolekcja('pushTokens');
+    env.prompty.push('inne');
+    await env.window.daneRozpocznijUsuniecieWszystkichModal();
+    assert(!env.wywolania.some(w => w.nazwa === 'startAdminDataDeleteAll'),
+        'błędna nazwa -> brak wywołania startAdminDataDeleteAll');
+    env.prompty.push('pushTokens');
+    env.odpowiedziConfirm.push(true);
+    env.odpowiedzi.set('startAdminDataDeleteAll', { jobId: 'job-delall' });
+    env.odpowiedzi.set('advanceAdminDataJob', kolejkaOdpowiedzi([
+        { jobId: 'job-delall', status: 'zakonczony', phase: 'gotowe', processed: 5, usuniete: 5, liczbaCeli: 5 }
+    ]));
+    env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
+    await env.window.daneRozpocznijUsuniecieWszystkichModal();
+    const wywol = env.wywolania.find(w => w.nazwa === 'startAdminDataDeleteAll');
+    assert(wywol && wywol.dane.collection === 'pushTokens' && wywol.dane.typedName === 'pushTokens',
+        'startAdminDataDeleteAll dostaje collection i zgodną typedName');
+}
+
+
 // ==================== URUCHAMIANIE ====================
 
 async function uruchom() {
@@ -653,7 +743,11 @@ async function uruchom() {
         testRozwijanieKolekcjiPokażDalsze,
         testKoszuRekorduWywalaDeleteAdminDataRecord,
         testUsunWszystkichRequiressTypedName,
-        testNotImplementedListAdminDataRecords
+        testNotImplementedListAdminDataRecords,
+        testPobierzDaneZwracaListeZeStatkamiGrupami,
+        testOtwarcieModalKolekcjiWyświetlaRekordy,
+        testModalPokażBmorePobieraKolejnąStronę,
+        testUsunWszystkichModalRequiressTypedName
     ];
 
     const niepowodzenia = [];

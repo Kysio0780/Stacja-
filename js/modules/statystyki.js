@@ -1047,6 +1047,10 @@ function daneWierszKolekcji(c) {
 window.daneRenderujTabele = function() {
     const kontener = document.getElementById('dane-tabela');
     if (!kontener) return;
+    if (danePodsumowieZdalne) {
+        daneRenderujListeZdalne();
+        return;
+    }
     if (!daneSummary) {
         kontener.innerHTML = '<p class="text-muted">Wybierz zakres dat i uruchom analizę, aby zobaczyć kolekcje.</p>';
         danePokazPodsumowanie('');
@@ -1280,3 +1284,241 @@ window.zaladujDane = async function() {
 
 // Kompatybilność z routerem (#dane wywołuje window.pokazPodgladKategorii).
 window.pokazPodgladKategorii = window.zaladujDane;
+
+// ==================== PODSUMOWA OD SERWERA (getAdminDataSummary) ====================
+let danePodsumowieZdalne = null;
+
+window.danePobierzDane = async function() {
+    const kontener = document.getElementById('dane-tabela');
+    if (kontener) kontener.innerHTML = '<p class="text-muted">Ładowanie podsumowania z serwera…</p>';
+    try {
+        const wynik = await daneWywolajDane('getAdminDataSummary', {});
+        const brak = daneFunkcjaNiezaimplementowana('getAdminDataSummary', wynik);
+        if (brak) {
+            if (kontener) kontener.innerHTML = '<p class="text-muted">' + ucieczkaHtml(brak) + '</p>';
+            return;
+        }
+        if (!wynik || !Array.isArray(wynik.collections)) {
+            if (kontener) kontener.innerHTML = '<p class="text-muted">Odpowiedź serwera nie zawiera listy kolekcji.</p>';
+            return;
+        }
+        danePodsumowieZdalne = wynik;
+    } catch (e) {
+        if (kontener) kontener.innerHTML = '<p class="text-muted">Błąd pobierania podsumowania: ' + ucieczkaHtml(daneOpisBłędu(e)) + '</p>';
+        return;
+    }
+    window.daneRenderujTabele();
+};
+
+// Meta kolekcji z podsumowania zdalnego (lub z wyników analizy jako fallback).
+function daneMetaKolekcjiZdalna(nazwa) {
+    if ((danePodsumowieZdalne?.collections || []).some(c => c.name === nazwa)) {
+        return (danePodsumowieZdalne.collections || []).find(c => c.name === nazwa);
+    }
+    return (daneSummary?.collections || []).find(c => c.name === nazwa) || null;
+}
+
+// Czy kolekcja jest chroniona (systemowa).
+function isKolekcjaChroniona(nazwa) {
+    const meta = daneMetaKolekcjiZdalna(nazwa);
+    return Boolean(meta && meta.protected);
+}
+
+// Render listy kolekcji z podsumowania zdalnego w trzech zwiniętych grupach.
+function daneRenderujListeZdalne() {
+    const kontener = document.getElementById('dane-tabela');
+    if (!kontener) return;
+    if (!danePodsumowieZdalne) {
+        kontener.innerHTML = '<p class="text-muted">Wybierz „Pobierz dane z serwera”.</p>';
+        return;
+    }
+    const szukaj = (document.getElementById('dane-szukaj')?.value || '').trim().toLowerCase();
+    const wszystkie = (danePodsumowieZdalne.collections || []).filter(c => !szukaj || c.name.toLowerCase().includes(szukaj));
+    const grupy = [
+        { klucz: 'date', tytul: 'Kolekcje z datą', pass: c => c.dateSupport && !c.protected },
+        { klucz: 'nodate', tytul: 'Kolekcje bez daty', pass: c => !c.dateSupport && !c.protected },
+        { klucz: 'chronione', tytul: 'Chronione', pass: c => c.protected }
+    ];
+    let html = '';
+    for (const g of grupy) {
+        const wiersze = wszystkie.filter(g.pass);
+        const header = `<div class="dane-grupa-header" onclick="window.daneZgrupaPrzeklopnij('${g.klucz}')">${g.tytul} (${wiersze.length})</div>`;
+        const zablokowane = !daneGrupyOtwarte.has(g.klucz);
+        const wierszeHtml = wiersze.map(c => {
+            const nazwaJs = ucieczkaJs(c.name);
+            const chip = c.protected ? 'chroniona' : (c.dateSupport ? 'z datą' : 'bez daty');
+            return `<button type="button" class="dane-kol-row" onclick="window.daneOtworzKolekcja('${nazwaJs}')" aria-label="Otwórz ${ucieczkaHtml(c.name)}">${ucieczkaHtml(c.name)} (${c.count}) <span class="dane-kol-chip">${chip}</span></button>`;
+        }).join('');
+        html += `<div class="dane-grupa" data-grupa="${g.klucz}">${header}<div class="dane-grupa-panel"${zablokowane ? ' style="display:none"' : ''}>${wierszeHtml}</div></div>`;
+    }
+    kontener.innerHTML = `<div class="dane-grupy">${html}</div>` +
+        (wszystkie.length ? '' : '<p class="text-muted">Brak kolekcji pasujących do filtra.</p>');
+}
+
+// ==================== MODAL KOLEKCJI DANYCH ====================
+let daneModalStan = null; // { nazwa, lista: [rekordy], nextCursor }
+
+window.daneOtworzKolekcja = async function(nazwa) {
+    const tytul = document.getElementById('modal-dane-kolekcja-tytul');
+    if (tytul) tytul.textContent = nazwa + ' — ładowanie…';
+    const modal = document.getElementById('modal-dane-kolekcja');
+    if (modal) modal.classList.remove('hidden');
+    const lista = document.getElementById('modal-dane-kolekcja-lista');
+    if (lista) lista.innerHTML = '<p class="text-muted">Ładowanie wpisów…</p>';
+    await daneWyladujRekordyModal(nazwa);
+};
+
+async function daneWyladujRekordyModal(nazwa) {
+    try {
+        const wynik = await daneWywolajDane('listAdminDataRecords', { collection: nazwa, pageSize: DANE_REKORDY_STRONA });
+        const brak = daneFunkcjaNiezaimplementowana('listAdminDataRecords', wynik);
+        if (brak) {
+            danePokazKomunikat('<span class="error">' + ucieczkaHtml(brak) + '</span>');
+            return;
+        }
+        if (!wynik || !Array.isArray(wynik.records)) {
+            danePokazKomunikat(daneKomunikatNieMaPola('records', wynik));
+            return;
+        }
+        daneModalStan = { nazwa: nazwa, lista: wynik.records, nextCursor: wynik.nextCursor || null };
+    } catch (e) {
+        danePokazKomunikat(`<span class="error">Nie udało się pobrać rekordów: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`);
+        return;
+    }
+    window.daneRenderujModalKolekcja();
+}
+
+window.daneWyladujDalszyStronRekordyModal = async function() {
+    const stan = daneModalStan;
+    if (!stan || !stan.nextCursor) return;
+    try {
+        const wynik = await daneWywolajDane('listAdminDataRecords', { collection: stan.nazwa, pageSize: DANE_REKORDY_STRONA, cursor: stan.nextCursor });
+        if (!wynik || !Array.isArray(wynik.records)) return;
+        stan.lista = stan.lista.concat(wynik.records);
+        stan.nextCursor = wynik.nextCursor || null;
+    } catch (e) {
+        danePokazKomunikat(`<span class="error">Nie udało się pobrać kolejnej strony rekordów: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`);
+        return;
+    }
+    window.daneRenderujModalKolekcja();
+};
+
+function daneRenderujModalKolekcja() {
+    const lista = document.getElementById('modal-dane-kolekcja-lista');
+    if (!lista || !daneModalStan) return;
+    const stan = daneModalStan;
+    const tytul = document.getElementById('modal-dane-kolekcja-tytul');
+    if (tytul) tytul.textContent = stan.nazwa + ' — ' + stan.lista.length + ' wpisów';
+    let html = '';
+    for (const r of stan.lista) {
+        const id = (r && (r.id || r.documentId)) || '?';
+        const etyka = daneEtykaDanychRekordu(r);
+        let akcje = '';
+        if (!isKolekcjaChroniona(stan.nazwa)) {
+            const nazwaJs = ucieczkaJs(stan.nazwa);
+            const idJs = ucieczkaJs(id);
+            akcje += '<button type="button" class="btn-danger btn-sm" aria-label="Koszt rekordu ' + ucieczkaHtml(id) + '" onclick="window.daneKosztRekordu(\'' + nazwaJs + '\', \'' + idJs + '\')">Koszt</button> ';
+            akcje += '<button type="button" class="btn-danger btn-sm" aria-label="Usuń rekord ' + ucieczkaHtml(id) + '" onclick="window.daneUsunRekordModal(\'' + nazwaJs + '\', \'' + idJs + '\')">Usuń</button>';
+        }
+        html += '<div class="dane-rekord-modal"><span>' + ucieczkaHtml(id) + '</span><span>' + ucieczkaHtml(etyka) + '</span>' + akcje + '</div>';
+    }
+    lista.innerHTML = html || '<p class="text-muted">Brak rekordów.</p>';
+    const more = document.getElementById('modal-dane-kolekcja-more');
+    if (more) {
+        more.innerHTML = (stan.nextCursor ? '<button type="button" class="btn-info btn-sm" onclick="window.daneWyladujDalszyStronRekordyModal()">Pokaż więcej</button>' : '');
+    }
+    const akcjaKontener = document.getElementById('modal-dane-kolekcja-akcje');
+    if (akcjaKontener) {
+        if (isKolekcjaChroniona(stan.nazwa)) {
+            akcjaKontener.innerHTML = '<p class="text-muted">Kolekcja chroniona — rekordy nie mogą być edytowane ani usunięte.</p>';
+        } else {
+            akcjaKontener.innerHTML = '<button type="button" class="btn-danger" onclick="window.daneRozpocznijUsuniecieWszystkichModal()">Usuń wszystkie wpisy w kolekcji</button>';
+        }
+    }
+}
+
+// Koszt rekordu (brak backendu — informujemy, że funkcja nie jest wdrażana).
+window.daneKosztRekordu = async function(nazwa, id) {
+    danePokazKomunikat('<span class="text-muted">Koszt rekordu ' + ucieczkaHtml(id) + ' nie jest dostępny (brak implementacji servera).</span>');
+};
+
+window.daneUsunRekordModal = async function(nazwa, id) {
+    if (!confirm('Czy usunąć rekord ' + id + ' z kolekcji ' + nazwa + '?')) return;
+    try {
+        const wynik = await daneWywolajDane('deleteAdminDataRecord', { collection: nazwa, documentId: id });
+        const brak = daneFunkcjaNiezaimplementowana('deleteAdminDataRecord', wynik);
+        if (brak) {
+            danePokazKomunikat('<span class="error">' + ucieczkaHtml(brak) + '</span>');
+            return;
+        }
+        const stan = daneModalStan;
+        if (stan) {
+            stan.lista = stan.lista.filter(r => ((r && (r.id || r.documentId)) || '?') !== id);
+            window.daneRenderujModalKolekcja();
+        }
+    } catch (e) {
+        danePokazKomunikat(`<span class="error">Nie udało się usunąć rekordu: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`);
+    }
+};
+
+window.daneRozpocznijUsuniecieWszystkichModal = async function() {
+    if (!daneModalStan) return;
+    const nazwa = daneModalStan.nazwa;
+    const wpis = prompt('Wpisz nazwę kolekcji, aby potwierdzić usunięcie wszystkich jej wpisów:');
+    if (wpis === null) return;
+    if (wpis !== nazwa) {
+        danePokazKomunikat('<span class="error">Nazwa nie zgadza się z nazwą kolekcji. Usunięto nic.</span>');
+        return;
+    }
+    if (!confirm('Czy na pewno chcesz usunąć wszystkie wpisy z kolekcji ' + nazwa + '?')) return;
+    try {
+        const start = await daneWywolajDane('startAdminDataDeleteAll', { collection: nazwa, typedName: nazwa });
+        const brak = daneFunkcjaNiezaimplementowana('startAdminDataDeleteAll', start);
+        if (brak) {
+            danePokazKomunikat('<span class="error">' + ucieczkaHtml(brak) + '</span>');
+            return;
+        }
+        if (!start || typeof start !== 'object' || typeof start.jobId !== 'string') {
+            danePokazKomunikat(daneKomunikatNieMaPola('jobId', start));
+            return;
+        }
+        const postep = document.getElementById('dane-postep');
+        if (postep) postep.innerHTML = '<p class="text-muted">Usuwanie wszystkich wpisów w kolekcji ' + ucieczkaHtml(nazwa) + '…</p>';
+        await danePrzetworzZadanie(start.jobId, 'usuniecie');
+        await daneWyladujRekordyModal(nazwa);
+        window.daneRenderujTabele();
+    } catch (e) {
+        danePokazKomunikat(`<span class="error">Nie udało się rozpocząć usunięcia wszystkich: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`);
+    }
+};
+
+window.daneZamknijModalKolecja = function() {
+    const modal = document.getElementById('modal-dane-kolekcja');
+    if (modal) modal.classList.add('hidden');
+    // Powrót fokusa na wiersz kolekcji w liście.
+    if (daneModalStan) {
+        const nazwa = daneModalStan.nazwa;
+        const kontener = document.getElementById('dane-tabela');
+        if (kontener) {
+            const przyciski = kontener.querySelectorAll('button');
+            for (const b of przyciski) {
+                if (b.textContent && b.textContent.indexOf(nazwa) !== -1) {
+                    b.focus();
+                    break;
+                }
+            }
+        }
+    }
+};
+
+// Zamykanie: przycisk, klik w tło, Escape.
+(function() {
+    const overlay = document.getElementById('modal-dane-kolekcja');
+    if (!overlay) return;
+    overlay.addEventListener('click', function(e) {
+        if (e.target === overlay) window.daneZamknijModalKolecja();
+    });
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && !overlay.classList.contains('hidden')) window.daneZamknijModalKolecja();
+    });
+})();

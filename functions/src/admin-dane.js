@@ -1175,9 +1175,6 @@ async function startAdminDataDeleteAll(request, deps) {
     if (KATALOG_KOLEKCJI[collection].protected) {
         throw new AdminDataError('permission-denied', 'Kolekcja ' + collection + ' jest chroniona.');
     }
-    if (hasDateSupport(collection)) {
-        throw new AdminDataError('invalid-argument', 'startAdminDataDeleteAll wymaga kolekcji bez daty.');
-    }
     const snap = await db.collection(collection).get();
     const jobId = deps.generujId ? deps.generujId('usuniecie') : 'usuniecie-' + Date.now();
     const teraz = terazIso(deps);

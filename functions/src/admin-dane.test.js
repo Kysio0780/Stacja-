@@ -958,12 +958,18 @@ async function testListAdminDataRecordsPaginatesWithoutDuplicates() {
     assert(trzecia.nextCursor === null, 'ostatnia strona -> nextCursor null');
 }
 
-async function testStartAdminDataDeleteAllRejectsDatedCollection() {
-    const { startAdminDataDeleteAll } = adminDane;
-    const { deps } = utworzSrodowiskoZadan(danePodstawowe());
-    let blad = null;
-    try { await startAdminDataDeleteAll(zadanie('adminA', { collection: 'sprzedaz', typedName: 'sprzedaz' }), deps); } catch (e) { blad = e; }
-    assert(blad && blad.code === 'invalid-argument', 'sprzedaz (z datą) -> invalid-argument');
+async function testStartAdminDataDeleteAllDopuszczDaneZDatą() {
+    const { startAdminDataDeleteAll, advanceAdminDataJob } = adminDane;
+    const { deps, mock } = utworzSrodowiskoZadan(danePodstawowe());
+    const start = await startAdminDataDeleteAll(zadanie('adminA', { collection: 'sprzedaz', typedName: 'sprzedaz' }), deps);
+    assert(start && typeof start.jobId === 'string', 'sprzedaz (z datą) -> start zwraca jobId');
+    let wynik = null;
+    for (let i = 0; i < 50; i++) {
+        wynik = await advanceAdminDataJob(zadanie('adminA', { jobId: start.jobId }), deps);
+        if (wynik.status !== 'w_trakcie') break;
+    }
+    assert(wynik && wynik.status === 'zakonczony', 'zadanie zakończone');
+    assert(mock.dane.sprzedaz.s1 === undefined && mock.dane.sprzedaz.s2 === undefined && mock.dane.sprzedaz.s3 === undefined, 'dokumenty sprzedaz usunięte');
 }
 
 async function testDeleteAdminDataRecordUsuniaJednoDokumentIAudytujeWpis() {
@@ -1060,7 +1066,7 @@ async function uruchom() {
         testListAdminDataRecordsRejectsProtectedCollection,
         testStartAdminDataDeleteAllRequiresTypedNameMatch,
         testListAdminDataRecordsPaginatesWithoutDuplicates,
-        testStartAdminDataDeleteAllRejectsDatedCollection,
+        testStartAdminDataDeleteAllDopuszczDaneZDatą,
         testDeleteAdminDataRecordUsuniaJednoDokumentIAudytujeWpis,
         testStartAdminDataDeleteAllZakładaZadanieIUsuwaDokumenty,
         testStartAdminDataDeleteAllZawieraNiepowodzenieGdyJedenDokumentNieUsunie,

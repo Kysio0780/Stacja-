@@ -626,27 +626,6 @@
     gap: 10px;
 }
 
-.dane-panel .dane-datki {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    align-items: flex-end;
-}
-
-.dane-panel .dane-datki > div {
-    flex: 1 1 140px;
-}
-
-/* Bazowy `button` ma width:100% — w rzędzie dat przycisk ma być dopasowany do treści. */
-.dane-panel .dane-datki .btn-info {
-    width: auto;
-    flex: 0 0 auto;
-}
-
-@media (max-width: 480px) {
-    .dane-panel .dane-datki .btn-info { width: 100%; }
-}
-
 .dane-panel .dane-filtry-wiersz {
     display: flex;
     gap: 8px;
@@ -888,4 +867,85 @@
     .dane-tabela td {
         padding: 4px 6px;
     }
+}
+
+/* ==================== Dane - lista z podsumowania zdalnego (getAdminDataSummary) ==================== */
+
+.dane-kol-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    margin-bottom: 4px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--card-bg);
+    cursor: pointer;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+}
+
+.dane-kol-row:hover {
+    background: var(--hover-bg, #f0f0f0);
+}
+
+.dane-kol-chip {
+    margin-left: auto;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.82em;
+    white-space: nowrap;
+}
+
+/* Modal #modal-dane-kolekcja - lista rekordów */
+#modal-dane-kolekcja .dane-rekord-modal {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border-color);
+    flex-wrap: wrap;
+}
+
+#modal-dane-kolekcja .dane-rekord-modal > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+#modal-dane-kolekcja .dane-rekord-modal button,
+#modal-dane-kolekcja-akcje button,
+#modal-dane-kolekcja-more button {
+    min-width: 32px;
+}
+
+/* Podglądy wybranych zdjęć (widget .zdjecie-dodawanie) */
+.zdjecie-podglad {
+    position: relative;
+    display: inline-block;
+    margin: 2px;
+}
+
+.zdjecie-podglad img {
+    display: block;
+    height: 64px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.zdjecie-usun {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--danger, #d00);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
 }
