@@ -914,6 +914,35 @@ async function testNestedEntryRemovedAfterPreviewAborts() {
         'pozostały wpis półki A nie został usunięty');
 }
 
+async function testListAdminDataJobsNormalizesKolekcjeToStrings() {
+    const { startAdminDataAnalysis, listAdminDataJobs } = adminDane;
+    const { deps } = utworzSrodowiskoZadan(danePodstawowe());
+    const { jobId } = await startAdminDataAnalysis(zadanie('adminA', { from: '2026-12-01', to: '2026-12-31' }), deps);
+    const lista = await listAdminDataJobs(zadanie('adminA'), deps);
+    assert(lista.jobs.some(j => j.jobId === jobId), 'właściciel widzi swoje zadanie');
+    const j = lista.jobs.find(x => x.jobId === jobId);
+    assert(Array.isArray(j.kolekcje), 'kolekcje to tablica');
+    assert(j.kolekcje.length > 0, 'kolekcje niepusta');
+    assert(j.kolekcje.every(n => typeof n === 'string'), 'kolekcje to nazwy stringowe');
+    assert(j.kolekcje.includes('sprzedaz') || j.kolekcje.includes('tpsy'), 'zawiera nazwy kolekcji');
+}
+
+async function testListAdminDataRecordsRejectsProtectedCollection() {
+    const { listAdminDataRecords } = adminDane;
+    const { deps } = utworzSrodowiskoZadan(danePodstawowe());
+    let blad = null;
+    try { await listAdminDataRecords(zadanie('adminA', { collection: 'admin_data_jobs' }), deps); } catch (e) { blad = e; }
+    assert(blad && blad.code === 'permission-denied', 'admin_data_jobs -> permission-denied');
+}
+
+async function testStartAdminDataDeleteAllRequiresTypedNameMatch() {
+    const { startAdminDataDeleteAll } = adminDane;
+    const { deps } = utworzSrodowiskoZadan(danePodstawowe());
+    let blad = null;
+    try { await startAdminDataDeleteAll(zadanie('adminA', { collection: 'uzytkownicy', typedName: 'inne' }), deps); } catch (e) { blad = e; }
+    assert(blad && blad.code === 'invalid-argument', 'typedName != collection -> invalid-argument');
+}
+
 // Uruchamianie testów - raport z niezerowym kodem wyjścia przy błędzie.
 // Testy mogą być synchroniczne lub asynchroniczne - każde jest awaitowane,
 // a odrzucona obietnica to porażka testu (bez cichego fałszywego PASS).
@@ -938,7 +967,10 @@ async function uruchom() {
         testRangeDeleteTargetsOnlySelectedCollectionsAndPreviewIds,
         testPartialFailurePersistsProgressAndReturnsFailure,
         testCandidateDeletedAfterPreviewIsSkippedOnResume,
-        testNestedEntryRemovedAfterPreviewAborts
+        testNestedEntryRemovedAfterPreviewAborts,
+        testListAdminDataJobsNormalizesKolekcjeToStrings,
+        testListAdminDataRecordsRejectsProtectedCollection,
+        testStartAdminDataDeleteAllRequiresTypedNameMatch
     ];
 
     const niepowodzenia = [];

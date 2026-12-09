@@ -394,6 +394,38 @@ function listAdminDataCollections(discoveredCollections) {
     });
 }
 
+// ==================== NORMALIZACJA KOLIKCJI (do wyświetlania nazw) ====================
+
+function normalizujNazweKolekcji(k) {
+    if (typeof k === 'string') return k;
+    if (k && typeof k === 'object' && typeof k.name === 'string') return k.name;
+    return null;
+}
+
+function normalizujKolekcje(kolekcje) {
+    if (!Array.isArray(kolekcje)) return [];
+    const out = [];
+    for (const k of kolekcje) {
+        const n = normalizujNazweKolekcji(k);
+        if (n !== null) out.push(n);
+    }
+    return out;
+}
+
+function fmtWarsawDateMs(ms) {
+    return new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit' });
+}
+
+function etykaetaDatyKolekcji(collectionName, documentId, data) {
+    if (KATALOG_KOLEKCJI[collectionName] && KATALOG_KOLEKCJI[collectionName].protected) return 'bez daty';
+    const resolved = resolveAdminDataDate(collectionName, documentId, data);
+    if (!resolved) return 'bez daty';
+    if (resolved.kind === 'interval') {
+        return fmtWarsawDateMs(resolved.startMs) + ' – ' + fmtWarsawDateMs(resolved.endMs);
+    }
+    return fmtWarsawDateMs(resolved.startMs);
+}
+
 /**
  * Sprawdza czy kolekcja ma obsługę daty (range operations) - z metadanych katalogu.
  */
@@ -741,8 +773,9 @@ async function przerwijZadanie(zadRef, komunikat) {
 async function krokUsuwanie(zadRef, jobId, zad, deps) {
     const db = deps.db;
     const partia = deps.rozmiarPartii || ROZMIAR_PARTII_DOMYSLNY;
-    const fromMs = warsawDayStartMs(zad.from);
-    const toMs = warsawDayEndMs(zad.to);
+    const scopeWszezsc = Boolean(zad.scope === 'wszesc');
+    const fromMs = scopeWszezsc ? 0 : warsawDayStartMs(zad.from);
+    const toMs = scopeWszezsc ? Infinity : warsawDayEndMs(zad.to);
 
     if (zad.phase === 'preflight') {
         // Ponowny skan wybranych kolekcji porównany z zatwierdzonym zestawem.
@@ -796,10 +829,13 @@ async function krokUsuwanie(zadRef, jobId, zad, deps) {
             const refDok = db.collection(cel.kolekcja).doc(cel.dokumentId);
             const snapDok = await refDok.get();
             if (!snapDok.exists) continue; // idempotentnie: już usunięty
-            const rewalidacja = classifyAdminDataDocument(cel.kolekcja, cel.dokumentId, snapDok.data(), fromMs, toMs);
-            const nadalOk = rewalidacja && rewalidacja.deletable && (cel.cel === 'dokument'
-                ? true
-                : (cel.wpisy || []).every(k => (rewalidacja.nestedTargets || []).includes(k)));
+            let nadalOk = true;
+            if (!scopeWszezsc) {
+                const rewalidacja = classifyAdminDataDocument(cel.kolekcja, cel.dokumentId, snapDok.data(), fromMs, toMs);
+                nadalOk = rewalidacja && rewalidacja.deletable && (cel.cel === 'dokument'
+                    ? true
+                    : (cel.wpisy || []).every(k => (rewalidacja.nestedTargets || []).includes(k)));
+            }
             if (!nadalOk) {
                 await zadRef.update({
                     status: 'wymaga_ponownego_podgladu',
@@ -889,7 +925,7 @@ async function listAdminDataJobs(request, deps) {
             from: z.from,
             to: z.to,
             usuniete: z.usuniete || 0,
-            kolekcje: z.kolekcje || [],
+            kolekcje: normalizujKolekcje(z.kolekcje || []),
             updatedAt: z.updatedAt
         };
     });
@@ -974,6 +1010,152 @@ async function startAdminDataDelete(request, deps) {
     return { jobId };
 }
 
+// ==================== NOWE API: rekordy + usunięcie pojedyncze + usunięcie całej kolekcji ====================
+
+/** Lista rekordów (dokumenty) jednej kolekcji, strona po stronie (paginacja po id). */
+async function listAdminDataRecords(request, deps) {
+    const db = deps.db;
+    const uid = wymaganAdmin(request);
+    await sprawdzRoleAdmina(db, uid);
+    const d = (request && request.data) || {};
+    const collection = d.collection;
+    if (typeof collection !== 'string' || !collection.trim()) {
+        throw new AdminDataError('invalid-argument', 'listAdminDataRecords wymaga collection.');
+    }
+    if (!KATALOG_KOLEKCJI[collection]) {
+        throw new AdminDataError('invalid-argument', 'Nieznana kolekcja: ' + collection + '.');
+    }
+    if (KATALOG_KOLEKCJI[collection].protected) {
+        throw new AdminDataError('permission-denied', 'Kolekcja ' + collection + ' jest chroniona.');
+    }
+    let pageSize = d.pageSize;
+    if (pageSize === undefined || pageSize === null) pageSize = 50;
+    if (typeof pageSize !== 'number' || !Number.isInteger(pageSize) || pageSize < 1) {
+        throw new AdminDataError('invalid-argument', 'pageSize musi być liczbą całkowitą >= 1.');
+    }
+    if (pageSize > 50) pageSize = 50;
+    let cursor = d.cursor;
+    if (cursor && typeof cursor === 'object') {
+        if (typeof cursor.lastId !== 'string') {
+            throw new AdminDataError('invalid-argument', 'cursor.lastId musi być string.');
+        }
+        cursor = cursor.lastId;
+    }
+    if (cursor !== undefined && cursor !== null && typeof cursor !== 'string') {
+        throw new AdminDataError('invalid-argument', 'cursor musi być string (lastId) lub { lastId }.');
+    }
+    const snap = await db.collection(collection).get();
+    const dane = new Map();
+    snap.docs.forEach(dd => { dane.set(dd.id, dd.data ? dd.data() : null); });
+    const ids = Array.from(dane.keys()).sort();
+    let start = 0;
+    if (cursor) {
+        start = ids.findIndex(id => id > cursor);
+        if (start === -1) start = ids.length;
+    }
+    const page = ids.slice(start, start + pageSize);
+    const records = page.map(id => ({ id: id, daty: etykaetaDatyKolekcji(collection, id, dane.get(id)) }));
+    let nextCursor = null;
+    if (start + page.length < ids.length) {
+        nextCursor = page.length ? page[page.length - 1].id : ids[start];
+    }
+    return { records: records, nextCursor: nextCursor };
+}
+
+/** Usuwa jeden dokument danychzej kolekcji i zapisuje wpis audytowy w admin_data_jobs. */
+async function deleteAdminDataRecord(request, deps) {
+    const db = deps.db;
+    const uid = wymaganAdmin(request);
+    await sprawdzRoleAdmina(db, uid);
+    const d = (request && request.data) || {};
+    const collection = d.collection;
+    const documentId = d.documentId;
+    if (typeof collection !== 'string' || !collection.trim()) {
+        throw new AdminDataError('invalid-argument', 'deleteAdminDataRecord wymaga collection.');
+    }
+    if (typeof documentId !== 'string' || !documentId.trim()) {
+        throw new AdminDataError('invalid-argument', 'deleteAdminDataRecord wymaga documentId.');
+    }
+    if (!KATALOG_KOLEKCJI[collection]) {
+        throw new AdminDataError('invalid-argument', 'Nieznana kolekcja: ' + collection + '.');
+    }
+    if (KATALOG_KOLEKCJI[collection].protected) {
+        throw new AdminDataError('permission-denied', 'Kolekcja ' + collection + ' jest chroniona.');
+    }
+    const ref = db.collection(collection).doc(documentId);
+    const snap = await ref.get();
+    if (!snap.exists) {
+        throw new AdminDataError('not-found', 'Nie znaleziono dokumentu ' + collection + '/' + documentId + '.');
+    }
+    await ref.delete();
+    const jobId = deps.generujId ? deps.generujId('usuniecie_rekordu') : 'usuniecie_rekordu-' + Date.now();
+    const teraz = terazIso(deps);
+    await db.collection('admin_data_jobs').doc(jobId).set({
+        typ: 'usuniecie_rekordu',
+        ownerUid: uid,
+        status: 'zakonczony',
+        phase: 'gotowe',
+        kolekcja: collection,
+        dokumentId: documentId,
+        usuniete: 1,
+        usunieteWpisy: 0,
+        createdAt: teraz,
+        updatedAt: teraz
+    });
+    return { ok: true };
+}
+
+/** Start usuwań całej (bez daty) kolekcji: tworzy zadanie scope:'wszesc'. */
+async function startAdminDataDeleteAll(request, deps) {
+    const db = deps.db;
+    const uid = wymaganAdmin(request);
+    await sprawdzRoleAdmina(db, uid);
+    const d = (request && request.data) || {};
+    const collection = d.collection;
+    const typedName = d.typedName;
+    if (typeof collection !== 'string' || !collection.trim()) {
+        throw new AdminDataError('invalid-argument', 'startAdminDataDeleteAll wymaga collection.');
+    }
+    if (typedName !== collection) {
+        throw new AdminDataError('invalid-argument', 'typedName musi być identycznie równoważnie collection.');
+    }
+    if (!KATALOG_KOLEKCJI[collection]) {
+        throw new AdminDataError('invalid-argument', 'Nieznana kolekcja: ' + collection + '.');
+    }
+    if (KATALOG_KOLEKCJI[collection].protected) {
+        throw new AdminDataError('permission-denied', 'Kolekcja ' + collection + ' jest chroniona.');
+    }
+    const snap = await db.collection(collection).get();
+    const jobId = deps.generujId ? deps.generujId('usuniecie') : 'usuniecie-' + Date.now();
+    const teraz = terazIso(deps);
+    const zadRef = db.collection('admin_data_jobs').doc(jobId);
+    await zadRef.set({
+        typ: 'usuniecie',
+        ownerUid: uid,
+        status: 'w_trakcie',
+        phase: 'usuwanie',
+        scope: 'wszesc',
+        kolekcje: [collection],
+        from: null,
+        to: null,
+        liczbaCeli: snap.docs.length,
+        usuniete: 0,
+        usunieteWpisy: 0,
+        kursor: { celeIdx: 0 },
+        createdAt: teraz,
+        updatedAt: teraz
+    });
+    const celeRef = zadRef.collection('cele');
+    for (const dd of snap.docs) {
+        await celeRef.doc(collection + '__' + dd.id).set({
+            kolekcja: collection,
+            dokumentId: dd.id,
+            cel: 'dokument',
+            wpisy: null
+        });
+    }
+    return { jobId: jobId };
+}
 module.exports = {
     resolveAdminDataDate,
     classifyAdminDataDocument,
@@ -986,6 +1168,9 @@ module.exports = {
     advanceAdminDataJob,
     listAdminDataJobs,
     startAdminDataDelete,
+    listAdminDataRecords,
+    deleteAdminDataRecord,
+    startAdminDataDeleteAll,
     AdminDataError,
     // Eksportujemy też helpery do testów
     _internal: {

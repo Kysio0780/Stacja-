@@ -13,7 +13,10 @@ const {
     startAdminDataAnalysis,
     advanceAdminDataJob,
     listAdminDataJobs,
-    startAdminDataDelete
+    startAdminDataDelete,
+    listAdminDataRecords,
+    deleteAdminDataRecord,
+    startAdminDataDeleteAll
 } = require('./admin-dane');
 
 const { wyslijDoOdbiorcow, TRESC_NOWEJ_MISJI } = require('./logika');
@@ -188,6 +191,30 @@ exports.listAdminDataJobs = onCall({ region: 'europe-central2', ...OPCJE }, asyn
 exports.startAdminDataDelete = onCall({ region: 'europe-central2', ...OPCJE }, async (request) => {
     try {
         return await startAdminDataDelete(request, adminDataDeps());
+    } catch (e) {
+        throw mapujBladAdminData(e);
+    }
+});
+
+exports.listAdminDataRecords = onCall({ region: 'europe-central2', ...OPCJE }, async (request) => {
+    try {
+        return await listAdminDataRecords(request, adminDataDeps());
+    } catch (e) {
+        throw mapujBladAdminData(e);
+    }
+});
+
+exports.deleteAdminDataRecord = onCall({ region: 'europe-central2', ...OPCJE }, async (request) => {
+    try {
+        return await deleteAdminDataRecord(request, adminDataDeps());
+    } catch (e) {
+        throw mapujBladAdminData(e);
+    }
+});
+
+exports.startAdminDataDeleteAll = onCall({ region: 'europe-central2', ...OPCJE }, async (request) => {
+    try {
+        return await startAdminDataDeleteAll(request, adminDataDeps());
     } catch (e) {
         throw mapujBladAdminData(e);
     }

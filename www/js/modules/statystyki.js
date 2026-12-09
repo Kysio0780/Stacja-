@@ -689,6 +689,21 @@ function daneKolekcjaZNazwy(nazwa) {
     return (daneSummary?.collections || []).find(c => c.name === nazwa) || null;
 }
 
+// Mapuje element listy kolekcji (string lub obiekt {name}) na nazwę string.
+function daneNazwaKolekcji(k) {
+    if (typeof k === 'string') return k;
+    if (k && typeof k === 'object' && typeof k.name === 'string') return k.name;
+    return null;
+}
+
+// Ustawia lista nazw kolekcji; długą listę skraca (np. "sprzedaz, tps, misje +9").
+function daneOpisKolekcji(kolekcje) {
+    if (!Array.isArray(kolekcje) || kolekcje.length === 0) return '';
+    const nazwy = kolekcje.map(daneNazwaKolekcji).filter(n => n);
+    if (nazwy.length > 3) return nazwy.slice(0, 3).join(', ') + ' +' + (nazwy.length - 3);
+    return nazwy.join(', ');
+}
+
 function danePokazKomunikat(html) {
     const box = document.getElementById('dane-results');
     if (box) box.innerHTML = html;
@@ -1038,7 +1053,7 @@ window.daneOdswiezZadania = async function() {
                     <span class="dane-zadanie-opis">
                         <strong>${j.typ === 'usuniecie' ? '🗑️ Usuwanie' : '🔍 Analiza'}</strong>
                         ${j.typ === 'usuniecie' ? `usunięto ${j.usuniete || 0}` : ''}
-                        ${j.kolekcje && j.kolekcje.length ? ucieczkaHtml(j.kolekcje.join(', ')) : ''}
+                        ${j.kolekcje && j.kolekcje.length ? ucieczkaHtml(daneOpisKolekcji(j.kolekcje)) : ''}
                         <span class="text-muted">${ucieczkaHtml(daneEtykietaStatusu(j.status))}</span>
                     </span>
                     <button type="button" class="btn-info btn-sm" onclick="window.daneWznowZadanie('${ucieczkaHtml(ucieczkaJs(j.jobId))}')">Wznów</button>
