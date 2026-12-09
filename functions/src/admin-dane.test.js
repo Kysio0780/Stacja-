@@ -943,6 +943,74 @@ async function testStartAdminDataDeleteAllRequiresTypedNameMatch() {
     assert(blad && blad.code === 'invalid-argument', 'typedName != collection -> invalid-argument');
 }
 
+
+async function testListAdminDataRecordsPaginatesWithoutDuplicates() {
+    const { listAdminDataRecords } = adminDane;
+    const { deps } = utworzSrodowiskoZadan({ pushTokens: { r1: {}, r2: {}, r3: {}, r4: {}, r5: {} } });
+    const pierwsza = await listAdminDataRecords(zadanie('adminA', { collection: 'pushTokens', pageSize: 2 }), deps);
+    assert(pierwsza.records.map(r => r.id).join(',') === 'r1,r2', 'pierwsza strona ma r1,r2');
+    assert(pierwsza.nextCursor === 'r2', 'nextCursor to r2');
+    const druga = await listAdminDataRecords(zadanie('adminA', { collection: 'pushTokens', pageSize: 2, cursor: 'r2' }), deps);
+    assert(druga.records.map(r => r.id).join(',') === 'r3,r4', 'druga strona ma r3,r4 (bez duplikatów)');
+    assert(druga.nextCursor === 'r4', 'nextCursor to r4');
+    const trzecia = await listAdminDataRecords(zadanie('adminA', { collection: 'pushTokens', pageSize: 2, cursor: 'r4' }), deps);
+    assert(trzecia.records.map(r => r.id).join(',') === 'r5', 'trzecia strona ma r5');
+    assert(trzecia.nextCursor === null, 'ostatnia strona -> nextCursor null');
+}
+
+async function testStartAdminDataDeleteAllRejectsDatedCollection() {
+    const { startAdminDataDeleteAll } = adminDane;
+    const { deps } = utworzSrodowiskoZadan(danePodstawowe());
+    let blad = null;
+    try { await startAdminDataDeleteAll(zadanie('adminA', { collection: 'sprzedaz', typedName: 'sprzedaz' }), deps); } catch (e) { blad = e; }
+    assert(blad && blad.code === 'invalid-argument', 'sprzedaz (z datą) -> invalid-argument');
+}
+
+async function testDeleteAdminDataRecordUsuniaJednoDokumentIAudytujeWpis() {
+    const { deleteAdminDataRecord } = adminDane;
+    const { deps, mock } = utworzSrodowiskoZadan({ pushTokens: { p1: {}, p2: {} } });
+    const wynik = await deleteAdminDataRecord(zadanie('adminA', { collection: 'pushTokens', documentId: 'p1' }), deps);
+    assert(wynik && wynik.ok === true, 'deleteAdminDataRecord zwraca ok');
+    assert(mock.dane.pushTokens.p1 === undefined, 'dokument p1 usunięty');
+    assert(mock.dane.pushTokens.p2 !== undefined, 'dokument p2 pozostał');
+    const wpisy = Object.values(mock.dane.admin_data_jobs || {}).filter(w => w.typ === 'usuniecie_rekordu');
+    assert(wpisy.length === 1, 'jeden wpis audytowy typ usuniecie_rekordu');
+    assert(wpisy[0] && wpisy[0].dokumentId === 'p1' && wpisy[0].kolekcja === 'pushTokens', 'wpis zawiera kolekcję i ID');
+    assert(wpisy[0] && wpisy[0].status === 'zakonczony', 'wpis status zakonczony');
+}
+
+async function testStartAdminDataDeleteAllZakładaZadanieIUsuwaDokumenty() {
+    const { startAdminDataDeleteAll, advanceAdminDataJob } = adminDane;
+    const { deps, mock } = utworzSrodowiskoZadan({ pushTokens: { p1: {}, p2: {} } });
+    const start = await startAdminDataDeleteAll(zadanie('adminA', { collection: 'pushTokens', typedName: 'pushTokens' }), deps);
+    assert(start && typeof start.jobId === 'string', 'startAdminDataDeleteAll zwraca jobId');
+    let wynik = null;
+    for (let i = 0; i < 50; i++) {
+        wynik = await advanceAdminDataJob(zadanie('adminA', { jobId: start.jobId }), deps);
+        if (wynik.status !== 'w_trakcie') break;
+    }
+    assert(wynik && wynik.status === 'zakonczony', 'zadanie zakończone');
+    assert(wynik && wynik.usuniete === 2, 'usunięto 2 dokumenty');
+    assert(mock.dane.pushTokens.p1 === undefined && mock.dane.pushTokens.p2 === undefined, 'dokumenty usunięte');
+}
+
+async function testStartAdminDataDeleteAllZawieraNiepowodzenieGdyJedenDokumentNieUsunie() {
+    const { startAdminDataDeleteAll, advanceAdminDataJob } = adminDane;
+    const { deps, mock } = utworzSrodowiskoZadan({ pushTokens: { p1: {}, p2: {} } }, {
+        bledneUsuniecia: (kol, id) => kol === 'pushTokens' && id === 'p2'
+    });
+    const start = await startAdminDataDeleteAll(zadanie('adminA', { collection: 'pushTokens', typedName: 'pushTokens' }), deps);
+    let wynik = null;
+    for (let i = 0; i < 50; i++) {
+        wynik = await advanceAdminDataJob(zadanie('adminA', { jobId: start.jobId }), deps);
+        if (wynik.status !== 'w_trakcie') break;
+    }
+    assert(wynik && wynik.status === 'niepowodzenie', 'status niepowodzenie');
+    assert(wynik && wynik.usuniete === 1, 'usunięto 1 z 2');
+    assert(mock.dane.pushTokens.p1 === undefined, 'p1 usunięty');
+    assert(mock.dane.pushTokens.p2 !== undefined, 'p2 pozostał');
+}
+
 // Uruchamianie testów - raport z niezerowym kodem wyjścia przy błędzie.
 // Testy mogą być synchroniczne lub asynchroniczne - każde jest awaitowane,
 // a odrzucona obietnica to porażka testu (bez cichego fałszywego PASS).
@@ -970,7 +1038,12 @@ async function uruchom() {
         testNestedEntryRemovedAfterPreviewAborts,
         testListAdminDataJobsNormalizesKolekcjeToStrings,
         testListAdminDataRecordsRejectsProtectedCollection,
-        testStartAdminDataDeleteAllRequiresTypedNameMatch
+        testStartAdminDataDeleteAllRequiresTypedNameMatch,
+        testListAdminDataRecordsPaginatesWithoutDuplicates,
+        testStartAdminDataDeleteAllRejectsDatedCollection,
+        testDeleteAdminDataRecordUsuniaJednoDokumentIAudytujeWpis,
+        testStartAdminDataDeleteAllZakładaZadanieIUsuwaDokumenty,
+        testStartAdminDataDeleteAllZawieraNiepowodzenieGdyJedenDokumentNieUsunie
     ];
 
     const niepowodzenia = [];

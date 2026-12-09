@@ -1057,7 +1057,7 @@ async function listAdminDataRecords(request, deps) {
     const records = page.map(id => ({ id: id, daty: etykaetaDatyKolekcji(collection, id, dane.get(id)) }));
     let nextCursor = null;
     if (start + page.length < ids.length) {
-        nextCursor = page.length ? page[page.length - 1].id : ids[start];
+        nextCursor = page.length ? page[page.length - 1] : ids[start];
     }
     return { records: records, nextCursor: nextCursor };
 }
@@ -1124,6 +1124,9 @@ async function startAdminDataDeleteAll(request, deps) {
     }
     if (KATALOG_KOLEKCJI[collection].protected) {
         throw new AdminDataError('permission-denied', 'Kolekcja ' + collection + ' jest chroniona.');
+    }
+    if (hasDateSupport(collection)) {
+        throw new AdminDataError('invalid-argument', 'startAdminDataDeleteAll wymaga kolekcji bez daty.');
     }
     const snap = await db.collection(collection).get();
     const jobId = deps.generujId ? deps.generujId('usuniecie') : 'usuniecie-' + Date.now();
