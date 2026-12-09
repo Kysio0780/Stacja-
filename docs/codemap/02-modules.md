@@ -1,6 +1,6 @@
 # 02-modules.md — moduły `js/modules/`
 
-Data: 2026-12-08 (Europe/Warsaw). HEAD `main`: `6f64562a1241279fc283ca27ea35c62f8b37636c` (SHA kodu; push nie wykonany).
+Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `ab5fbf47ce486dea470850df35b89c329f369ed2` (SHA kodu: feat(admin) Dane — listAdminDataRecords, deleteAdminDataRecord, startAdminDataDeleteAll + UI grupy/panel/kosz/Usuń-wszystko + CSS .dane-* + cache-bust 20261210a).
 Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | max 1 pułapka. (finanse.js → `04-finanse.md`)
 
 ## grafik.js — Grafik interaktywny (plan, święta, statystyki, urlopy)
@@ -79,11 +79,19 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Firestore: `marketing`. CSS: `08-modals-zoom-gallery.css`, `09-modules-misc.css`, `07-components.css:31`.
 
 ## statystyki.js — Statystyki + narzędzie admina „Dane” (callable Functions)
-- Statystyki: `narysujWykresSprzedazy` (42), `pokazOpcjeStatystyk` (184), `toggleStatsCustomDates` (190), `przeliczIWygenerujStatystyki` (195).
-- Ekran „Dane” (od 629; reszta pliku): `daneRenderujTabele` (817), `daneRozpocznijAnalize` (879), `daneRozpocznijUsuwanie` (904), `daneOdswiezZadania` (982), `daneWznowZadanie` (1006), `zaladujDane` (1041) + alias `pokazPodgladKategorii` (1048) dla routera `#dane`.
-- Stan widoku: `daneSummary`, `danePodgladJobId`, `danePodgladZakres`, `daneWybor`, `daneListaZadan` (635–639). Zakres podglądu jest autorytatywny: `daneZakresPodgladuAktualny` (706) blokuje usuwanie po zmianie dat, a `confirm` pokazuje zakres snapshotu.
-- Firestore: **bez zapisów** — przepływ Dane idzie przez callable `startAdminDataAnalysis` / `advanceAdminDataJob` / `listAdminDataJobs` / `startAdminDataDelete`; `getDocs` tylko w statystykach (264, 480, 589).
-- CSS: `09-modules-misc.css` (sekcja „Dane bazy (admin)” od 621). HTML: `#modul-dane` (index.html:533–578). Testy klienta: `scripts/test-admin-dane-client.js` (VM + mocki callable).
+- **Statystyki**: `narysujWykresSprzedazy` (42), `pokazOpcjeStatystyk` (184), `toggleStatsCustomDates` (190), `przeliczIWygenerujStatystyki` (195).
+- **Helper callable**: `daneWywolajDane(nazwa, dane)` (649) — odpakowuje `{ data }` z wyników `httpsCallable` (Firebase SDK 10 modular); wywołuje `daneWywolaj` (643).
+- **Ekran „Dane” (od 629; reszta pliku):**
+  - Tabela grup: `daneRenderujTabele` (817) — **grupy „Kolekcje z datą” / „Kolekcje bez daty” / „Kolekcje chronione”** (`daneGrupyOtwarte` + `window.daneZgrupaPrzeklopnij` 633–637), zwijanie grup i zadań.
+  - **Panel rekordów**: `window.daneZRodzKolekcja` (658) — rozwijanie kolekcji, `daneWyladujPierwszyStroneRekord` (672) + `daneWyladujDalszyStronRekordy` (695) (paginacja, serwer klina do 50, klient wyświetla po 20).
+  - **Kosz pojedynczego rekordu**: `window.daneUsunRekordu` (708) → `deleteAdminDataRecord` (tylko niechronione kolekcje).
+  - **„Usuń wszystko”**: `window.daneRozpocznijUsuniecieWszystkich` (724) → `startAdminDataDeleteAll` (kolekcje bez daty, wymaga `typedName`, odrzuca chronione i z datą).
+  - **Ostrzeżenia dla kolekcji kont/ustawień**: `daneOpisOstrzezeniaZawartosci` (762) — `uzytkownicy`, `system_ustawienia`, `preferencje_uzytkownika`.
+  - **Opis kolekcji**: `daneOpisKolekcji` (752) — zastępuje `[object Object]` (np. `"sprzedaz, tps, misje +9"`).
+  - **Obsługa błędów**: `daneFunkcjaNiezaimplementowana` (741) wykrywa `not-found`/`unimplemented` z callable.
+  - Stan widoku: `daneSummary`, `danePodgladJobId`, `danePodgladZakres`, `daneWybor`, `daneListaZadan` (635–639). Zakres podglądu autorytatywny: `daneZakresPodgladuAktualny` (706) blokuje usuwanie po zmianie dat.
+- Firestore: **bez zapisów** — przepływ Dane idzie przez callable `startAdminDataAnalysis` / `advanceAdminDataJob` / `listAdminDataJobs` / `startAdminDataDelete` / `listAdminDataRecords` / `deleteAdminDataRecord` / `startAdminDataDeleteAll`; `getDocs` tylko w statystykach.
+- CSS: `09-modules-misc.css` (sekcja „Dane bazy (admin)” od 621). HTML: `#modul-dane` (index.html:533–578). Testy klienta: `scripts/test-admin-dane-client.js` (VM + mocki callable, 13 testów / 70 asercji; atrapa `httpsCallable` zwraca `{ data: payload }`).
 - Pułapka: bezpośrednie klienckie ścieżki masowego kasowania (`usunDaneAplikacji`, `usunDaneSerwera`, `usunDaneKategoriiZakresu`, `uruchomProcedureUsuwaniaDanych`) zostały usunięte — nie przywracaj ich; każde kasowanie musi iść przez callable i podgląd. Nazwy kolekcji wstawiane do `onchange`/`onclick` wymagają `ucieczkaHtml(ucieczkaJs(...))`, bo pochodzą też z kolekcji odkrytych w Firestore.
 
 ## aparat.js — Wspólny aparat
@@ -106,10 +114,10 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Model przypomnień: **liczby dni przed terminem** `[5,3,2,1,0]` (0 = dzień terminu), godziny wysyłki **stałe 9:00 i 13:00** (Europe/Warsaw) w dniach pasujących do opcji; notatka bez terminu = brak przypomnień; znaczniki wysyłki `RRRR-MM-DD|godzina|opcjaN`; zmiana terminu zeruje znaczniki; stare formaty (obiekt względny, tablica godzin) normalizowane do `[]`.
 - Formularz: `<details>/<summary>` accordion (`#notatka-przyp-akordeon`, linia 1722 w index.html) z checkboxami `#notatka-przyp-d5/d3/d2/d1/d0`; podsumowanie w `#notatka-przyp-podsumowanie`; opcje wyłączone (`disabled`) bez terminu (CSS `:has(input:disabled)`).
 - Lista: chipy opcji (`.notatka-chip`) na karcie, badge statusu, termin, zdjęcie (klik → zoom).
-- Firestore: `notatki` (status: `niezrealizowana`/`zrealizowana`, termin, `przypomnienia` = tablica dni, `przypomnieniaWyslane` = znaczniki, zdjęcie URL Storage, `zdjecieSciezka` ścieżka w Storage — `storage.rules` 11–16: tylko admin, max 2 MB, JPEG/PNG/WebP). CSS: `09-modules-misc.css` (`.notatki-lista-kart` 249, `.notatka-karta` 253, `.notatka-chip` 296, `.notatka-przypomnienia-panel` 361, accordion 386), `08-modals-zoom-gallery.css` (modal).
+- Modal `#modal-notatki` (index.html:1704–1769): treść `#notatka-tytul` (1711), termin `#notatka-termin` (1714, `oninput` + `onchange` → `aktualizujPodsumowaniePrzypomnienNotatki`), checkbox `#notatka-status` (1716), panel przypomnień `fieldset.notatka-przypomnienia-panel` (1720, `onclick` odświeża podsumowanie), `<details>/<summary>` accordion `#notatka-przyp-akordeon` (1722) z `#notatka-przyp-d5/d3/d2/d1/d0` (1724–1743) i podsumowaniem `#notatka-przyp-podsumowanie` (1723), zdjęcie (1749–1761; picker `aparat.js`), przyciski Usuń/Zapisz/Anuluj (1763–1767).
+- CSS: `09-modules-misc.css` (`.notatki-lista-kart` 249, `.notatka-karta` 253, `.notatka-chip` 296, `.notatka-przypomnienia-panel` 361, accordion 386), `08-modals-zoom-gallery.css` (modal).
 - Pułapka: zdjęcia idą do **Firebase Storage** (`notatki/{notatkaId}/...`), nie do dokumentu Firestore (limit 1 MiB); `storage-stats.js` ma `notatki` w `KOLEKCJE_ZE_ZDJECIAMI` ale pomija Storage URL — dolicza długość linku jako bajty. Przypomnienia lokalne (`setTimeout` do najbliższej granicy 9:00/13:00) działają przy otwartej apce; FCM cykliczne (`onSchedule 0 9,13 * * *` w `functions/src/notatki.js`) pokrywa zamkniętą apkę.
 
 ## Zależności (kto kogo woła, skrót)
 - router = jedyny dispatcher (woła `zaladuj*`/`sprawdz*` po `hashchange`); auth spina push/obecności/raporty/wiadomości przy starcie.
 - aparat wspólny dla planogramów/sprzątania/wiadomości; grafik ⇄ grafik-obecnosc ⇄ grafik-druk to najsilniej sprężona trójka; finanse/statystyki/pracownicy/premia/liczenie/tps/misje/marketing = liście (wołane przez router).
-- `statystyki.js` (ekran Dane) → `js/core/firebase.js` (`fbFunctions`) → callable w `functions/src/index.js` → serwis `functions/src/admin-dane.js` (szczegóły: `05-mniejsze.md`).

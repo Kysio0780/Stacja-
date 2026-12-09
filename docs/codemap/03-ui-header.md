@@ -1,14 +1,14 @@
 # 03-ui-header.md — kafelki menu, modal TPS, header
 
-Data: 2026-12-08 (Europe/Warsaw). HEAD `main`: `6f64562a1241279fc283ca27ea35c62f8b37636c` (SHA kodu; push nie wykonany).
+Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `ab5fbf47ce486dea470850df35b89c329f369ed2` (SHA kodu: feat(admin) Dane — listAdminDataRecords, deleteAdminDataRecord, startAdminDataDeleteAll + UI grupy/panel/kosz/Usuń-wszystko + CSS .dane-* + cache-bust 20261210a).
 
 ## Kafelki menu głównego
 
-- Kontener `#menu-tiles` z atrybutem `data-widok` (index.html:232, domyślnie "kol2"); siatka `.tiles-grid` (233), kafelki `.tile .tile-*` (234–307; ostatni to **Dane** `#tile-dane` 303, przed nim Notatki `#tile-notatki` 298).
+- Kontener `#menu-tiles` z atrybutem `data-widok` (index.html:229, domyślnie "kol2"); siatka `.tiles-grid` (230), kafelki `.tile .tile-*` (231–299; ostatni to Notatki, `#tile-notatki` 295).
 - Przełącznik "Układ menu" `#menu-widok-dd` (index.html:205–210, między czcionkami a Biometrią): 2 kolumny / Lista / Ikony; logika w `router.js` (`zmienWidokMenu` 122, patrz `01-core.md`), zapis `localStorage` `sklep_menu_widok` per urządzenie.
 - Warianty (`css/04-menu-tiles.css`): kol2 = `repeat(2, minmax(0,1fr))` (11–14), kafelek `max-width: 320px` (16–21), media <339px → 1 kolumna (22–24); nazwa kafelka do 2 linii (`line-clamp: 2`, 53–54) — wariant "ikony" chowa nazwę wizualnie (`clip`, 103–111), a `title`/`aria-label` ustawia `router.js` (132–141); lista = wiersze + strzałka `::after` (60–87); ikony = same ikonki (89–116).
-- Badges "!" (Raporty `#raporty-badge` :238, TPSy `#tpsy-badge` :247, Planogramy `#planogramy-badge` :256, Grafik `#grafik-badge` :265, Wiadomości `#wiadomosci-badge` :270 — licznik "0", Misje `#misje-badge` :275, Marketing `#marketing-badge` :280, Pracownicy `#pracownicy-badge` :285, **Notatki `#notatki-badge` :298**) — `.notification-badge` NIGDY nie usuwa się z DOM (tylko `.hidden` + `textContent`), żeby nie psuć layoutu kafelków.
-- Kafelek **Dane** `#tile-dane` (index.html:303): `tile tile-danger admin-only-tile`, pokazywany w `auth.js:469` (`czyAdmin`); ikona `#bi-database` (symbol w spricie `index.html:68`, stroke — działa też z klasą `.ti`). Nagłówek modułu: `.ti-danger` (`css/04-menu-tiles.css:202`, warianty ciemne 260–263).
+- Badges "!" (Raporty `#raporty-badge` :238, TPSy `#tpsy-badge` :247, Planogramy `#planogramy-badge` :256, Grafik `#grafik-badge` :265, Wiadomości `#wiadomosci-badge` :270 — licznik "0", Misje `#misje-badge` :275, Marketing `#marketing-badge` :280, Pracownicy `#pracownicy-badge` :285, **Notatki `#notatki-badge` :298**) — `.notification-badge` NIGDY nie usuwa się z DOM (tylko `.hidden` + `textContent`), żeby nie psować layoutu kafelków.
+- Kafelek **Dane** `#tile-dane` (index.html:303): `tile tile-danger admin-only-tile`, pokazywany w `auth.js:469` (`czyAdmin`); ikona `#bi-database` (symbol w spricie `index.html:68`, stroke — działa z klasą `.ti`). Nagłówki modułu: `.ti-danger` (`css/04-menu-tiles.css:202`, warianty ciemne 260–263).
 
 ## Wskaźnik rozmiaru zdjęć w nagłówku
 
