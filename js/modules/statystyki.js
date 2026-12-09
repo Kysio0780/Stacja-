@@ -640,6 +640,13 @@ let daneListaZadan = [];         // ostatnia lista zadań bieżącego admina
 
 const DANE_FILTRY = ['all', 'date', 'nodate', 'protected'];
 
+// Stan zwinięcia grup w #dane-tabela (przetrwający render)
+let daneGrupyOtwarte = new Set();
+window.daneZgrupaPrzeklopnij = function(klucz) {
+    if (daneGrupyOtwarte.has(klucz)) daneGrupyOtwarte.delete(klucz);
+    else daneGrupyOtwarte.add(klucz);
+};
+
 function daneWywolaj(nazwa) {
     return httpsCallable(fbFunctions, nazwa);
 }
@@ -861,6 +868,26 @@ window.danePrzelaczWybor = function(nazwa, zaznaczony) {
     daneAktualizujZaznaczenie();
 };
 
+function daneWierszKolekcji(c) {
+    const wybralna = daneKolekcjaWybralna(c);
+    const zaznaczony = daneWybor.has(c.name);
+    // Nazwa trafia do kodu JS w atrybucie — najpierw ucieczka JS, potem HTML
+    // (wzorzec z js/modules/wiadomosci.js), żeby apostrof nie wyszedł z literału.
+    const nazwaJs = ucieczkaHtml(ucieczkaJs(c.name));
+    return `<tr>
+            <td><input type="checkbox" aria-label="Wybierz ${ucieczkaHtml(c.name)}"
+                ${wybralna ? '' : 'disabled'} ${zaznaczony ? 'checked' : ''}
+                onchange="window.danePrzelaczWybor('${nazwaJs}', this.checked)"></td>
+            <td><strong>${ucieczkaHtml(c.name)}</strong>${c.protected ? ' <svg class="bi" aria-hidden="true" style="display:inline-block;vertical-align:-3px;width:14px;height:14px;color:var(--warning-text)"><use href="#bi-key"/></svg>' : ''}</td>
+            <td>${c.totalDocuments}</td>
+            <td>${c.dateSupport ? c.inRangeDocuments : '—'}</td>
+            <td>${c.dateSupport ? c.outOfRangeDocuments : '—'}</td>
+            <td>${c.undatedDocuments}</td>
+            <td>${c.dateSupport ? c.eligibleDocuments : '—'}</td>
+            <td>${daneStatusHtml(c)}</td>
+        </tr>`;
+}
+
 window.daneRenderujTabele = function() {
     const kontener = document.getElementById('dane-tabela');
     if (!kontener) return;
@@ -883,42 +910,32 @@ window.daneRenderujTabele = function() {
         return true;
     });
 
-    const wierszeHtml = wiersze.map(c => {
-        const wybralna = daneKolekcjaWybralna(c);
-        const zaznaczony = daneWybor.has(c.name);
-        // Nazwa trafia do kodu JS w atrybucie — najpierw ucieczka JS, potem HTML
-        // (wzorzec z js/modules/wiadomosci.js), żeby apostrof nie wyszedł z literału.
-        const nazwaJs = ucieczkaHtml(ucieczkaJs(c.name));
-        return `<tr>
-            <td><input type="checkbox" aria-label="Wybierz ${ucieczkaHtml(c.name)}"
-                ${wybralna ? '' : 'disabled'} ${zaznaczony ? 'checked' : ''}
-                onchange="window.danePrzelaczWybor('${nazwaJs}', this.checked)"></td>
-            <td><strong>${ucieczkaHtml(c.name)}</strong>${c.protected ? ' <svg class="bi" aria-hidden="true" style="display:inline-block;vertical-align:-3px;width:14px;height:14px;color:var(--warning-text)"><use href="#bi-key"/></svg>' : ''}</td>
-            <td>${c.totalDocuments}</td>
-            <td>${c.dateSupport ? c.inRangeDocuments : '—'}</td>
-            <td>${c.dateSupport ? c.outOfRangeDocuments : '—'}</td>
-            <td>${c.undatedDocuments}</td>
-            <td>${c.dateSupport ? c.eligibleDocuments : '—'}</td>
-            <td>${daneStatusHtml(c)}</td>
-        </tr>`;
-    }).join('');
+    // Trzy zwinięte grupy: z datą, bez daty, chronione.
+    const grupy = [
+        { klucz: 'date', tytul: 'Kolekcje z datą', pass: c => c.dateSupport && !c.protected },
+        { klucz: 'nodate', tytul: 'Kolekcje bez daty', pass: c => !c.dateSupport && !c.protected },
+        { klucz: 'chronione', tytul: 'Chronione', pass: c => c.protected }
+    ];
 
-    const t = daneSummary.totals;
-    kontener.innerHTML = wiersze.length
-        ? `<table class="standard-table dane-tabela">
-            <caption class="sr-only">Kolekcje bazy: liczba dokumentów w zakresie, poza zakresem, bez daty i do usunięcia</caption>
-            <thead><tr>
-                <th scope="col"><span class="sr-only">Zaznacz</span></th><th scope="col">Kolekcja</th><th scope="col">Wszystkie</th><th scope="col">W zakresie</th>
-                <th scope="col">Poza zakresem</th><th scope="col">Bez daty</th><th scope="col">Do usunięcia</th><th scope="col">Status daty</th>
-            </tr></thead>
-            <tbody>${wierszeHtml}</tbody>
-            <tfoot><tr>
-                <td></td><td><strong>Razem</strong></td><td>${t.totalDocuments}</td>
-                <td>${t.inRangeDocuments}</td><td>${t.outOfRangeDocuments}</td>
-                <td>${t.undatedDocuments}</td><td>${t.eligibleDocuments}</td><td></td>
-            </tr></tfoot>
-        </table>`
-        : '<p class="text-muted">Brak kolekcji pasujących do filtra.</p>';
+    let htmlGrup = '';
+    for (const g of grupy) {
+        const wierszGrupy = wiersze.filter(g.pass);
+        const header = `<div class="dane-grupa-header" onclick="window.daneZgrupaPrzeklopnij('${g.klucz}')">${g.tytul} (${wierszGrupy.length})</div>`;
+        const zawartosc = wierszGrupy.length
+            ? `<table class="standard-table dane-tabela">
+                <caption class="sr-only">Kolekcje bazy: liczba dokumentów w zakresie, poza zakresem, bez daty i do usunięcia</caption>
+                <thead><tr>
+                    <th scope="col"><span class="sr-only">Zaznacz</span></th><th scope="col">Kolekcja</th><th scope="col">Wszystkie</th><th scope="col">W zakresie</th>
+                    <th scope="col">Poza zakresem</th><th scope="col">Bez daty</th><th scope="col">Do usunięcia</th><th scope="col">Status daty</th>
+                </tr></thead>
+                <tbody>${wierszGrupy.map(daneWierszKolekcji).join('')}</tbody>
+            </table>`
+            : '<p class="text-muted">Brak kolekcji w tej grupie.</p>';
+        const zablokowane = !daneGrupyOtwarte.has(g.klucz);
+        htmlGrup += `<div class="dane-grupa" data-grupa="${g.klucz}">${header}<div class="dane-grupa-panel"${zablokowane ? ' style="display:none"' : ''}>${zawartosc}</div></div>`;
+    }
+    kontener.innerHTML = `<div class="dane-grupy">${htmlGrup}</div>` +
+        (wiersze.length ? '' : '<p class="text-muted">Brak kolekcji pasujących do filtra.</p>');
     danePokazPodsumowanie(wiersze);
     daneAktualizujZaznaczenie(wiersze);
 };
@@ -1048,7 +1065,7 @@ window.daneOdswiezZadania = async function() {
         daneListaZadan = lista.jobs;
         const wznowialne = daneListaZadan.filter(j => j.status === 'w_trakcie' || j.status === 'wymaga_ponownego_podgladu');
         box.innerHTML = wznowialne.length
-            ? `<div class="dane-zadania-lista"><h4>Wznowialne zadania</h4>${wznowialne.map(j => `
+            ? `<div class="dane-grupa" data-grupa="zadania"><div class="dane-grupa-header" onclick="window.daneZgrupaPrzeklopnij('zadania')">Wznowialne zadania (${wznowialne.length})</div><div class="dane-grupa-panel">${wznowialne.map(j => `
                 <div class="dane-zadanie">
                     <span class="dane-zadanie-opis">
                         <strong>${j.typ === 'usuniecie' ? '🗑️ Usuwanie' : '🔍 Analiza'}</strong>
@@ -1057,7 +1074,7 @@ window.daneOdswiezZadania = async function() {
                         <span class="text-muted">${ucieczkaHtml(daneEtykietaStatusu(j.status))}</span>
                     </span>
                     <button type="button" class="btn-info btn-sm" onclick="window.daneWznowZadanie('${ucieczkaHtml(ucieczkaJs(j.jobId))}')">Wznów</button>
-                </div>`).join('')}</div>`
+                </div>`).join('')}</div></div>`
             : '';
     } catch (e) {
         box.innerHTML = `<span class="error">Nie udało się pobrać zadań: ${ucieczkaHtml(daneOpisBłędu(e))}</span>`;
