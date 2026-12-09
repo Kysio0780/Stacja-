@@ -302,9 +302,33 @@ document.addEventListener('change', event => {
 
 // Globalny czyszczący wszystkie wybory zdjęć.
 window.czysczZdjecia = function() {
+    // Najpierw zebraj wszystkie pliki, by odwołać ich URL-e
+    const wszystkiePliki = [];
     document.querySelectorAll('.zdjecie-dodawanie').forEach(kontener => {
         const pole = poleZDanychZKontenera(kontener);
-        if (pole) pole.value = '';
+        if (pole && pole.files) {
+            for (const plik of Array.from(pole.files)) {
+                wszystkiePliki.push(plik);
+            }
+        }
+    });
+    // Odwołaj URL-e
+    for (const plik of wszystkiePliki) {
+        if (ZDJEC_URLI.has(plik)) {
+            try { URL.revokeObjectURL(ZDJEC_URLI.get(plik)); } catch (e) { }
+            ZDJEC_URLI.delete(plik);
+        }
+    }
+    // Wyczyść pola
+    document.querySelectorAll('.zdjecie-dodawanie').forEach(kontener => {
+        const pole = poleZDanychZKontenera(kontener);
+        if (pole) {
+            pole.value = '';
+            if (typeof DataTransfer !== 'undefined') {
+                const dt = new DataTransfer();
+                pole.files = dt.files;
+            }
+        }
     });
     odswiezPodgladyZdjec();
 };

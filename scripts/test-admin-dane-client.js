@@ -19,7 +19,9 @@ function assert(warunek, opis) {
 function utworzElement(id) {
     const klasy = new Set();
     const children = [];
-    return {
+    let parent = null;
+    let isConnected = true;
+    const el = {
         id,
         value: '',
         checked: false,
@@ -40,9 +42,18 @@ function utworzElement(id) {
         addEventListener() {},
         focus() {},
         blur() {},
-        appendChild: (child) => { children.push(child); return child; },
-        removeChild: (child) => { const idx = children.indexOf(child); if (idx >= 0) children.splice(idx, 1); return child; }
+        appendChild: (child) => { children.push(child); child.parentNode = el; child.isConnected = true; return child; },
+        removeChild: (child) => { const idx = children.indexOf(child); if (idx >= 0) { children.splice(idx, 1); child.parentNode = null; child.isConnected = false; } return child; },
+        remove: () => { if (parent) parent.removeChild(el); },
+        get className() { return Array.from(klasy).join(' '); },
+        set className(v) { klasy.clear(); if (v) String(v).split(/\s+/).forEach(c => klasy.add(c)); },
+        get parentNode() { return parent; },
+        set parentNode(v) { parent = v; },
+        get children() { return children; },
+        get isConnected() { return isConnected; },
+        set isConnected(v) { isConnected = Boolean(v); }
     };
+    return el;
 }
 
 // ==================== ŚRODOWISKO TESTOWE DANE ====================
@@ -113,21 +124,29 @@ function utworzSrodowiskoZdjecia() {
     const elementy = new Map();
     const element = id => { if (!elementy.has(id)) elementy.set(id, utworzElement(id)); return elementy.get(id); };
 
+    // Rejestruj dynamicznie tworzone elementy, żeby querySelectorAll je widział
+    function zarejestruj(el) {
+        const uid = 'dyn-' + Math.random().toString(36).slice(2);
+        elementy.set(uid, el);
+        return el;
+    }
+
     const querySelectorAll = sel => {
+        const base = Array.from(elementy.values()).filter(e => e.isConnected !== false);
         if (sel === '.zdjecie-dodawanie') {
-            return Array.from(elementy.values()).filter(e => e.classList && e.classList.contains('zdjecie-dodawanie'));
+            return base.filter(e => e.classList && e.classList.contains('zdjecie-dodawanie'));
         }
         if (sel === '.zdjecie-podglad') {
-            return Array.from(elementy.values()).filter(e => e.classList && e.classList.contains('zdjecie-podglad'));
+            return base.filter(e => e.classList && e.classList.contains('zdjecie-podglad'));
         }
         if (sel === '.zdjecie-licznik') {
-            return Array.from(elementy.values()).filter(e => e.classList && e.classList.contains('zdjecie-licznik'));
+            return base.filter(e => e.classList && e.classList.contains('zdjecie-licznik'));
         }
         if (sel === '.modal-overlay') {
-            return Array.from(elementy.values()).filter(e => e.classList && e.classList.contains('modal-overlay'));
+            return base.filter(e => e.classList && e.classList.contains('modal-overlay'));
         }
         if (sel && sel.includes('input[type="file"]')) {
-            return Array.from(elementy.values()).filter(e => e.id && e.type === 'file');
+            return base.filter(e => e.id && e.type === 'file');
         }
         return [];
     };
@@ -135,19 +154,19 @@ function utworzSrodowiskoZdjecia() {
     const document = {
         getElementById: element,
         createElement: tag => {
-            const el = utworzElement('');
+            const el = zarejestruj(utworzElement(''));
             if (tag === 'img') el.src = '';
             return el;
         },
         createElementNS: (ns, tag) => {
-            const el = utworzElement('');
+            const el = zarejestruj(utworzElement(''));
             if (tag === 'svg') el.namespaceURI = ns;
             return el;
         },
         querySelector: sel => querySelectorAll(sel)[0] || null,
         querySelectorAll,
         addEventListener() {},
-        body: utworzElement('body'),
+        body: zarejestruj(utworzElement('body')),
         URL: { createObjectURL: () => 'blob:mock', revokeObjectURL: () => {} }
     };
 
@@ -330,6 +349,45 @@ async function testUsunWszystkieOdswiezaLicznikNaZero() {
     assert(!tabela.includes('pushTokens (5)'), 'licznik 5 zniknął po usunięciu wszystkich');
 }
 
+async function testUsunWszystkieOstrzezenieDlaKolekcjiZData() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [ { name: 'sprzedaz', count: 10, dateSupport: true, protected: false } ], total: 10 });
+    await env.window.danePobierzDane();
+    env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
+    await env.window.daneOtworzKolekcja('sprzedaz');
+    env.prompty.push('sprzedaz');
+    env.odpowiedziConfirm.push(true);
+    env.odpowiedzi.set('startAdminDataDeleteAll', { jobId: 'job-delall' });
+    env.odpowiedzi.set('advanceAdminDataJob', kolejkaOdpowiedzi([
+        { jobId: 'job-delall', status: 'zakonczony', phase: 'gotowe', processed: 10, usuniete: 10, liczbaCeli: 10 }
+    ]));
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [ { name: 'sprzedaz', count: 0, dateSupport: true, protected: false } ], total: 0 });
+    env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
+    await env.window.daneRozpocznijUsuniecieWszystkichModal();
+    const konfirmacja = env.konfirmacje[env.konfirmacje.length - 1];
+    assert(konfirmacja.includes('Uwaga: to kolekcja z datami'), 'confirm zawiera ostrzeżenie dla kolekcji z datą');
+    assert(konfirmacja.includes('CAŁĄ historię'), 'confirm zawiera informację o całej historii');
+}
+
+async function testUsunWszystkieBezOstrzezeniaDlaKolekcjiBezDat() {
+    const env = utworzSrodowiskoDane();
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [ { name: 'pushTokens', count: 5, dateSupport: false, protected: false } ], total: 5 });
+    await env.window.danePobierzDane();
+    env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
+    await env.window.daneOtworzKolekcja('pushTokens');
+    env.prompty.push('pushTokens');
+    env.odpowiedziConfirm.push(true);
+    env.odpowiedzi.set('startAdminDataDeleteAll', { jobId: 'job-delall' });
+    env.odpowiedzi.set('advanceAdminDataJob', kolejkaOdpowiedzi([
+        { jobId: 'job-delall', status: 'zakonczony', phase: 'gotowe', processed: 5, usuniete: 5, liczbaCeli: 5 }
+    ]));
+    env.odpowiedzi.set('getAdminDataSummary', { collections: [ { name: 'pushTokens', count: 0, dateSupport: false, protected: false } ], total: 0 });
+    env.odpowiedzi.set('listAdminDataRecords', { records: [], nextCursor: null });
+    await env.window.daneRozpocznijUsuniecieWszystkichModal();
+    const konfirmacja = env.konfirmacje[env.konfirmacje.length - 1];
+    assert(!konfirmacja.includes('Uwaga: to kolekcja z datami'), 'confirm NIE zawiera ostrzeżenia dla kolekcji bez daty');
+}
+
 async function testWejscieWModulNieWywalaListAdminDataJobs() {
     const env = utworzSrodowiskoDane();
     await env.window.zaladujDane();
@@ -357,18 +415,43 @@ async function testCzysczZdjeciaUsuwaWartoscInputaIPodglady() {
     kontener.dataset.input = 'test-input';
     const pole = env.element('test-input');
     pole.type = 'file';
-    // Symuluj plik używając File API dostępnego w sandboxie
-    const mockFile = new File(['test'], 'test.jpg', { type: 'image/jpeg' });
-    // Użyj DataTransfer z sandboxu
+
+    // Symuluj 2 pliki używając File API dostępnego w sandboxie
+    const mockFile1 = new File(['test1'], 'a.jpg', { type: 'image/jpeg' });
+    const mockFile2 = new File(['test2'], 'b.jpg', { type: 'image/jpeg' });
     const dt = new env.window.DataTransfer();
-    dt.add(mockFile);
+    dt.add(mockFile1);
+    dt.add(mockFile2);
     pole.files = dt.files;
 
+    // Najpierw wywołaj odświeżanie podglądów — to tworzy .zdjecie-podglad i .zdjecie-licznik
+    env.window.odswiezPodgladyZdjec();
+
+    // Sprawdź, że podglądy i licznik powstały (red test: na starym kodzie z .zdjecie-dodawane nie powstaną)
+    let podglady = env.querySelectorAll('.zdjecie-podglad');
+    assert(podglady.length === 2, 'dwa podglądy powstały przed czyszczeniem');
+    const liczniki = env.querySelectorAll('.zdjecie-licznik');
+    assert(liczniki.length === 1 && liczniki[0].textContent === 'wybrano 2', 'licznik "wybrano 2" widoczny');
+
+    // Podmień URL.revokeObjectURL na shuba z licznikiem
+    let revokeCalls = 0;
+    const oryginalRevoke = env.window.URL.revokeObjectURL;
+    env.window.URL.revokeObjectURL = function(url) {
+        revokeCalls++;
+        return oryginalRevoke.call(this, url);
+    };
+
+    // Wywołaj czyszczenie
     env.window.czysczZdjecia();
 
+    // Asercje po czyszczeniu
     assert(pole.value === '', 'pole.value jest puste po czyszczeniu');
-    const podglady = env.querySelectorAll('.zdjecie-podglad');
+    assert(pole.files.length === 0, 'pole.files.length === 0 po czyszczeniu');
+    podglady = env.querySelectorAll('.zdjecie-podglad');
     assert(podglady.length === 0, 'brak elementów .zdjecie-podglad po czyszczeniu');
+    const licznikiPo = env.querySelectorAll('.zdjecie-licznik');
+    assert(licznikiPo.length === 0, 'brak elementów .zdjecie-licznik po czyszczeniu');
+    assert(revokeCalls === 2, 'URL.revokeObjectURL wywołano 2 razy (dla każdego pliku)');
 }
 
 // ==================== URUCHAMIANIE ====================
@@ -382,6 +465,8 @@ async function uruchom() {
         testUsunWszystkichModalRequiressTypedName,
         testUsunRekordOdswiezaLicznikWliscie,
         testUsunWszystkieOdswiezaLicznikNaZero,
+        testUsunWszystkieOstrzezenieDlaKolekcjiZData,
+        testUsunWszystkieBezOstrzezeniaDlaKolekcjiBezDat,
         testWejscieWModulNieWywalaListAdminDataJobs,
         testSzukajFiltrujeListePoPobraniu,
         testCzysczZdjeciaUsuwaWartoscInputaIPodglady

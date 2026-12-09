@@ -939,7 +939,14 @@ window.daneRozpocznijUsuniecieWszystkichModal = async function() {
         danePokazKomunikat('<span class="error">Nazwa nie zgadza się z nazwą kolekcji. Usunięto nic.</span>');
         return;
     }
-    if (!confirm('Czy na pewno chcesz usunąć wszystkie wpisy z kolekcji ' + nazwa + '?')) return;
+    // Ostrzeżenie dla kolekcji z datą (np. sprzedaż) — usuwasz CAŁĄ historię, nie zakres
+    const meta = daneMetaKolekcjiZdalna(nazwa);
+    const maDateSupport = Boolean(meta && meta.dateSupport);
+    let potwierdzenie = 'Czy na pewno chcesz usunąć wszystkie wpisy z kolekcji ' + nazwa + '?';
+    if (maDateSupport) {
+        potwierdzenie += '\\n\\n⚠️ Uwaga: to kolekcja z datami — usuniesz CAŁĄ historię, nie tylko zakres.';
+    }
+    if (!confirm(potwierdzenie)) return;
     try {
         const start = await daneWywolajDane('startAdminDataDeleteAll', { collection: nazwa, typedName: nazwa });
         const brak = daneFunkcjaNiezaimplementowana('startAdminDataDeleteAll', start);
