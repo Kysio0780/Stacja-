@@ -40,8 +40,9 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 
 ## planogramy.js — Zdjęcia półek (galeria/aparat, zoom)
 - `zaladujPlanogramyMenu` (43), `otworzModalPlanogramu` (125), `zapiszZdjeciaWPlanogramie` (164), `dodajZdjeciaDoPlanogramu` (237), `usunPojedynczeZdjeciePlanogramu` (244); `planogramZmienionyDzis` (22, lokalny dzień: Timestamp `.toDate()` / ISO → `Date`; fallback `dataUmieszczenia`), `sprawdzPowiadomieniaPlanogramyGlobal` (41, wariant funkcji 32), `ustawTytulPlanogramu` (120).
-- Badge "!": kafelek `#planogramy-badge` (index.html:256) i tytuł modala, tylko gdy planogram opublikowany/zmieniony dzisiaj (router: `#menu` 28, `#planogram` 81).
+- Badge "!": kafelek `#planogramy-badge` (index.html:256), tytuł modala oraz wiersze listy (js/modules/planogramy.js, `badgeTylkoDzisiaj`), tylko gdy planogram opublikowany/zmieniony dzisiaj (router: `#menu` 28, `#planogram` 81).
 - Firestore: `planogramy`. CSS: `08-modals-zoom-gallery.css`. Pułapka: limit dokumentu 1 MiB — budżet kompresji liczony z istniejących zdjęć (`LIMIT_DOKUMENTU_FIRESTORE`, :5).
+- Modal `#modal-planogram-szczegoly` (index.html): treść `#modal-planogram-tresc`, panel admina `#admin-planogram-edycja` i przycisk Zamknij są w zwijanym kontenerze `#planogram-szczegoly-zawartosc` (pasek zwijania na górze modala, wzór `.collapsible-header` / `window.toggleCollapsible`).
 
 ## tps.js — Terminy przydatności (modal dodawania/edycji)
 - `toggleFormularzDodajTps` (69, tryb nowy/edycja), `otworzEdycjeTps` (106), `zapiszNowyTps` (112: `addDoc` lub `setDoc(..., {merge:true})`), `zaladujModulTps` (139; skeleton `#tpsy-lista-container` przez `szkieletListyBezAvatara` 142), `renderujListeTps` (154: wiersz klikalny + Enter/Space, brak edycji inline), `usunAktualnyTps` (205), `usunTps` (210, guard admina), `sprawdzPowiadomieniaTpsGlobal` (33).
@@ -66,7 +67,7 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Pułapka: dodanie pracownika tworzy konto Auth pomocniczą aplikacją (`initializeApp` secondary, rollback przy błędzie).
 
 ## wiadomosci.js — Poczta wewnętrzna + czat
-- `zaladujWiadomosci` (380), `otworzCzat` (448), `wyslijWiadomosc` (261), `wyslijWiadomoscWWatku` (586), `uruchomNasluchPowiadomienWiadomosci` (135), `otworzPodgladWiadomosci` (629), `wypelnijAdresatowDoCheckboxow` (221).
+- `zaladujWiadomosci` (380), `otworzCzat` (448), `wyslijWiadomosc` (261; temat opcjonalny — wiadomość bez tematu możliwa), `wyslijWiadomoscWWatku` (586), `uruchomNasluchPowiadomienWiadomosci` (135), `otworzPodgladWiadomosci` (629), `wypelnijAdresatowDoCheckboxow` (221).
 - Firestore: `wiadomosci`, `uzytkownicy`, `pushWysylki`, `pushObecnosc`. CSS: `09-modules-misc.css` (1, 39).
 - Badge: `sprawdzPowiadomieniaWiadomosci` (6) przyjmuje opcjonalnie już pobrane wiadomości — `zaladujWiadomosci` przekazuje je (442), więc nie ma drugiego pełnego `getDocs`; bez argumentu (np. po otwarciu czatu, 525) czyta kolekcję jak dotąd (bez `limit`/`orderBy`).
 - Pułapka: badge licznika `#wiadomosci-badge` pokazuje "0"/liczbę — widoczny we wszystkich wariantach menu.
