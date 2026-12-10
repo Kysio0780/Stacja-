@@ -77,7 +77,7 @@ async function zapiszLokalnaWysylke(ids, uid) {
     } catch (e) { /* znacznik zapisze backend albo kolejna próba */ }
 }
 
-async function pokazLokalnePowiadomienie(tytul, tresc, tag) {
+async function pokazLokalnePowiadomienie(tytul, tresc, tag, target) {
     if (document.visibilityState !== 'visible') return false;
     if (typeof Notification === 'undefined') return false;
     try {
@@ -89,6 +89,7 @@ async function pokazLokalnePowiadomienie(tytul, tresc, tag) {
             icon: 'icon-192.png',
             badge: 'notification-icon-192.png'
         };
+        if (target) opcje.data = { target: target };
         const reg = navigator.serviceWorker ? await navigator.serviceWorker.ready : null;
         if (reg && typeof reg.showNotification === 'function') {
             await reg.showNotification(tytul, opcje);
@@ -126,7 +127,11 @@ function dodajDoBuforaPowiadomien(w, uid, mojeImie) {
             const ids = Array.from(p.ids);
             const podglad = String(p.ostatnia?.tresc || '').slice(0, 90);
             const tresc = p.liczba > 1 ? `${p.liczba} nowe wiadomości — ${podglad}` : podglad;
-            const pokazane = await pokazLokalnePowiadomienie(p.tytul, tresc, ids.join(','));
+            const kluczWatku = idWatku(p.ostatnia);
+            const target = (kluczWatku && kluczWatku !== 'wiadomosci')
+                ? '#wiadomosci/w/' + encodeURIComponent(kluczWatku)
+                : null;
+            const pokazane = await pokazLokalnePowiadomienie(p.tytul, tresc, ids.join(','), target);
             if (pokazane) await zapiszLokalnaWysylke(ids, idUzytkownikaPowiadomien());
         });
     }, CZAS_GRUPOWANIA_POWIADOMIEN);

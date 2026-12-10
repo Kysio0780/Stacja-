@@ -212,7 +212,8 @@ async function pokazPowiadomienieNotatki(notatka) {
             body: tresc.slice(0, 180),
             tag: `notatka-${notatka.id}`,
             icon: 'icon-192.png',
-            badge: 'notification-icon-192.png'
+            badge: 'notification-icon-192.png',
+            data: { target: '#notatki/n/' + notatka.id }
         };
         const reg = navigator.serviceWorker ? await navigator.serviceWorker.ready : null;
         if (reg && typeof reg.showNotification === 'function') {
