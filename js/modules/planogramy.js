@@ -75,8 +75,11 @@ window.zaladujPlanogramyMenu = async function() {
                     statusBadge = `<span class="badge badge-done">📷 ${cnt}</span>`;
                 }
             }
+            const badgeTylkoDzisiaj = pData && planogramZmienionyDzis(pData)
+                ? ` <span class="notification-badge warning" title="Dziś opublikowano lub zmieniono planogram dla tej półki" aria-label="Dziś opublikowano lub zmieniono planogram dla tej półki">!</span>`
+                : '';
             html += `<tr class="cleaning-row">
-                <td style="text-align:left;" onclick="window.otworzModalPlanogramu('${ucieczkaJs(polka)}')"><strong>${ucieczkaHtml(polka)}</strong></td>
+                <td style="text-align:left;" onclick="window.otworzModalPlanogramu('${ucieczkaJs(polka)}')"><strong>${ucieczkaHtml(polka)}</strong>${badgeTylkoDzisiaj}</td>
                 <td onclick="window.otworzModalPlanogramu('${ucieczkaJs(polka)}')">${ucieczkaHtml(formatujDateDoWyswietlenia(dataUmieszczenia))}</td>
                 <td onclick="window.otworzModalPlanogramu('${ucieczkaJs(polka)}')">${statusBadge}</td>
                 ${czyAdmin ? `<td><button onclick="window.usunPolkeZListyPlanogramu('${ucieczkaJs(polka)}')" class="btn-danger btn-sm"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg></button></td>` : ''}
