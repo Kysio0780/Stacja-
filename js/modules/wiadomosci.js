@@ -269,7 +269,6 @@ window.wyslijWiadomosc = async function(opcje = {}) {
     const fileInput = document.getElementById('msg-zdjecie-input');
 
     if (odbiorcy.length === 0) return alert("Wybierz przynajmniej jednego odbiorcę!");
-    if (!temat) return alert("Wpisz temat wiadomości!");
     if (!tresc) return alert("Treść wiadomości nie może być pusta!");
     if (temat.length > 150) return alert("Temat może mieć maksymalnie 150 znaków.");
     if (tresc.length > 4000) return alert("Treść może mieć maksymalnie 4000 znaków.");
