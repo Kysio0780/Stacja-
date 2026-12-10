@@ -4,7 +4,7 @@
 // - Pliki lokalne (JS, CSS, ikony) z cache, w tle odświeżane z sieci.
 // - Żądania do Firebase/CDN/fontów przechodzą bez zmian (dane muszą być aktualne).
 
-const CACHE = 'spapp-shell-v30';
+const CACHE = 'spapp-shell-v31';
 const SHELL = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png', './notification-icon-192.png'];
 
 self.addEventListener('install', (event) => {
@@ -20,6 +20,30 @@ self.addEventListener('activate', (event) => {
         caches.keys()
             .then((klucze) => Promise.all(klucze.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
             .then(() => self.clients.claim())
+    );
+});
+
+self.addEventListener('push', (event) => {
+    let payload = null;
+    try { payload = event.data ? event.data.json() : null; } catch (e) { payload = null; }
+    if (!payload || !payload.notification) return;
+    const opcje = Object.assign({}, payload.notification, { data: payload.data || {} });
+    event.waitUntil(self.registration.showNotification(payload.notification.title || 'Powiadomienie', opcje));
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const target = event.notification.data && event.notification.data.target;
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((lista) => {
+            if (lista && lista.length) {
+                const client = lista[0];
+                client.focus();
+                if (target) client.postMessage({ typ: 'spapp-nawigacja', target: target });
+                return;
+            }
+            if (typeof self.clients.openWindow === 'function') return self.clients.openWindow('./index.html' + (target || ''));
+        })
     );
 });
 
