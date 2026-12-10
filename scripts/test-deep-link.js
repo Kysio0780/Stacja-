@@ -113,7 +113,7 @@ assert(zindex.includes('js/core/deep-link.js?v='), 'index.html: deep-link.js z ?
 assert(zindex.indexOf('js/core/deep-link.js?v=') < zindex.indexOf('js/modules/push.js?v='), 'index.html: deep-link.js przed push.js');
 assert(zindex.includes('js/core/router.js?v=20261210a'), 'index.html: router.js wersja podbiona');
 assert(zindex.includes('js/modules/wiadomosci.js?v=20261210b'), 'index.html: wiadomosci.js wersja podbiona');
-assert(zindex.includes('js/modules/notatki.js?v=20261210c'), 'index.html: notatki.js wersja podbiona');
+assert(zindex.includes('js/modules/notatki.js?v=20261210d'), 'index.html: notatki.js wersja podbiona');
 
 // router.js: baza hasha
 assert(zrouter.includes('const baza = slashIdx === -1 ? hash : hash.substring(0, slashIdx);'), 'router.js: baza z hasha');
@@ -133,9 +133,18 @@ assert(zsw.includes("typ: 'spapp-nawigacja'"), 'sw.js: postMessage { typ: \'spap
 // native-entry.js: oba listenery
 assert(znative.includes("addListener('pushNotificationReceived'"), 'native-entry.js: listener pushNotificationReceived');
 assert(znative.includes("addListener('pushNotificationActionPerformed'"), 'native-entry.js: listener pushNotificationActionPerformed');
+// pushNotificationReceived NIE zapisuje celu (tylko placeholder)
+assert(!znative.includes("pushNotificationReceived', (notif) => {\n        const target = notif && notif.data && notif.data.target;\n        if (target) zapiszCelZPowiadomienia(target);"), 'native-entry.js: pushNotificationReceived nie zapisuje celu');
 // powiadomienia lokalne: data.target
 assert(zwiad.includes('if (target) opcje.data = { target: target };'), 'wiadomosci.js: opcje.data z targetem');
 assert(znotatki.includes("data: { target: '#notatki/n/' + notatka.id }"), 'notatki.js: data.target dla notatki');
+
+// deep-link.js: czyści zapisany cel po udanym otwarciu
+assert(zdeep.includes('czytajZapisanyCel()'), 'deep-link.js: czyści zapisany cel po otwarciu');
+
+// notatki.js: otworzModalNotatki czeka na notatkiCacheGotowy
+assert(znotatki.includes('notatkiCacheGotowy'), 'notatki.js: otworzModalNotatki sprawdza notatkiCacheGotowy');
+assert(znotatki.includes('await new Promise'), 'notatki.js: otworzModalNotatki czeka na cache (async)');
 
 // podsumowanie
 console.log('---');

@@ -25,9 +25,11 @@ window.NativeBridge = {
 // Nasłuch kliknięć i pierwszego planu z natywnego pluginu PushNotifications (APK).
 const PushNotificationsNatywny = window.NativeBridge && window.NativeBridge.PushNotifications;
 if (PushNotificationsNatywny && typeof PushNotificationsNatywny.addListener === 'function') {
-    PushNotificationsNatywny.addListener('pushNotificationReceived', (notif) => {
-        const target = notif && notif.data && notif.data.target;
-        if (target) zapiszCelZPowiadomienia(target);
+    // pushNotificationReceived: nie zapisujemy celu — kliknięcie obsłuży pushNotificationActionPerformed.
+    // Zapis przy samym odebraniu mógłby pomylić nawigację, gdy użytkownik zignoruje powiadomienie
+    // i przejdzie do innego modułu (hashchange by odebrał stary cel).
+    PushNotificationsNatywny.addListener('pushNotificationReceived', () => {
+        // placeholder dla przyszłego toastu / logowania
     });
     PushNotificationsNatywny.addListener('pushNotificationActionPerformed', (zad) => {
         const notif = zad && zad.notification;

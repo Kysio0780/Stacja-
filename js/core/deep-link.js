@@ -128,7 +128,12 @@ window.otworzZPowiadomienia = function(target) {
     // ...i dla celu elementu wywołamy funkcję otwierającą z rejestru.
     if (wpis.otwarzElement && typeof window[wpis.otwarzElement] === 'function') {
         const wywolanie = WYWOLOWANIE_Z_FUNKCJA[wpis.otwarzElement];
-        if (wywolanie) wywolanie(cel.klucz);
+        if (wywolanie) {
+            wywolanie(cel.klucz);
+            // Po udanym otwarciu czyścimy zapisany cel, by nie odpalił się
+            // drugi raz przy późniejszej nawigacji (hashchange).
+            czytajZapisanyCel();
+        }
     }
 };
 

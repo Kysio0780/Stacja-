@@ -464,8 +464,21 @@ function aktualizujPodsumowaniePrzypomnienNotatki() {
 
 window.aktualizujPodsumowaniePrzypomnienNotatki = aktualizujPodsumowaniePrzypomnienNotatki;
 
-window.otworzModalNotatki = function (id = '') {
+window.otworzModalNotatki = async function (id = '') {
     if (!czyAdminNotatek() || notatkaZapisywanie) return;
+    // Czekaj na gotowość cache notatek (zapobiega wyścigowi z powiadomieniami).
+    if (!notatkiCacheGotowy) {
+        await new Promise(resolve => {
+            const check = setInterval(() => {
+                if (notatkiCacheGotowy) {
+                    clearInterval(check);
+                    resolve();
+                }
+            }, 50);
+            // Zabezpieczenie: max 3 sekundy.
+            setTimeout(() => { clearInterval(check); resolve(); }, 3000);
+        });
+    }
     const notatka = id ? znajdzNotatke(id) : null;
     document.getElementById('notatka-id').value = notatka ? notatka.id : '';
     document.getElementById('notatka-modal-tytul').innerText = notatka ? 'Edytuj notatkę' : 'Nowa notatka';
