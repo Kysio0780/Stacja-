@@ -8,23 +8,23 @@ const KLUCZ_CELO_W_SESJONU = 'spapp_cel_powiadomienia';
 // Rejestr celów. `wzorzec` to prefiks targetu (np. '#wiadomosci/w/');
 // dla modułów bez elementu otwierającego jest null. `rola` to wymagana rola (np. 'admin'), albo null.
 const CELE_POWIADOMIEN = [
-    { modul: 'wiadomosci', wzorzec: '#wiadomosci/w/', otwarzElement: 'otworzCzat', rola: null },
-    { modul: 'notatki', wzorzec: '#notatki/n/', otwarzElement: 'otworzModalNotatki', rola: 'admin' },
-    { modul: 'planogramy', wzorzec: '#planogram/p/', otwarzElement: 'otworzModalPlanogramu', rola: null },
-    { modul: 'tpsy', wzorzec: '#tpsy/t/', otwarzElement: 'otworzEdycjeTps', rola: null },
-    { modul: 'marketing', wzorzec: '#marketing/m/', otwarzElement: 'otworzPodgladMarketing', rola: null },
-    { modul: 'raporty', wzorzec: '#raporty/r/', otwarzElement: 'otworzModalRaportu', rola: null },
-    { modul: 'sprzedaz', wzorzec: '#sprzedaz/d/', otwarzElement: 'otworzDzien', rola: null },
-    { modul: 'liczenie', wzorzec: '#liczenie/l/', otwarzElement: 'otworzModalLiczenia', rola: null },
-    { modul: 'premia', wzorzec: '#premia/w/', otwarzElement: 'otworzSzczegolyWarunkuAdmin', rola: null },
+    { modul: 'wiadomosci', wzorzec: '#wiadomosci/w/', otworzElement: 'otworzCzat', rola: null },
+    { modul: 'notatki', wzorzec: '#notatki/n/', otworzElement: 'otworzModalNotatki', rola: 'admin' },
+    { modul: 'planogramy', wzorzec: '#planogram/p/', otworzElement: 'otworzModalPlanogramu', rola: null },
+    { modul: 'tpsy', wzorzec: '#tpsy/t/', otworzElement: 'otworzEdycjeTps', rola: null },
+    { modul: 'marketing', wzorzec: '#marketing/m/', otworzElement: 'otworzPodgladMarketing', rola: null },
+    { modul: 'raporty', wzorzec: '#raporty/r/', otworzElement: 'otworzModalRaportu', rola: null },
+    { modul: 'sprzedaz', wzorzec: '#sprzedaz/d/', otworzElement: 'otworzDzien', rola: null },
+    { modul: 'liczenie', wzorzec: '#liczenie/l/', otworzElement: 'otworzModalLiczenia', rola: null },
+    { modul: 'premia', wzorzec: '#premia/w/', otworzElement: 'otworzSzczegolyWarunkuAdmin', rola: null },
     // Moduły bez elementu otwierającego (część to Etap 3).
-    { modul: 'sprzatanie', wzorzec: null, otwarzElement: null, rola: null },
-    { modul: 'pracownicy', wzorzec: null, otwarzElement: null, rola: null },
-    { modul: 'grafik', wzorzec: null, otwarzElement: null, rola: null },
-    { modul: 'misje', wzorzec: null, otwarzElement: null, rola: null },
-    { modul: 'statystyki', wzorzec: null, otwarzElement: null, rola: null },
-    { modul: 'finanse', wzorzec: null, otwarzElement: null, rola: null },
-    { modul: 'dane', wzorzec: null, otwarzElement: null, rola: null }
+    { modul: 'sprzatanie', wzorzec: null, otworzElement: null, rola: null },
+    { modul: 'pracownicy', wzorzec: null, otworzElement: null, rola: null },
+    { modul: 'grafik', wzorzec: null, otworzElement: null, rola: null },
+    { modul: 'misje', wzorzec: null, otworzElement: null, rola: null },
+    { modul: 'statystyki', wzorzec: null, otworzElement: null, rola: null },
+    { modul: 'finanse', wzorzec: null, otworzElement: null, rola: null },
+    { modul: 'dane', wzorzec: null, otworzElement: null, rola: null }
 ];
 
 // Wywołanie funkcji otwierającej z rejestru: każda przyjmuje klucz (id, nazwa, data).
@@ -126,8 +126,8 @@ window.otworzZPowiadomienia = function(target) {
     // Przejście przez hash (router pokaże bazę modułu)...
     if (window.location.hash !== target) window.location.hash = target;
     // ...i dla celu elementu wywołamy funkcję otwierającą z rejestru.
-    if (wpis.otwarzElement && typeof window[wpis.otwarzElement] === 'function') {
-        const wywolanie = WYWOLOWANIE_Z_FUNKCJA[wpis.otwarzElement];
+    if (wpis.otworzElement && typeof window[wpis.otworzElement] === 'function') {
+        const wywolanie = WYWOLOWANIE_Z_FUNKCJA[wpis.otworzElement];
         if (wywolanie) {
             wywolanie(cel.klucz);
             // Po udanym otwarciu czyścimy zapisany cel, by nie odpalił się
@@ -144,7 +144,7 @@ window.otworzZPowiadomienia = function(target) {
     if (hash) {
         const cel = window.parsujCel(hash);
         if (cel && cel.typ) {
-            otwarzZPowiadomienia(hash);
+            window.otworzZPowiadomienia(hash);
             return;
         }
     }
