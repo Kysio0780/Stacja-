@@ -4,17 +4,20 @@
 /* ROUTING */
 window.addEventListener("hashchange", () => {
     const hash = window.location.hash;
+    // Hash z parametrem (#wiadomosci/w/x) — router porównuje bazę (pierwszy segment).
+    const slashIdx = hash.indexOf("/");
+    const baza = slashIdx === -1 ? hash : hash.substring(0, slashIdx);
     ['modul-sprzedaz', 'modul-premia', 'modul-grafik', 'modul-pracownicy', 'modul-sprzatanie', 'modul-planogram', 'modul-misje', 'modul-statystyki', 'modul-wiadomosci', 'modul-marketing', 'modul-tpsy', 'modul-liczenie', 'modul-raporty', 'modul-finanse', 'modul-notatki', 'modul-dane', 'menu-tiles'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
     });
 
-    if (hash === "#wiadomosci") {
+    if (baza === "#wiadomosci") {
         if (typeof window.uruchomNasluchPowiadomienWiadomosci === 'function') window.uruchomNasluchPowiadomienWiadomosci();
     } else if (typeof window.zatrzymajNasluchPowiadomienWiadomosci === 'function') {
         window.zatrzymajNasluchPowiadomienWiadomosci();
     }
 
-    if (hash === "#menu" || hash === "") {
+    if (baza === "#menu" || baza === "") {
         document.getElementById('menu-tiles').classList.remove('hidden');
         if (currentUserData) {
             const imieKrotkie = pobierzImieKrotkie(currentUserData.imie);
@@ -28,11 +31,11 @@ window.addEventListener("hashchange", () => {
             if (typeof window.sprawdzPowiadomieniaPlanogramyGlobal === 'function') window.sprawdzPowiadomieniaPlanogramyGlobal();
             if (typeof window.sprawdzPowiadomieniaNotatkiGlobal === 'function') window.sprawdzPowiadomieniaNotatkiGlobal();
         }
-    } else if (hash === "#tpsy") {
+    } else if (baza === "#tpsy") {
         document.getElementById('modul-tpsy').classList.remove('hidden');
         window.toggleFormularzDodajTps(false);
         window.zaladujModulTps();
-    } else if (hash === "#sprzedaz") {
+    } else if (baza === "#sprzedaz") {
         document.getElementById('modul-sprzedaz').classList.remove('hidden');
         if (typeof window.pokazWidokMiesieczny === 'function') {
             window.pokazWidokMiesieczny();
@@ -41,7 +44,7 @@ window.addEventListener("hashchange", () => {
             if (kontener) kontener.innerHTML = "Moduł sprzedaży nie został załadowany. Odśwież stronę (Ctrl+F5).";
             console.error("Brak window.pokazWidokMiesieczny — nie wykonał się js/modules/sprzedaz.js.");
         }
-    } else if (hash === "#premia") {
+    } else if (baza === "#premia") {
         document.getElementById('modul-premia').classList.remove('hidden');
         if (!document.getElementById('premia-miesiac').value) {
             document.getElementById('premia-miesiac').value = pobierzBiezacyOkresSystemowy().miesiacStr;
@@ -51,58 +54,58 @@ window.addEventListener("hashchange", () => {
         document.getElementById('admin-dodatkowa-premia-wrapper').classList.toggle('hidden', !czyAdmin);
         if (czyAdmin) wypelnijSelectPracownikow('admin-dp-pracownik');
         window.zaladujModulPremia();
-    } else if (hash === "#grafik") {
+    } else if (baza === "#grafik") {
         document.getElementById('modul-grafik').classList.remove('hidden');
         const biezacyMiesiacGrafiku = (typeof pobierzBiezacyOkresSystemowy === 'function')
             ? pobierzBiezacyOkresSystemowy().miesiacStr
             : '';
         if (biezacyMiesiacGrafiku) document.getElementById('grafik-miesiac').value = biezacyMiesiacGrafiku;
         window.zaladujGrafikInteraktywny();
-    } else if (hash === "#misje") {
+    } else if (baza === "#misje") {
         document.getElementById('modul-misje').classList.remove('hidden');
         document.getElementById('admin-misje-wrapper').classList.toggle('hidden', !(currentUserData && currentUserData.rola === 'admin'));
         window.zaladujMisje();
-    } else if (hash === "#wiadomosci") {
+    } else if (baza === "#wiadomosci") {
         document.getElementById('modul-wiadomosci').classList.remove('hidden');
         document.getElementById('tab-wszystkie').classList.toggle('hidden', !(currentUserData && currentUserData.rola === 'admin'));
         window.zaladujWiadomosci();
-    } else if (hash === "#marketing") {
+    } else if (baza === "#marketing") {
         document.getElementById('modul-marketing').classList.remove('hidden');
         window.zaladujMarketing();
-    } else if (hash === "#sprzatanie") {
+    } else if (baza === "#sprzatanie") {
         document.getElementById('modul-sprzatanie').classList.remove('hidden');
         const b = pobierzBiezacyOkresSystemowy();
         document.getElementById('sprzatanie-miesiac').value = b.miesiacStr;
         document.getElementById('sprzatanie-okres').value = b.okresStr;
         window.zaladujSprzatanie();
-    } else if (hash === "#planogram") {
+    } else if (baza === "#planogram") {
         document.getElementById('modul-planogram').classList.remove('hidden');
         document.getElementById('admin-planogram-kategoria-panel').classList.toggle('hidden', !(currentUserData && currentUserData.rola === 'admin'));
         window.zaladujPlanogramyMenu();
         if (typeof window.sprawdzPowiadomieniaPlanogramyGlobal === 'function') window.sprawdzPowiadomieniaPlanogramyGlobal();
-    } else if (hash === "#pracownicy") {
+    } else if (baza === "#pracownicy") {
         document.getElementById('modul-pracownicy').classList.remove('hidden');
         window.zaladujlistePracownikow();
-    } else if (hash === "#statystyki") {
+    } else if (baza === "#statystyki") {
         document.getElementById('modul-statystyki').classList.remove('hidden');
-    } else if (hash === "#liczenie") {
+    } else if (baza === "#liczenie") {
         document.getElementById('modul-liczenie').classList.remove('hidden');
         window.zaladujLiczenie();
-    } else if (hash === "#raporty") {
+    } else if (baza === "#raporty") {
         document.getElementById('modul-raporty').classList.remove('hidden');
         window.zaladujRaporty();
-    } else if (hash === "#notatki") {
+    } else if (baza === "#notatki") {
         if (!(currentUserData && currentUserData.rola === 'admin')) { window.location.hash = "#menu"; return; }
         document.getElementById('modul-notatki').classList.remove('hidden');
         if (typeof window.zaladujNotatki === 'function') window.zaladujNotatki();
-    } else if (hash === "#finanse") {
+    } else if (baza === "#finanse") {
         if (!(currentUserData && currentUserData.rola === 'admin')) { window.location.hash = "#menu"; return; }
         document.getElementById('modul-finanse').classList.remove('hidden');
         window.przelaczTabFinanse('prognoza');
-    } else if (hash === "#dane") {
+    } else if (baza === "#dane") {
         document.getElementById('modul-dane').classList.remove('hidden');
         window.pokazPodgladKategorii();
-    } else if (hash === "#dzien") {
+    } else if (baza === "#dzien") {
         document.getElementById('modul-sprzedaz').classList.remove('hidden');
         document.getElementById('view-monthly').classList.add('hidden');
         document.getElementById('view-daily').classList.remove('hidden');
