@@ -174,7 +174,7 @@ function utworzKontekstLive(projectId, accessToken) {
                 message: {
                     token: token,
                     notification: { title: ladunek.tytul, body: ladunek.tresc },
-                    data: { typ: 'wiadomosc', watek: String(ladunek.watek || '') },
+                    data: { typ: 'wiadomosc', target: String(ladunek.target || ''), watek: String(ladunek.watek || '') },
                     webpush: { notification: { icon: IKONA_POWIADOMIENIA, badge: BADGE_POWIADOMIENIA } },
                     android: { notification: { icon: 'ic_stat_notification' } }
                 }
@@ -294,7 +294,8 @@ async function wykonaj(ctx, opcje = {}) {
             const ladunek = {
                 tytul: w.temat || w.nadawca || 'Nowa wiadomość',
                 tresc: String(w.tresc || '').slice(0, 120) || 'Nowa wiadomość',
-                watek: w.watekId || kluczWysylki
+                watek: w.watekId || kluczWysylki,
+                target: w.watekId ? '#wiadomosci/w/' + encodeURIComponent(w.watekId) : '#wiadomosci'
             };
 
             // Rezerwacja dedupu przed wysyłką. Jeśli zapis rzuci, nie wysyłamy nic —
