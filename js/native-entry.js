@@ -21,3 +21,26 @@ window.NativeBridge = {
     NativeBiometric,
     PushNotifications
 };
+
+// Nasłuch kliknięć i pierwszego planu z natywnego pluginu PushNotifications (APK).
+const PushNotificationsNatywny = window.NativeBridge && window.NativeBridge.PushNotifications;
+if (PushNotificationsNatywny && typeof PushNotificationsNatywny.addListener === 'function') {
+    PushNotificationsNatywny.addListener('pushNotificationReceived', (notif) => {
+        const target = notif && notif.data && notif.data.target;
+        if (target) zapiszCelZPowiadomienia(target);
+    });
+    PushNotificationsNatywny.addListener('pushNotificationActionPerformed', (zad) => {
+        const notif = zad && zad.notification;
+        const target = notif && notif.data && notif.data.target;
+        if (!target) return;
+        if (typeof window.otworzZPowiadomienia === 'function') { window.otworzZPowiadomienia(target); return; }
+        zapiszCelZPowiadomienia(target);
+    });
+}
+
+// Zapis targetu, gdy deep-link.js jeszcze się nie załadował.
+function zapiszCelZPowiadomienia(target) {
+    if (typeof window.zapamietajCelPowiadomienia === 'function') { window.zapamietajCelPowiadomienia(target); return; }
+    try { localStorage.setItem('spapp_cel_powiadomienia', target); } catch (e) { /* bez localStorage */ }
+}
+
