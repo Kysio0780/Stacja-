@@ -78,6 +78,38 @@ sprawdzenieParsujCel('#', null);
 sprawdzenieParsujCel('#wiadomosci/w', null);
 sprawdzenieParsujCel('#wiadomosci/w/a/b', null);
 
+
+// IIFE startowy: odczyt zapisanego celu (cold start, bez hasha)
+function utworzSrodowiskoZZapisanymCelem(target) {
+    const stan = { cel: target || null, otworzCzat: null };
+    const storage = {
+        getItem: (k) => (k === 'spapp_cel_powiadomienia' ? (stan.cel || null) : null),
+        setItem: (k, v) => { stan.cel = v; },
+        removeItem: (k) => { stan.cel = null; }
+    };
+    const sandbox = {
+        console,
+        navigator: {},
+        sessionStorage: storage,
+        localStorage: storage,
+        currentUserData: { rola: null },
+        location: { hash: '' },
+        addEventListener: () => {},
+        otworzCzat: function (klucz) { stan.otworzCzat = klucz; }
+    };
+    sandbox.window = sandbox;
+    sandbox.self = sandbox;
+    return { sandbox: sandbox, stan: stan };
+}
+
+const celColdStart = '#wiadomosci/w/watek-1';
+const srodColdStart = utworzSrodowiskoZZapisanymCelem(celColdStart);
+const ctxColdStart = vm.createContext(srodColdStart.sandbox);
+vm.runInContext(czyt('js/core/deep-link.js'), ctxColdStart, { filename: 'js/core/deep-link.js' });
+assert(srodColdStart.stan.otworzCzat === 'watek-1', 'deep-link.js: IIFE odczytuje zapisany cel z sesji i otwiera chat (otworzCzat)');
+assert(srodColdStart.sandbox.location.hash === celColdStart, 'deep-link.js: IIFE ustawia hash celu');
+assert(srodColdStart.stan.cel === null, 'deep-link.js: IIFE czyści zapisany cel po otwarciu');
+
 // ==================== asercje na źródła ====================
 
 const zdeep = czyt('js/core/deep-link.js');
@@ -108,8 +140,18 @@ assert(zdeep.includes("modul: 'dane', wzorzec: null, otwarzElement: null, rola: 
 // dedupe targetu
 assert(zdeep.includes('OPCJA_MAX_POWTORKOW'), 'deep-link.js: dedupe (OPCJA_MAX_POWTORKOW)');
 
+
+// IIFE startowy: odczyt zapisanego celu (cold start)
+const startIdx = zdeep.indexOf('// ---- Po starcie');
+const iifeStart = zdeep.indexOf('(function () {', startIdx);
+const iifeEnd = zdeep.indexOf('})();', iifeStart) + '})();'.length;
+const iifeBlock = zdeep.slice(iifeStart, iifeEnd);
+assert(iifeBlock.includes('const zap = czytajZapisanyCel();'), 'deep-link.js: IIFE odczytuje zapisany cel');
+assert(iifeBlock.includes('otworzZPowiadomienia(zap)'), 'deep-link.js: IIFE przekazuje odczytany cel');
+
 // index.html: deep-link.js przed push.js, router.js z nową wersją
 assert(zindex.includes('js/core/deep-link.js?v='), 'index.html: deep-link.js z ?v=');
+assert(zindex.includes('js/core/deep-link.js?v=20261210c'), 'index.html: deep-link.js wersja podbiona (20261210c)');
 assert(zindex.indexOf('js/core/deep-link.js?v=') < zindex.indexOf('js/modules/push.js?v='), 'index.html: deep-link.js przed push.js');
 assert(zindex.includes('js/core/router.js?v=20261210a'), 'index.html: router.js wersja podbiona');
 assert(zindex.includes('js/modules/wiadomosci.js?v=20261210b'), 'index.html: wiadomosci.js wersja podbiona');

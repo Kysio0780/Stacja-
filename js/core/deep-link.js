@@ -143,8 +143,16 @@ window.otworzZPowiadomienia = function(target) {
     const hash = window.location.hash;
     if (hash) {
         const cel = window.parsujCel(hash);
-        if (cel && cel.typ) otworzZPowiadomienia(hash);
+        if (cel && cel.typ) {
+            otwarzZPowiadomienia(hash);
+            return;
+        }
     }
+    // Zimny start bez hasha z typem: odbierz zapisany cel
+    // (np. native-entry zapisał go przez zapamietajCelPowiadomienia
+    // zanim deep-link.js się załadował).
+    const zap = czytajZapisanyCel();
+    if (zap) window.otworzZPowiadomienia(zap);
 })();
 
 // Po zalogowaniu: auth.js wysyła hashchange — odbierz zapisany cel.
