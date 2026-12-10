@@ -1129,6 +1129,11 @@
         <div id="modal-planogram-szczegoly" class="modal-overlay hidden" role="dialog" aria-modal="true">
             <div class="modal-content" style="max-width: 640px;">
                 <h4 id="modal-planogram-tytul">Planogram</h4>
+                <div class="collapsible-header" onclick="window.toggleCollapsible('planogram-szczegoly-zawartosc', 'planogram-szczegoly-zawartosc-arrow')">
+                    <span>Planogram — zawartość</span>
+                    <span id="planogram-szczegoly-zawartosc-arrow">▲ Zwiń</span>
+                </div>
+                <div id="planogram-szczegoly-zawartosc" class="collapsible-content open">
                 <div id="modal-planogram-tresc"><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div><div class="skeleton-row" aria-hidden="true"><div class="skeleton-box skeleton-avatar"></div><div class="skeleton-stack"><div class="skeleton-line w60"></div><div class="skeleton-line w35"></div></div></div></div>
                 
                 <div id="admin-planogram-edycja" class="field-group hidden" style="margin-top: 16px;">
@@ -1147,6 +1152,7 @@
 
                 <div style="margin-top: 18px;">
                     <button onclick="window.zamknijModalPlanogramu()" class="btn-neutral" style="margin:0;">Zamknij</button>
+                </div>
                 </div>
             </div>
         </div>
