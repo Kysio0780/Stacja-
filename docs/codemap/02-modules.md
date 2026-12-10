@@ -1,7 +1,9 @@
 # 02-modules.md — moduły `js/modules/`
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `d42982d` (SHA kodu: admin Dane — system_ustawienia protected, UID lista w module Dane, statystyki.js cache-bust 20261215d, invalid-argument dla protected/nieistniejących, testy 45/396 server + 22/81 client).
+Data: 2026-12-10 (Europe/Warsaw). HEAD `main`: `5dab323` (SHA kodu: statystyki.js +436 linii, modal-dane-potwierdzenie zastępuje confirm/prompt, szacunki rozmiaru, cache-bust 20261215g, testy klient 29/128 + serwer 45/396, QA_FUNCTIONS_OK).
 Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | max 1 pułapka. (finanse.js → `04-finanse.md`)
+
+---
 
 ## grafik.js — Grafik interaktywny (plan, święta, statystyki, urlopy)
 - `zaladujGrafikInteraktywny` (175), `renderujGrafikInteraktywny` (433), `obliczWielkanoc` (45), `pobierzPolskieSwieta` (63), `walidujObsadeGrafiku` (343), `otworzModalKomorkiGrafiku` (775), `zapiszGrafikInteraktywny` (868), `przeniesUrlopyNaKolejnyMiesiac` (922).
@@ -80,22 +82,22 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 
 ## statystyki.js — Statystyki + narzędzie admina „Dane” (callable Functions)
 - **Statystyki**: `narysujWykresSprzedazy` (42), `pokazOpcjeStatystyk` (184), `toggleStatsCustomDates` (190), `przeliczIWygenerujStatystyki` (195).
-- **Helper callable**: `daneWywolajDane(nazwa, dane)` (649) — odpakowuje `{ data }` z wyników `httpsCallable` (Firebase SDK 10 modular); wywołuje `daneWywolaj` (643).
+- **Helper callable**: `daneWywolajDane(nazwa, dane)` (667) — odpakowuje `{ data }` z wyników `httpsCallable` (Firebase SDK 10 modular); wywołuje `daneWywolaj` (661).
 - **Ekran „Dane” (od 629; reszta pliku):**
-  - Tabela grup: `daneRenderujTabele` (746) — **grupy „Kolekcje z datą” / „Kolekcje bez daty” / „Kolekcje chronione”** (`daneGrupyOtwarte` + `window.daneZgrupaPrzeklopnij` = `window.danePrzelaczGrupa` 639), zwijanie grup i zadań; przyciski nagłówka grupy w `daneRenderujListeZdalne` (924) to `<button>` z `aria-expanded`/`aria-controls` (943) + obsługa Enter/Space (a11y).
-  - **Panel rekordów**: `window.daneZRodzKolekcja` (658) — rozwijanie kolekcji, `daneWyladujPierwszyStroneRekord` (672) + `daneWyladujDalszyStronRekordy` (695) (paginacja, serwer klina do 50, klient wyświetla po 20).
-  - **Kosz pojedynczego rekordu**: `window.daneUsunRekordu` (708) → `deleteAdminDataRecord` (tylko niechronione kolekcje).
-  - **„Usuń wszystko”**: `window.daneRozpocznijUsuniecieWszystkich` (724) → `startAdminDataDeleteAll` (kolekcje bez daty, wymaga `typedName`, odrzuca chronione i z datą).
-  - **Ostrzeżenia dla kolekcji kont/ustawień**: `daneOpisOstrzezeniaZawartosci` (762) — `uzytkownicy`, `system_ustawienia`, `preferencje_uzytkownika`.
-  - **Opis kolekcji**: `daneOpisKolekcji` (752) — zastępuje `[object Object]` (np. `"sprzedaz, tps, misje +9"`).
-  - **Obsługa błędów**: `daneFunkcjaNiezaimplementowana` (741) wykrywa `not-found`/`unimplemented` z callable.
-  - Stan widoku: `daneSummary`, `danePodgladJobId`, `danePodgladZakres`, `daneWybor`, `daneListaZadan` (635–639). Zakres podglądu autorytatywny: `daneZakresPodgladuAktualny` (706) blokuje usuwanie po zmianie dat.
-  - **Modal kolekcji**: `daneOtworzKolekcja` (962) otwiera (ma gałąź dla kolekcji chronionej bez `listAdminDataRecords`), `daneWyladujRekordyModal` (995) ładuje rekordy (stronicowanie `DANE_REKORDY_STRONA` 960 = 20), `daneUsunRekordModal` (1069), `daneRozpocznijUsuniecieWszystkichModal` (1089).
-  - **UID użytkowników (nowa sekcja)**: `danePrzelaczUzytkownicy` (875) — toggle panelu UID (`aria-expanded` na `#dane-uzytkownicy-naglowek` 561 w index.html), `daneWyladujUzytkownikow` (812) pobiera listę przez `listAdminDataRecords` z `system_ustawienia`, `daneRenderujUzytkownikow` (853) renderuje tabelę z `kluczSortowaniaPracownika` (916) i `daneKopiujUid` (889).
-  - **Alias zamykania modala kolekcji**: `window.daneZamknijModalKoleja` (1127) — ten sam co `daneZamknijModalKolecja`, używany w HTML przyciskiem zamknięcia (`index.html:568`).
+  - Tabela grup: `daneRenderujTabele` (746) — **grupy „Kolekcje z datą” / „Kolekcje bez daty” / „Kolekcje chronione”** (`daneGrupyOtwarte` (638) + `window.daneZgrupaPrzeklopnij` = `window.danePrzelaczGrupa` (639)), zwijanie grup i zadań; przyciski nagłówka grupy w `daneRenderujListeZdalne` (936) to `<button>` z `aria-expanded`/`aria-controls` (989) + obsługa Enter/Space (a11y).
+  - **Panel rekordów**: `window.daneOtworzKolekcja` (1156) — rozwijanie kolekcji (ma gałąź dla kolekcji chronionej bez `listAdminDataRecords`), `daneWyladujRekordyModal` (1189) ładuje rekordy (stronicowanie `DANE_REKORDY_STRONA` 1024 = 20), `daneWyladujDalszyStronRekordyModal` (1231) ładuje więcej.
+  - **Kosz pojedynczego rekordu**: `window.daneUsunRekordModal` (1306) → `deleteAdminDataRecord` (tylko niechronione kolekcje).
+  - **„Usuń wszystko”**: `window.daneRozpocznijUsuniecieWszystkichModal` (1345) → `startAdminDataDeleteAll` (kolekcje bez daty, wymaga `typedName`, odrzuca chronione i z datą).
+  - **Obsługa błędów**: `daneFunkcjaNiezaimplementowana` (647) wykrywa `not-found`/`unimplemented` z callable.
+  - Stan widoku: `daneGrupyOtwarte` (638, `Set`), alias `window.daneZgrupaPrzeklopnij`/`danePrzelaczGrupa` (639).
+  - **Modal kolekcji**: `daneOtworzKolekcja` (1156), `daneWyladujRekordyModal` (1189), `daneWyladujDalszyStronRekordyModal` (1231), `daneUsunRekordModal` (1306), `daneRozpocznijUsuniecieWszystkichModal` (1345).
+  - **UID użytkowników (nowa sekcja)**: `danePrzelaczUzytkownicy` (887) — toggle panelu UID (`aria-expanded` na `#dane-uzytkownicy-naglowek` 567 w index.html), `daneWyladujUzytkownikow` (824) pobiera listę przez `listAdminDataRecords` z `system_ustawienia`, `daneRenderujUzytkownikow` (865) renderuje tabelę z `kluczSortowaniaPracownika` (928) i `daneKopiujUid` (901).
+  - **Modal potwierdzenia (zastępuje `window.confirm`/`prompt`)**: `window.daneOtworzModalPotwierdzenie` (1435) — tryby `rekord` | `wszystkie` | `wszystkie-final`, walidacja wpisanej nazwy w trybie `wszystkie`; `window.daneZamknijModalPotwierdzenie` (1479) — czyszczenie stanu przy Anuluj/tło/Escape; `window.danePotwierdzModal` (1489) — rozstrzyganie promise.
+  - **Alias zamykania modala kolekcji**: `window.daneZamknijModalKoleja` = `window.daneZamknijModalKolecja` (1405) — ten sam co `daneZamknijModalKolecja`, używany w HTML przyciskiem zamknięcia (`index.html:568`).
+  - **Szacunki rozmiaru**: `daneSzacunkiRozmiaru` (1027, Map), `daneObliczSzacunekRozmiaru` (1035), `daneFormatujRozmiar` (1063), `window.danePoliczRozmiaryWszystkich` (1075) — przycisk „Policz rozmiary” (index.html:549, `onclick="window.danePoliczRozmiaryWszystkich()"`) woła `listAdminDataRecords` z `pageSize: 5` per kolekcja (jedno wywołanie na kolekcję), liczy średnią z 5 rekordów; po zakończeniu zmienia etykietę na „Przelicz rozmiary” (statystyki.js:1139); pomija chronione i puste; minimum 1 kB.
 - Firestore: **bez zapisów** — przepływ Dane idzie przez callable `startAdminDataAnalysis` / `advanceAdminDataJob` / `listAdminDataJobs` / `startAdminDataDelete` / `listAdminDataRecords` / `deleteAdminDataRecord` / `startAdminDataDeleteAll`; `getDocs` tylko w statystykach.
-- CSS: `09-modules-misc.css` (sekcja „Dane bazy (admin)” od 621). HTML: `#modul-dane` (index.html:533–578), nowa sekcja UID (`#dane-uzytkownicy-panel` 567, `#dane-uzytkownicy-lista` 568), cache-bust `statystyki.js?v=20261215d` (index.html:1877). Testy klienta: `scripts/test-admin-dane-client.js` (VM + mocki callable, 22 testy / 81 asercji; atrapa `httpsCallable` zwraca `{ data: payload }`).
-- Pułapka: bezpośrednie klienckie ścieżki masowego kasowania (`usunDaneAplikacji`, `usunDaneSerwera`, `usunDaneKategoriiZakresu`, `uruchomProcedureUsuwaniaDanych`) zostały usunięte — nie przywracaj ich; każde kasowanie musi iść przez callable i podgląd. Nazwy kolekcji wstawiane do `onchange`/`onclick` wymagają `ucieczkaHtml(ucieczkaJs(...))`, bo pochodzą też z kolekcji odkrytych w Firestore.
+- CSS: `09-modules-misc.css` (sekcja „Dane bazy (admin)” od 621). HTML: `#modul-dane` (index.html:533–597), nowa sekcja UID (`#dane-uzytkownicy-panel` 567, `#dane-uzytkownicy-lista` 574), nowy modal `modal-dane-potwierdzenie` (597–608), cache-bust `statystyki.js?v=20261215g` (index.html:1902). Testy klienta: `scripts/test-admin-dane-client.js` (VM + mocki callable, **29 testów / 128 asercji**; atrapa `httpsCallable` zwraca `{ data: payload }`).
+- Pułapka: bezpośrednie klienckie ścieżki masowego kasowania (`usunDaneAplikacji`, `usunDaneSerwera`, `usunDaneKategoriiZakresu`, `uruchomProcedureUsuwaniaDanych`) zostały usunięte — nie przywracaj ich; każde kasowanie musi iść przez callable i podgląd. Nazwy kolekcji wstawiane do `onchange`/`onclick` wymagają `ucieczkaHtml(ucieczkaJs(...))`, bo pochodzą też z kolekcji odkrytych w Firestore. `www/js/modules/statystyki.js` jest odśledzony w gicie (plik zostaje na dysku, jest w `.gitignore`) — mapa nie traktuje go jako śledzonego źródła.
 
 ## aparat.js — Wspólny aparat
 - `otworzAparat` (36), `zrobZdjecieAparatem` (88), `zatwierdzZdjecieAparatem` (111), `otworzAparatDlaPlanogramu/Wiadomosci/Sprzatania` (137/141/146).
@@ -120,6 +122,8 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Modal `#modal-notatki` (index.html:1704–1769): treść `#notatka-tytul` (1711), termin `#notatka-termin` (1714, `oninput` + `onchange` → `aktualizujPodsumowaniePrzypomnienNotatki`), checkbox `#notatka-status` (1716), panel przypomnień `fieldset.notatka-przypomnienia-panel` (1720, `onclick` odświeża podsumowanie), `<details>/<summary>` accordion `#notatka-przyp-akordeon` (1722) z `#notatka-przyp-d5/d3/d2/d1/d0` (1724–1743) i podsumowaniem `#notatka-przyp-podsumowanie` (1723), zdjęcie (1749–1761; picker `aparat.js`), przyciski Usuń/Zapisz/Anuluj (1763–1767).
 - CSS: `09-modules-misc.css` (`.notatki-lista-kart` 249, `.notatka-karta` 253, `.notatka-chip` 296, `.notatka-przypomnienia-panel` 361, accordion 386), `08-modals-zoom-gallery.css` (modal).
 - Pułapka: zdjęcia idą do **Firebase Storage** (`notatki/{notatkaId}/...`), nie do dokumentu Firestore (limit 1 MiB); `storage-stats.js` ma `notatki` w `KOLEKCJE_ZE_ZDJECIAMI` ale pomija Storage URL — dolicza długość linku jako bajty. Przypomnienia lokalne (`setTimeout` do najbliższej granicy 9:00/13:00) działają przy otwartej apce; FCM cykliczne (`onSchedule 0 9,13 * * *` w `functions/src/notatki.js`) pokrywa zamkniętą apkę.
+
+---
 
 ## Zależności (kto kogo woła, skrót)
 - router = jedyny dispatcher (woła `zaladuj*`/`sprawdz*` po `hashchange`); auth spina push/obecności/raporty/wiadomości przy starcie.

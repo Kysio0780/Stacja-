@@ -1,33 +1,105 @@
-# CODEMAP — indeks (SPapp, Kysio0780/Stacja-)
+# CODEMAP.md — modularna mapa kodu SPapp
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `d42982d` (SHA kodu: admin Dane — system_ustawienia protected, UID lista w module Dane (danePrzelaczUzytkownicy, daneWyladujUzytkownikow, daneRenderujUzytkownikow, daneKopiujUid, kluczSortowaniaPracownika), statystyki.js cache-bust 20261215d, invalid-argument dla protected/nieistniejących, testy 45/396 server + 22/81 client).
-Mapa kodu jest podzielona na pliki per obszar: czytaj TYLKO plik swojego obszaru (~600–1200 tokenów).
+Data: 2026-12-10 (Europe/Warsaw). HEAD `main`: `5dab323` (SHA kodu: statystyki.js +436 linii, modal-dane-potwierdzenie zastępuje confirm/prompt, szacunki rozmiaru, cache-bust 20261215g, testy klient 29/128 + serwer 45/396, QA_FUNCTIONS_OK).
 
-## Gdzie co jest
+---
 
-| Obszar | Plik | Czytaj linie | Co szukać |
-|---|---|---|---|
-| Warstwa core (JS) | `docs/codemap/01-core.md` | całość | config, firebase, state, utils, ui, zoom, settings, storage-stats, router, native, czas-blokady |
-| Moduły biznesowe | `docs/codemap/02-modules.md` | całość | 19 modułów z tego pliku (+`finanse.js` → `04-finanse.md`, +`notatki.js`, razem 20 plików w `js/modules/`): funkcje `window.*` (linia), kolekcje Firestore, CSS, po 1 pułapce |
-| UI: kafelki, modal TPS, header | `docs/codemap/03-ui-header.md` | całość | kafelki menu i przełącznik "Układ menu", wskaźnik rozmiaru zdjęć, dropdown, modal TPS, kafelek Notatki |
-| Moduł Finanse | `docs/codemap/04-finanse.md` | całość | bilans (wariant 2), "Premia suma", prognoza, budżet |
-| Push, FCM, tooling | `docs/codemap/05-mniejsze.md` | całość | push.js, FCM/ikona, triggery Functions + testy.js, build APK, backup, push przez GitHub API, onSchedule przypomnienia Notatek (0 9,13 * * *) |
-| Pułapki i reguły | `docs/codemap/99-gotchas.md` | całość | reguły Firestore (także finanse_*), admin, service worker, cache-busting, encoding, reguły notatki |
+## Struktura repo (tylko pliki śledzone)
 
-## Nie czytaj
+```
+js/
+  core/           → 01-core.md      (config, firebase, state, utils, ui, zoom, settings, router, native, czas-blokady)
+  modules/        → 02-modules.md   (19 modułów: grafik, sprzedaz, raporty, sprzatanie, planogramy, tps, liczenie, premia, pracownicy, wiadomosci, misje, marketing, statystyki, aparat, push, auth, notatki)
+  vendor/         (nie edytuj: jspdf, html2canvas, capacitor-native)
+index.html        → 01-core.md, 03-ui-header.md (kolejność skryptów 1858–1914, CSS 20–30, modale 533–597)
+css/              → 01-core.md      (11 plików: 00-variables-themes … 10-responsive)
+sw.js             → 99-gotchas.md   (cache shell v30)
+firestore.rules   → 99-gotchas.md   (kolekcjaAplikacji, tpsy, uzytkownicy, notatki, pushTokens, pushObecnosc, pushWysylki)
 
-- `js/vendor/*`, `js/vendor/capacitor-native.js` — bundle esbuild, wygenerowane.
-- `www/` — kopia produkcyjna generowana przez `scripts/prepare-web.js`.
-- `functions/src/` — czytaj tylko przy zadaniu związanym z Cloud Functions (mapa w `05-mniejsze.md`).
-- `scripts/send-push.js` — diagnostyka; skrypty one-shot w `scripts/`.
-- `scripts/test-chat-title.js` — test dla tytułu czatu; weryfikacja zachowania tytułu przy odpowiedziach.
+functions/src/
+  admin-dane.js   → 05-mniejsze.md  (callable: startAdminDataAnalysis, advanceAdminDataJob, listAdminDataJobs, startAdminDataDelete, listAdminDataRecords, deleteAdminDataRecord, startAdminDataDeleteAll; katalog 36 wpisów, 2 chronione)
 
-## Zasady (zawsze obowiązujące)
+capacitor.config.json, manifest.json → 99-gotchas.md (appId, webDir, PWA manifest)
+```
 
-1. Kolejność skryptów w `index.html` (linie 1825–1881) jest krytyczna: config → core → moduły → `czas-blokady.js` → `tutorial.js` → `auth.js` zawsze ostatni (uruchamia apkę).
-2. Brak bundlera w runtime: wszystkie moduły ładują się przez `<script defer>` w jednym zakresie globalnym `window`; stan współdzielony w `js/core/state.js`.
-3. Wzorzec admina: `currentUserData.rola === 'admin'` (profil `uzytkownicy/{uid}.rola`) — nie wymyślaj innej ścieżki/claimu.
-4. Push na GitHub zawsze po backupie do `D:\OpenCode Backup`, przez GitHub API z tokenem z Vault (bez lokalnego gita), commit z trailerem `Co-authored-by: OpenBot <335604065+openbotgit[bot]@users.noreply.github.com>`.
-5. Przy każdej zmianie pliku podnieś parametr `?v=` w `index.html` (cache-busting) i zaktualizuj odpowiedni plik w `docs/codemap/`.
+---
 
-Wymuszone przy zmianach JS: `node --check <plik>` + `node scripts/prepare-web.js` (sync do `www/`).
+## Indeks modułów (plik → 02-modules.md sekcja)
+
+| Plik | Cel | Główne `window.*` | Kolekcje Firestore |
+|------|-----|-------------------|---------------------|
+| grafik.js | Grafik interaktywny | zaladujGrafikInteraktywny, renderujGrafikInteraktywny, zapiszGrafikInteraktywny | grafiki, uzytkownicy |
+| grafik-obecnosc.js | Potwierdzanie obecności | zaladujPotwierdzeniaGrafiku, zapiszPotwierdzenieObecnosci | potwierdzenia_obecnosci, grafiki |
+| grafik-druk.js | Wydruk/PDF | generujWydrukGrafikuPDF, otworzModalDrukuGrafiku | — |
+| sprzedaz.js | Sprzedaż miesięczna/dzienna | pokazWidokMiesieczny, otworzDzien, zaladujMiesiacTabela, zapiszSprzedaz | sprzedaz, plany_miesieczne, grafiki, uzytkownicy |
+| raporty.js | Raporty paliwa/liczników | zaladujRaporty, otworzModalRaportu, zapiszRaportPaliw | raporty_paliwa, raporty_liczniki, raporty_operacyjne |
+| sprzatanie.js | Kontrola półek | zaladujSprzatanie, otworzModalPolki, zapiszSzczegolyPolki | sprzatanie, system_ustawienia |
+| planogramy.js | Zdjęcia półek | zaladujPlanogramyMenu, otworzModalPlanogramu, zapiszZdjeciaWPlanogramie | planogramy |
+| tps.js | Terminy przydatności | zaladujModulTps, renderujListeTps, zapiszNowyTps, usunTps | tpsy, uzytkownicy |
+| liczenie.js | Liczenia +/− | zaladujLiczenie, otworzModalLiczenia, zapiszLiczenie | liczenie |
+| premia.js | Kalkulator premii | zaladujModulPremia, zapiszPuleIPulaWarunkowAdmin, pobierzStatusyPremiiMiesiaca | premie_pule, premie_statusy, premie_dodatkowe, sprzedaz, uzytkownicy |
+| pracownicy.js | Dane pracowników | zaladujlistePracownikow, otworzEdycjePracownika, zapiszEdycjePracownika, dodajPracownika | uzytkownicy |
+| wiadomosci.js | Poczta + czat | zaladujWiadomosci, otworzCzat, wyslijWiadomosc, uruchomNasluchPowiadomienWiadomosci | wiadomosci, uzytkownicy, pushWysylki, pushObecnosc |
+| misje.js | Zadania pracowników | zaladujMisje, dodajMisje, otworzModalUniwersalnaMisja, zapiszUniwersalnaMisja | misje, uzytkownicy |
+| marketing.js | Akcje promocyjne | zaladujMarketing, otworzModalMarketing, zapiszMarketing, usunMarketing | marketing |
+| **statystyki.js** | **Statystyki + admin Dane** | **daneRenderujTabele, daneRenderujListeZdalne, daneOtworzKolekcja, daneWyladujRekordyModal, daneUsunRekordModal, daneRozpocznijUsuniecieWszystkichModal, daneZamknijModalKoleja, danePrzelaczUzytkownicy, daneWyladujUzytkownikow, daneRenderujUzytkownikow, daneKopiujUid, daneOtworzModalPotwierdzenie, daneZamknijModalPotwierdzenie, danePotwierdzModal, daneSzacunkiRozmiaru, policzSzacunkiRozmiarow** | **bez zapisów (callable Functions)** |
+| aparat.js | Wspólny aparat | otworzAparat, zrobZdjecieAparatem, przełączWyborZdjecia, wybierzZdjecieZGalerii | — |
+| push.js | Token FCM | zapiszTokenPush, zarejestrujNatywnyPush, poprosOPowiadomieniaPush | pushTokens |
+| auth.js | Logowanie/biometria | zaloguj, wyloguj, odblokujBiometria, ustawBiometrieUzytkownika | uzytkownicy, preferencje_uzytkownika |
+| notatki.js | Notatki admin (CRUD, zdjęcia Storage) | zaladujNotatki, otworzModalNotatki, zapiszNotatke, usunNotatke, uruchomPrzypomnieniaNotatek | notatki |
+
+---
+
+## Pliki pomocnicze / config
+
+| Plik | Sekcja mapy | Uwaga |
+|------|-------------|-------|
+| config.js | 01-core.md | FIREBASE_CONFIG, FIREBASE_VAPID_KEY |
+| firebase.js | 01-core.md | window.FB strażnik, db z persistent cache |
+| state.js | 01-core.md | currentUserData, DOMYSLNE_POLKI (let/const, nie window.*) |
+| utils.js | 01-core.md | ucieczkaHtml/ucieczkaJs, szkieletListy, kompresja, daty |
+| ui.js | 01-core.md | otworzModalInfo, mapa zamykania okien, toast/alert nadpisane |
+| zoom.js | 01-core.md | otworzZoomZdjecia, pinch/pan |
+| settings.js | 01-core.md | motywy, czcionki, preferencje, biometria, hasło |
+| storage-stats.js | 01-core.md | KOLEKCJE_ZE_ZDJECIAMI (bez notatek), cache 10 min |
+| router.js | 01-core.md | jedyny dispatcher, hashchange, badgi menu |
+| native.js | 01-core.md | NativeApp, NativeBridge (vendor) |
+| czas-blokady.js | 01-core.md | logika UMD, testy w functions/src/testy.js |
+| css/*.css | 01-core.md | 11 plików, kolejność w index.html 20–30 |
+
+---
+
+## Backend (Functions)
+
+| Plik | Sekcja mapy | Kluczowe callable / funkcje |
+|------|-------------|----------------------------|
+| admin-dane.js | 05-mniejsze.md | startAdminDataAnalysis, advanceAdminDataJob, listAdminDataJobs, startAdminDataDelete, listAdminDataRecords, deleteAdminDataRecord, startAdminDataDeleteAll; KATALOG_KOLEKCJI (36 wpisów, 2 chronione: system_ustawienia, admin_data_jobs); isCollectionAllowed odrzuca tylko `protected === true`; błędy `invalid-argument` z komunikatem `Nieznana lub niedozwolona kolekcja: <nazwa>.` |
+
+---
+
+## Pułapki (99-gotchas.md) — 5 najważniejszych
+
+1. **SDK `count()` → `.get()`**: Firestore v10 `count()` zwraca `AggregateQuery`, trzeba `.get()` → `snapshot.data().count`. Nie `await count()` bezpośrednio.
+2. **`isCollectionAllowed` odrzuca TYLKO `protected === true`** — kolekcje z datami są dozwolone (guard `hasDateSupport` usunięty z `startAdminDataDeleteAll`).
+3. **Cache-bust wersje skryptów** — `statystyki.js?v=20261215g`, `aparat.js?v=20261215b`, `notatki.js?v=20261204e` itd. zmieniaj przy każdej zmianie logiki, inaczej SW serwuje starą wersję.
+4. **Katalog KATALOG_KOLEKCJI = 36 wpisów (2 chronione)** — nie zmieniaj bez aktualizacji `admin-dane.js` i mapy; `system_ustawienia` i `admin_data_jobs` mają `protected: true`.
+5. **Modal potwierdzenia zastąpił `window.confirm`/`prompt`** — `daneOtworzModalPotwierdzenie(typ, nazwa, id?, trescWlasna?)` zwraca `Promise<void>`; tryby `rekord` | `wszystkie` | `wszystkie-final`; walidacja wpisanej nazwy w trybie `wszystkie`; czyszczenie stanu przy Anuluj/tło/Escape (`daneZamknijModalPotwierdzenie`).
+
+---
+
+## Nie czytaj (nie są w mapie, nie edytuj)
+
+- `js/vendor/*` — biblioteki zewnętrzne (jspdf, html2canvas, capacitor-native)
+- `www/` — build output Capacitor (gitignore)
+- `functions/src/testy.js` — testy jednostkowe (uruchamiane osobno)
+- `scripts/*` — skrypty pomocnicze (testy klienta, deploy)
+
+---
+
+## 5 zasad (bez zmian)
+
+1. **HEAD mapy = SHA kodu** (nie commit docs-only). Nagłówek w 7 plikach mapy = ten sam SHA.
+2. **Numery linii tylko z `git show <SHA>:<plik> | grep -n`** — nigdy z pamięci, nigdy z poprzedniej mapy.
+3. **Kompletność > dokładność linii** — nowy moduł/kafelek/reguła = dopisz sekcję i wiersz indeksu, numery dopisze synchronizacja.
+4. **Nie usuwaj wiedzy, przenoś ją** — jeśli plik znika z repo, zostaw w mapie adnotację „plik nie znaleziony przy SHA”, nie kasuj sekcji.
+5. **Tylko docs/** — nigdy nie zmieniaj kodu aplikacji, nie pushuj na GitHub, nie testuj uprawnień Firestore.

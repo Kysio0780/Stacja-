@@ -1,11 +1,20 @@
 # 01-core.md — warstwa `js/core/` + config
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `d42982d` (SHA kodu: admin Dane — system_ustawienia protected, UID lista w module Dane, statystyki.js cache-bust 20261215d, invalid-argument dla protected/nieistniejących, testy 45/396 server + 22/81 client).
+Data: 2026-12-10 (Europe/Warsaw). HEAD `main`: `5dab323` (SHA kodu: statystyki.js +436 linii, modal-dane-potwierdzenie zastępuje confirm/prompt, szacunki rozmiaru, cache-bust 20261215g, testy klient 29/128 + serwer 45/396, QA_FUNCTIONS_OK).
 
-## Kolejność ładowania skryptów w `index.html` (linie 1825–1881)
-- config.js (1825), firebase.js (1848), state.js (1849), capacitor-native.js (1851), native.js (1852), utils.js (1854), storage-stats.js (1855), ui.js (1856), zoom.js (1857), settings.js (1858), router.js (1859), grafik.js (1860), grafik-druk.js (1861), grafik-obecnosc.js (1862), tps.js (1863), premia.js (1864), pracownicy.js (1865), wiadomosci.js (1866), marketing.js (1867), finanse.js (1868), statystyki.js (1869), misje.js (1870), planogramy.js (1871), aparat.js (1872), sprzatanie.js (1873), liczenie.js (1874), raporty.js (1875), sprzedaz.js (1876), notatki.js (1877), push.js (1878), czas-blokady.js (1879), tutorial.js (1880), auth.js (1881).
-- Między config.js a core: jedyny inline `<script type="module">` (1828–1845) importuje Firebase z CDN (10.8.0) i wystawia `window.FB` (1835–1844), w tym `getFunctions`/`httpsCallable` z `firebase-functions.js` (1834).
+---
+
+## Kolejność ładowania skryptów w `index.html` (linie 1858–1914)
+
+- config.js (1858), **inline `<script type="module">`** (1861–1878) importuje Firebase z CDN (10.8.0) i wystawia `window.FB` (1867–1876), w tym `getFunctions`/`httpsCallable` z `firebase-functions.js` (1866)
+- firebase.js (1881), state.js (1882), capacitor-native.js (1884), native.js (1885), utils.js (1887), storage-stats.js (1888), ui.js (1889), zoom.js (1890), settings.js (1891), router.js (1892)
+- grafik.js (1893), grafik-druk.js (1894), grafik-obecnosc.js (1895), tps.js (1896), premia.js (1897), pracownicy.js (1898), wiadomosci.js (1899), marketing.js (1900), finanse.js (1901), **statystyki.js (1902)**, misje.js (1903), planogramy.js (1904), aparat.js (1905), sprzatanie.js (1906), liczenie.js (1907), raporty.js (1908), sprzedaz.js (1909), notatki.js (1910), push.js (1911), czas-blokady.js (1912), tutorial.js (1913), auth.js (1914)
+
+**Między config.js a core:** jedyny inline `<script type="module">` (1861–1878) importuje Firebase z CDN (10.8.0) i wystawia `window.FB` (1867–1876), w tym `getFunctions`/`httpsCallable` z `firebase-functions.js` (1866).
+
 - CSS: `<link>` w `index.html` linie 20–30 (`00-variables-themes` … `10-responsive`).
+
+---
 
 ## Pliki i kluczowe symbole
 
@@ -43,7 +52,7 @@ Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `d42982d` (SHA kodu: admin Dane �
 
 ### settings.js (216)
 - Motywy: `MOTYW_DOMYSLNY` (5), `MOTYWY_PRZEKIEROWANE` (8), `prawidlowyMotyw` (19), `window.zmienMotyw` (139), `zastosujMotyw` (145).
-- Czcionki: `RODZAJE_CZCIONEK` (27), `window.zmienCzcionke` (153), `window.zmienRodzajCzcionki` (165).
+- Czcionki: `RODZAJE_CZCIONEK` (27), `window.zmienCzfontke` (153), `window.zmienRodzajCzcionki` (165).
 - Preferencje: `PREFERENCJE_UZYTKOWNIKA_KOLEKCJA` (25 = `preferencje_uzytkownika`), `zapiszPreferencjeDoFirestore` (83), `window.wczytajPreferencjeUzytkownika` (103) — dokument `preferencje_uzytkownika/{uid}`.
 - Biometria: `prawidlowyCzasBiometrii` (37; dozwolone 1/3/5 min), `window.pobierzCzasBiometriiUzytkownika` (50), `window.ustawCzasBiometriiUzytkownika` (51), `window.pobierzBiometrieUzytkownika` (59), `window.ustawFlageBiometrii` (60), `window.pobierzBiometrieZCache` (68).
 - Hasło: `window.otworzModalZmianyHasla` (183), `window.zmienWlasneHasloPotwierdz` (190) — `reauthenticateWithCredential` + `updatePassword`.

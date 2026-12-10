@@ -1,98 +1,381 @@
-# 99-gotchas.md — pułapki i twarde reguły
+# 99-gotchas.md — pułapki, niuanse, wiedza operacyjna
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `d42982d` (SHA kodu: admin Dane — system_ustawienia protected, UID lista w module Dane, statystyki.js cache-bust 20261215d, invalid-argument dla protected/nieistniejących, testy 45/396 server + 22/81 client).
+Data: 2026-12-10 (Europe/Warsaw). HEAD `main`: `5dab323` (SHA kodu: statystyki.js +436 linii, modal-dane-potwierdzenie zastępuje confirm/prompt, szacunki rozmiaru, cache-bust 20261215g, testy klient 29/128 + serwer 45/396, QA_FUNCTIONS_OK).
 
-## Firestore i uprawnienia
+---
 
-- Reguły `firestore.rules`: `jestAdminem()` = `uzytkownicy/{uid}.data.rola == 'admin'` (11–15); `tpsy` ma osobny match (52–56): read/create/update dla zalogowanych, delete TYLKO admin; **`notatki` ma osobny match (67–69): read/write TYLKO admin (admin-only moduł)**; `/uzytkownicy/{dokument}` (61–64): read dla zalogowanych, write TYLKO admin (blokada eskalacji `rola='admin'`), a reguła ogólna (71–73) dodatkowo wyklucza `uzytkownicy` i `notatki`; reszta przez `kolekcjaAplikacji` (22–49); `pushTokens`/`pushObecnosc`/`pushWysylki` z ograniczeniami per-uid, read=false.
-- Autoryzacja zawsze po stronie reguł (serwer), nie tylko ukrycia przycisku w UI. Uwaga: `finanse_prognoza`/`finanse_rozliczenie`/`finanse_budzet` siedzą w `kolekcjaAplikacji` (44–46), czyli czyta/pisze je każdy zalogowany — moduł jest tylko ukryty w UI.
-- Testy reguł/emulatora Firestore uruchamiaj TYLKO po osobnym zleceniu użytkownika; bez emulatora `scripts/test-firestore-rules.js` daje tylko testy statyczne (brak Javy w środowisku).
+## 1. Firestore SDK `count()` → `.get()` (pattern)
 
-## Service Worker i cache
+**Problem:** `count()` (Firestore v10) zwraca `AggregateQuery`, a nie liczbę. `await count()` rzuca lub zwraca obiekt, nie `number`.
 
-- `sw.js` cache `spapp-shell-v30` (linia 7); nawigacja zawsze z sieci (cache jako fallback); `skipWaiting` (14) + `clients.claim` (22) — nowy SW przejmuje kontrolę od razu.
-- Cache-busting: `index.html` ma `?v=...` przy każdym CSS (linie 20–30) i skrypcie (1773–1826); wersje wpisywane ręcznie (data, np. `20261210a`) — `scripts/prepare-web.js` ich NIE generuje.
-- `sw.js` NIE cache'uje `functions/**` ani Firestore — same statyczne assety.
+**Prawidłowo:**
+```js
+const snap = await query.count().get();      // AggregateQuerySnapshot
+const liczba = snap.data().count;             // number
+```
 
-## Encoding i BOM
+**Gdzie:** `functions/src/admin-dane.js:489` (`zliczDokumenty`), `storage-stats.js:41` (`obliczRozmiarZdjecWBazie`).
 
-- Wszystkie pliki JS/CSS/HTML: **UTF-8 bez BOM**. Wideo: BOM na początku pliku (EF BB BF) psuje moduły ES (`SyntaxError: Unexpected token`).
-- `docs/codemap/*.md` historycznie z BOM — przy edycji **zapisywać bez BOM** (PowerShell `[IO.File]::WriteAllText(..., [System.Text.Encoding]::UTF8)`).
+**Nie:** `const n = await query.count();` — to nie zadziała.
 
-## Zdjęcia: data URL vs Storage
+---
 
-- Planogramy, Wiadomości, Sprzątanie → zdjęcia jako **data URL w dokumencie Firestore** (limit 1 MiB/dokument, kompresja `utils.js`).
-- **Notatki → zdjęcia w Firebase Storage** (`notatki/{notatkaId}/...`), w dokumencie tylko URL + `zdjecieSciezka` ścieżka w Storage. `storage.rules` (11–16): ścieżka `notatki/{notatkaId}/{plik}` tylko dla admina (`jestAdminem()` 4–8), max 2 MB, `image/(jpeg|png|webp)`; reszta ścieżek zablokowana — nowy moduł ze zdjęciami w Storage wymaga dopisania reguły.
-- `storage-stats.js`: `KOLEKCJE_ZE_ZDJECIAMI` = `[planogramy, wiadomosci, sprzatanie]` — **Notatki NIE** (licznik dolicza długość linku, nie rozmiar pliku).
+## 2. `isCollectionAllowed` odrzuca TYLKO `protected === true`
 
-## Timer przypomnień Notatek
+**Plik:** `functions/src/admin-dane.js:470`.
 
-- Lokalny (`js/modules/notatki.js`): `uruchomPrzypomnieniaNotatki` (691) — `setTimeout` do najbliższej granicy **9:00 / 13:00** (Europe/Warsaw) w dniach pasujących do wybranych opcji `[5,3,2,1,0]`; `zatrzymajPrzypomnieniaNotatki` (729) czyści timery.
-- Cloud Function (`functions/src/notatki.js`): `onSchedule` **`0 9,13 * * *`** (cron), filtruje `status == 'niezrealizowana'`, opcje dni przed terminem, wysyła FCM przez `wyslijDoOdbiorcow`; pokrywa zamkniętą apkę.
-- **Dwie warstwy** (lokalna + FCM) = bezpiecznik; nie usuwać żadnej bez zastąpienia.
-- **Zmiana terminu** zeruje znaczniki wysyłki (`przypomnieniaWyslane`) — są powiązane z opcją-dni (`data|godzina|opcjaN`).
+```js
+async function isCollectionAllowed(collectionName, db) {
+  const meta = KATALOG_KOLEKCJI[collectionName];
+  if (meta?.protected) return false;      // ← JEDYNY guard
+  if (meta) return true;                   // w katalogu i nie protected
+  // spoza katalogu — sprawdź istnienie w Firestore
+}
+```
 
-## Biometria — brak PIN fallback
+**Dawno:** guard `hasDateSupport` w `startAdminDataDeleteAll` odrzucał też kolekcje z datami. **Usunięte** — teraz `startAdminDataDeleteAll` (1274) odrzuca tylko chronione + te z datą (sprawdza `meta.dateSupported` lokalnie), a `isCollectionAllowed` jest liberalne.
 
-- `auth.js`: `odblokujBiometria` (162) — limit 2 próby; po 2 błędach **tylko "Wyloguj"**, brak opcji PIN/hasła.
-- Blokada treści: `#blokada-biometryczna` (`inert` + `aria-hidden`) — `ustawBlokadeTresci` (121).
-- Timer bezczynności: `zaplanujTimerBezczynnosci` (67) + `rejestrujSluchaczeBezczynnosci` (225); próg z `settings.js` (`prawidlowyCzasBiometrii`, dozwolone 1/3/5 min).
+**Kolekcje chronione (2):** `system_ustawienia`, `admin_data_jobs` — zawsze `false`.
 
-## Router i ładowanie modułów
+---
 
-- `router.js` jedyny dispatcher: `hashchange` → `otworzModul` → woła `window.zaladuj*` / `sprawdz*`.
-- **Moduł niezaładuje się** = brak `window.zaladujXxx` → router loguje błąd, UI zostaje puste. Sprawdź `index.html` kolejność `<script>` (core → modules → auth OSTATNI).
-- `auth.js` ładuje się ostatnio (1826) i uruchamia aplikację (`onAuthStateChanged` 427).
+## 3. Cache-bust wersje skryptów w `index.html`
 
-## GitHub Actions / Capacitor
+Każdy plik `<script defer src="...js?v=YYYYMMDDx">` — **zmień datę/sufiks przy każdej zmianie logiki**.
 
-- `build-apk.yml` buduje na `ubuntu-latest` + `actions/setup-node` + `actions/setup-java` (JDK 17) + `android-sdk`; klucz podpisu z `secrets.KEYSTORE_*`.
-- **Nie zmieniaj `android/app/build.gradle` ręcznie** — versionCode/versionName z `package.json` (skrypt `scripts/version-bump.ps1`).
-- Artefakt `app-release.apk` ważny 90 dni; `app-debug.apk` do testów wewnętrznych.
+| Plik | Wersja (linia) |
+|------|----------------|
+| statystyki.js | `v=20261215g` (1902) |
+| aparat.js | `v=20261215b` (1905) |
+| notatki.js | `v=20261204e` (1910) |
+| wiadomosci.js | `v=20261208c` (1899) |
+| router.js | `v=20261207a` (1892) |
+| auth.js | `v=20261207a` (1914) |
 
-## Push przez GitHub API (docs only)
+**Dlaczego:** SW (`sw.js:7`, `spapp-shell-v30`) cacheuje `index.html` jako `./index.html` i pliki lokalne cache-first. Bez zmiany `v=` użytkownik dostaje starą wersję.
 
-- Token: fine-grained (Vault), scope `Contents: Read/Write` na `Kysio0780/Stacja-`.
-- `scripts/push-docs-github-api.ps1`: tworzy bloby → tree → commit (parent = HEAD `main`) → aktualizuje ref `refs/heads/main` (fast-forward). **Nie force-push**.
-- Commity `docs/` nie zmieniają SHA kodu w nagłówku mapy — HEAD w mapie to zawsze SHA ostatniego commitu **kodu**.
+---
 
-## Narzędzie admina Dane (analiza + usuwanie zakresowe)
+## 4. Katalog `KATALOG_KOLEKCJI` = 36 wpisów (2 chronione)
 
-- Pierwszy `advanceAdminDataJob` po `startAdminDataDelete` to preflight, nie kasowanie. Serwer porównuje żywy zestaw kandydatów ze snapshotem podglądu; przy drifcie zapisuje `status: 'wymaga_ponownego_podgladu'` i rzuci `failed-precondition` (`functions/src/admin-dane.js:741`). Klient musi rozpoznać ten błąd i wyczyścić podgląd (`daneToBladNieaktualnegoPodgladu`, `statystyki.js:736`) — status nie wraca w wyniku.
-- Zakres dat w UI jest wyłącznie zakresem podglądu. `startAdminDataDelete` nie przyjmuje `from/to`; bierze je z zadania analizy (`admin-dane.js:900`). Zmiana pola dat musi blokować usuwanie (`daneZakresPodgladuAktualny`, `statystyki.js:706`), inaczej potwierdzenie pokazywałoby inny zakres niż faktycznie kasowane.
-- 35 kolekcji aplikacji + 2 chronione (`admin_data_jobs`, `system_ustawienia`) = 36 wpisów analizy. Obie chronione są widoczne z liczbą dokumentów, nigdy nie wybieralne do usunięcia (`listAdminDataRecords` odrzuca je jako `invalid-argument`). Kolekcje bez potwierdzonej daty (`planogramy`, `prosby_o_zmiany`, `system_ustawienia`, `zdjecia`, `uzytkownicy`, `preferencje_uzytkownika`, `push*`, `finanse_*`, `premie_dodatkowe`) mają `dateSupported = false` — fail-closed, brak fallbacku na `updatedAt`.
-- `grafiki` ma resolver daty: ID `RRRR-MM`, `kind: month`. `planogramy` resolvera nie ma (tylko `dataUmieszczenia`/`updatedAt` — daty techniczne).
-- `eligibleDocuments` % `eligibleEntries`: dokument liczony raz, wpisy zagnieżdżone (np. `paki` w `sprzątanie`) osobno; tabela pokazuje dokumenty, podgląd potwierdzenia dodatkowo liczbę wpisów.
-- `DANE` = strefa `Europe/Warsaw`: dzień to pełny dzień kalendarzowy, a `warsawDayEndMs` = 1 ms przed nastąpną północną (23 h/25 h przy DST). Nie licz zakresu stałymi 24 h.
-- Zadanie jest własnością admina: `advanceAdminDataJob`/`listAdminDataJobs`/`startAdminDataDelete` sprawdzają `ownerUid` i ponownie czytają `uzytkownicy/{uid}.rola` przy każdym kroku; zmiana roli w trakcie blokuje dalsze kroki bez mutacji.
-- Preflight i odczyt celów nie są stronnicowane (`db.collection(nazwa).get()`, `cele.get()` bez limitu) — przy bardzo dużych kolekcjach ryzyko przekroczenia limitu 60 s / 256 MiB funkcji.
-- `usunDaneRaportow` (`js/modules/raporty.js`) nadal kasuje bezpośrednio z klienta i **nie** korzysta z callable `Dane` — osobny zakres, jeśli ma być ujednolicone.
-- **Client helper**: `daneWywolajDane` (`statystyki.js:649`) odpakowuje `{ data }` z odpowiedzi `httpsCallable` — wszystkie 7 wywołań (`startAdminDataAnalysis`, `startAdminDataDelete`, `advanceAdminDataJob`, `listAdminDataJobs`, `listAdminDataRecords`, `deleteAdminDataRecord`, `startAdminDataDeleteAll`) idą przez ten helper.
-- **Serwer**: 7 callable w `functions/src/index.js` (168, 176, 184, 192, 200, 208, 216) robią `throw mapujBladAdminData(e)` zamiast `return` — błędy serwera (w tym `failed-precondition` przy drificie) trafiają do klienta jako `HttpsError`.
-- **Nowe API serwerowe** (`functions/src/admin-dane.js`):
-  - `listAdminDataRecords` (925): paginacja po `documentId`, cap 50/stronę; zwraca `{ records: [{ id, daty }], nextCursor }`. Odrzuca chronione i nieznane kolekcje.
-  - `deleteAdminDataRecord` (977): usuwa jeden dokument + wpis audytowy `typ: 'usuniecie_rekordu'` w `admin_data_jobs`. Odrzuca chronione/nieznane, `not-found` gdy brak dokumentu.
-  - `startAdminDataDeleteAll` (1020): **cała kolekcja bez daty** (wymaga `typedName === collection`, odrzuca `hasDateSupport === true` i `protected === true`); tworzy zadanie `scope: 'wszesc'` z `from: null, to: null`, cele = wszystkie dokumenty kolekcji. Przeznaczone do wyczyszczenia konfiguracyjnych kolekcji bez daty (np. `prosby_o_zmiany`, `planogramy` — choć `planogramy` chroniona przez datę? nie, `dateSupported=false`).
-- **Nowe UI w `statystyki.js`**:
-  - Grupy w tabeli: `daneGrupyOtwarte` + `window.daneZgrupaPrzeklopnij` (zwijanie/rozwijanie grup "z datą / bez daty / chronione" i zadań).
-  - Panel rekordów: `window.daneZRodzKolekcja` (rozwija), `daneWyladujPierwszyStroneRekord` / `daneWyladujDalszyStronRekordy` (paginacja po 20, serwer 50).
-  - Kosz rekordu: `window.daneUsunRekordu` (tylko `!c.protected`).
-  - „Usuń wszystko”: `window.daneRozpocznijUsuniecieWszystkich` (tylko `!c.dateSupport && !c.protected`, prompt nazwy + confirm).
-  - `daneOpisKolekcji`: skraca długą listę do `"a, b, c +N"` (zastępuje `[object Object]`).
-  - `daneOpisOstrzezeniaZawartosci`: ostrzeżenie dla `uzytkownicy`, `system_ustawienia`, `preferencje_uzytkownika`.
-  - `daneFunkcjaNiezaimplementowana`: wykrywa `not-found`/`unimplemented` z callable (gdy funkcje nie są wdrożone).
+**Plik:** `functions/src/admin-dane.js:217–293`.
 
-## Mapa kodu — utrzymanie
+| Kategoria | Liczba | Przykłady |
+|-----------|--------|-----------|
+| Z datą (`dateSupported: true`) | 19 | `sprzedaz`, `misje`, `wiadomosci`, `marketing`, `tpsy`, `sprzatanie`, `plany_miesieczne`, `grafik`, `grafiki`, `notatki`, `raporty*`, `liczenie`, `pule_premii`, `premie_statusy`, `premie_pule` |
+| Bez daty (`dateSupported: false`) | 17 | `grafik_obrazy`, `finanse_*`, `premia_konfiguracja`, `premie_dodatkowe`, `planogramy`, `prosby_o_zmiany`, `uzytkownicy`, `preferencje_uzytkownika`, `zdjecia`, `push*`, `admin_data_jobs*` |
+| **Chronione (`protected: true`)** | **2** | **`system_ustawienia`, `admin_data_jobs`** |
 
-- Po pushu kodu aktualizuj `docs/CODEMAP.md` i pliki `docs/codemap/*` osobnym commitem docs; nagłówek wskazuje SHA commita kodu, nie commita docs.
-- Sprawdzaj numery linii w stanie bieżącego commita — po dodaniu modułu Dane przesunęły się wszystkie `<script defer>` (config 1825 – auth 1881) i numeracja w `functions/src/index.js`.
+**Nie zmieniaj bez aktualizacji** `admin-dane.js` i mapy. `system_ustawienia` chronione, bo trzyma UID→imię dla panelu Dane; `admin_data_jobs` to kolejka zadań admina.
 
-## Nowe pułapki (od SHA d42982d)
+---
 
-- **Firebase Admin SDK `count()` → `AggregateQuery.get()`**: stare `ref.get().size` NIE DZIAŁA w SDK 10 modular. Prawidłowy wzorzec: `const aq = ref.count(); const snap = await aq.get(); const count = snap.data().count;` — używany w `admin-dane.js:489–579` (`zliczDokumenty`). Wersja SDK: `admin.SDK_VERSION` lub `process.env.FIREBASE_ADMIN_SDK_VERSION` (nie kodować na sztywno).
-- **KATALOG_KOLEKCJI = 36 wpisów** (35 kolekcji aplikacji + 2 chronione: `admin_data_jobs`, `system_ustawienia` z `protected: true`). Nowe od 52d0f2b: `grafik`, `grafik_obrazy`, `raporty`, `raporty_paliwa`, `raporty_liczniki`, `raporty_operacyjne`, `pule_premii`, `premia_konfiguracja`, `pushTesty`. `grafik`/`grafik_obrazy`/`grafiki` mają resolver daty (ID `RRRR-MM`, `kind: month`). `raporty*` resolvera nie mają (tylko `updatedAt` — techniczne). `pule_premii`/`premia_konfiguracja`/`pushTesty` — konfiguracyjne, bez daty biznesowej. `dateSupported: false` = fail-closed.
-- **`isCollectionAllowed(collectionName, db)`** (admin-dane.js:470–477) — strażnik wywoływany w **3 callables**: `listAdminDataRecords`, `deleteAdminDataRecord`, `startAdminDataDeleteAll`. Zwraca `false` **tylko gdy `protected === true`** (np. `admin_data_jobs`, `system_ustawienia`). Kolekcje z datą (`dateSupported: true`) są **dozwolone** — guard `hasDateSupport` usunięty z `startAdminDataDeleteAll`. Spoza katalogu sprawdza realne istnienie przez `db.listCollections()`. Działanie: odrzuca wywołanie `invalid-argument` z komunikatem `Nieznana lub niedozwolona kolekcja: <nazwa>.` Nie chroni przed ręcznym `deleteDoc` z klienta (reguły Firestore to oddzielna warstwa).
-- **Błędy callable**: 7 eksportów `onCall` rzucają `throw mapujBladAdminData(e)`; dla `protected` i nieistniejących kolekcji zwracają `invalid-argument` z komunikatem `Nieznana lub niedozwolona kolekcja: <nazwa>.` (nie `permission-denied`).
-- **UID lista w module Dane**: nowa sekcja w `index.html` (`#dane-uzytkownicy-panel` 567, `#dane-uzytkownicy-lista` 568) i `statystyki.js` (`danePrzelaczUzytkownicy` 875, `daneWyladujUzytkownikow` 812, `daneRenderujUzytkownikow` 853, `daneKopiujUid` 889, `kluczSortowaniaPracownika` 916); pobiera przez `listAdminDataRecords` z `system_ustawienia` (chroniona).
-- **Cache-bust**: `statystyki.js?v=20261215d` (index.html:1877), `aparat.js?v=20261215b` (index.html:1880).
-- **Testy**: serwer 45/396, klient 22/81 (nowe testy UID).
+## 5. Modal potwierdzenia zastąpił `window.confirm`/`prompt`
+
+**Plik:** `js/modules/statystyki.js` (linie 1424–1530), `index.html` (597–608).
+
+**Tryby (`typ`):**
+- `rekord` — proste potwierdzenie usunięcia jednego rekordu (id w treści).
+- `wszystkie` — **wymaga wpisania nazwy kolekcji** w pole input (walidacja w `danePotwierdzModal`:1489–1517).
+- `wszystkie-final` — ostateczne, bez walidacji, tylko potwierdzenie.
+
+**API:**
+```js
+// Otwarcie (zwraca Promise<void>)
+await window.daneOtworzModalPotwierdzenie(typ, nazwa, id?, trescWlasna?);
+
+// Anuluj / klik w tło / Escape
+window.daneZamknijModalPotwierdzenie();  // reject(Error('Anulowano'))
+
+// Potwierdź (przycisk OK)
+window.danePotwierdzModal();  // resolve() lub nowy Promise czekający na poprawną nazwę
+```
+
+**Stan:** `danePotwierdzenieStan` (1426) = `{ typ, nazwa, id?, resolve, reject }`. Czyszczony w `daneZamknijModalPotwierdzenie` i przy sukcesie.
+
+**Pułapka:** w trybie `wszystkie` błąd walidacji **nie rozstrzyga promise** — zwraca nowy Promise czekający na kolejną próbę (1505–1507). Użytkownik musi wpisać poprawnie lub kliknąć Anuluj.
+
+---
+
+## 6. Testy: klient 29/128, serwer 45/396, `QA_FUNCTIONS_OK`
+
+| Suite | Testy | Asercje | Plik |
+|-------|-------|---------|------|
+| Klient (admin Dane) | **29** | **128** | `scripts/test-admin-dane-client.js` (VM + mocki `httpsCallable`) |
+| Serwer (admin-dane.js) | **45** | **396** | `functions/src/testy.js` (Node, `QA_FUNCTIONS_OK` = exit code 0) |
+
+**Mock callable (klient):** `httpsCallable` atrapa zwraca `{ data: payload }` — symuluje Firebase SDK 10 modular (odpakowuje `{ data }` w `daneWywolajDane`:649).
+
+**Uruchamianie:** `npm test` w `functions/` (serwer), otwarcie `scripts/test-admin-dane-client.html` w przeglądarce (klient).
+
+---
+
+## 7. `www/` nie jest śledzone (gitignore)
+
+`www/js/modules/statystyki.js` leży na dysku po buildzie Capacitor (`npx cap copy`), jest w `.gitignore`. **Mapa traktuje tylko `js/modules/statystyki.js` jako źródło.** Nie odczytuj `www/` do weryfikacji linii.
+
+---
+
+## 8. Błędy modala kolekcji → `modal-dane-kolekcja-blad` (nie `dane-results`)
+
+**Plik:** `index.html:586` — `<div id="modal-dane-kolekcja-blad" class="error hidden" aria-live="polite">`.
+
+**Kod:** `statystyki.js` linie 1190, 1234, 1258, 1315, 1376, 1384, 1397 — wszystkie `document.getElementById('modal-dane-kolekcja-blad')`.
+
+**Dawno:** błędy trafiały do `dane-results` (globalny kontener). **Zmienione** na dedykowany element wewnątrz modala z `aria-live="polite"`.
+
+---
+
+## 9. Szacunki rozmiaru kolekcji (nowość w `statystyki.js`)
+
+**Funkcje:** `daneSzacunkiRozmiaru` (1027, `Map`), `daneObliczSzacunekRozmiaru` (1035), `daneFormatujRozmiar` (1063), `window.danePoliczRozmiaryWszystkich` (1075).
+
+**Algorytm (przycisk „Policz rozmiary”):**
+1. Dla każdej kolekcji (pomija chronione i puste) robi **jedno** wywołanie `listAdminDataRecords` z `pageSize: 5` (statystyki.js:1105–1119).
+2. Średnia długość JSON z tych 5 rekordów × `count` dokumentów.
+3. Minimum 1 kB.
+4. UI: przycisk „Policz rozmiary” (index.html:549, `onclick="window.danePoliczRozmiaryWszystkich()"`) → postęp „X z Y” → kolumna „szacowany rozmiar” w liście kolekcji → suma „N z M kolekcji”; po zakończeniu etykieta przycisku zmienia się na „Przelicz rozmiary” (statystyki.js:1139).
+
+**Algorytm (modal kolekcji):** `daneObliczSzacunekRozmiaru` dostaje rekordy załadowane do modala (max 20, `DANE_REKORDY_STRONA` = 20).
+
+**Pułapka:** dla dużych kolekcji (np. `wiadomosci`, `sprzedaz`) stronicowanie w modalu trwa — UI pokazuje postęp, nie blokuje wątku.
+
+---
+
+## 10. Reguły `firestore.rules` — `kolekcjaAplikacji` to 25 nazw
+
+**Plik:** `firestore.rules:22–48`.
+
+```js
+function kolekcjaAplikacji(kolekcja) {
+  return kolekcja in [
+    'uzytkownicy', 'preferencje_uzytkownika', 'wiadomosci', 'sprzedaz',
+    'plany_miesieczne', 'grafiki', 'misje', 'planogramy', 'sprzatanie',
+    'liczenie', 'marketing', 'potwierdzenia_obecnosci', 'raporty_paliwa',
+    'raporty_liczniki', 'raporty_operacyjne', 'prosby_o_zmiany',
+    'premie_dodatkowe', 'premie_pule', 'premie_statusy', 'system_ustawienia',
+    'finanse_prognoza', 'finanse_rozliczenie', 'finanse_budzet', 'zdjecia'
+  ];
+}
+```
+
+**Nie ma tu:** `tpsy` (osobny match z delete admin), `notatki` (admin-only), `pushTokens`/`pushObecnosc`/`pushWysylki` (własne match'e).
+
+**Wildcard `{kolekcja}/{dokument}` (71)** pozwala read/write zalogowanym dla powyższej listy (poza `uzytkownicy`, `notatki`).
+
+---
+
+## 11. `finZapiszDomyslneRozliczenie` robi merge — nie nadpisze istniejących pól
+
+**Plik:** `js/modules/finanse.js:443` (`finZapiszDomyslneRozliczenie`), `04-finanse.md`.
+
+```js
+await setDoc(doc(db, 'finanse_rozliczenie', `${rok}-${mm}`), {
+  pracownicy: { [id]: { podstawa, stawka } }
+}, { merge: true });
+```
+
+Jeśli dokument miesiąca już istnieje, **merge nie nadpisze** `podstawa`/`stawka` dla pracowników, którzy tam już są. Zmiana danych pracownika (np. nowa stawka) działa tylko na **przyszłe** miesiące. Korekta historyczna = ręczna edycja w tabeli rozliczenia.
+
+---
+
+## 12. `uzytkownicy` — write tylko admin (escalation guard)
+
+**Plik:** `firestore.rules:61–64`.
+
+```js
+match /uzytkownicy/{dokument} {
+  allow read: if zalogowany();
+  allow write: if jestAdminem();
+}
+```
+
+Bez tego każdy zalogowany mógł `setDoc(uzytkownicy/{uid}, { rola: 'admin' })` — eskalacja uprawnień. UI chowa panel admina, ale reguła to jedyna bariera.
+
+---
+
+## 13. `notatki` — admin-only (kafelek i widok też)
+
+**Plik:** `firestore.rules:67–69`, `router.js:94–97`.
+
+```js
+match /notatki/{dokument} {
+  allow read, write: if jestAdminem();
+}
+```
+
+Router: `#notatki` bez admina wraca na `#menu`. Zdjęcia notatek idą do **Firebase Storage** (`notatki/{notatkaId}/...`), nie do Firestore (limit 1 MiB).
+
+---
+
+## 14. Push tokens / obecności / wysyłki — per-user, backend omija reguły
+
+| Kolekcja | Read | Create | Update | Delete | Kto |
+|----------|------|--------|--------|--------|-----|
+| `pushTokens` | false | własny | własny | własny | user |
+| `pushObecnosc` | false | własna | — | — | user |
+| `pushWysylki` | false | własny znacznik | false | false | user |
+| (backend) | service account | service account | service account | service account | Functions |
+
+Backend (Functions) czyta/pisze kontem serwisowym, które omija reguły.
+
+---
+
+## 15. Biometria — brak PIN fallback, limit 2 próby
+
+**Plik:** `auth.js:162` (`odblokujBiometria`), `auth.js:37` (`sprawdzBiometrieDostepna`).
+
+- `LocalAuthentication.authenticate()` — max 2 próby (`BIOMETRIA_MAX_PROBY` = 2).
+- Po 2 błędach: **tylko "Wyloguj"** (nie ma wpisywania PIN).
+- Blokada po bezczynności: `czas-blokady.js` (logika) + `auth.js` (timer/nakładka).
+
+---
+
+## 16. `storage-stats.js` — `KOLEKCJE_ZE_ZDJECIAMI` bez `notatki`
+
+**Plik:** `js/core/storage-stats.js:6`.
+
+```js
+const KOLEKCJE_ZE_ZDJECIAMI = ['planogramy', 'wiadomosci', 'sprzatanie'];
+```
+
+**Notatki NIE** — zdjęcia w Storage, nie w dokumencie Firestore. `obliczRozmiarZdjecWBazie` dolicza długość Storage URL jako bajty (nieprawda, ale historycznie). Cache 10 min (`TTL_CACHE_ROZMIARU_MS`:93).
+
+---
+
+## 17. Router — jedyny dispatcher, `#menu` odpala badgi
+
+**Plik:** `js/core/router.js:5–29`.
+
+```js
+window.addEventListener('hashchange', () => {
+  // 1. Ukryj wszystkie .modul-*
+  // 2. Pokaż jeden #modul-<hash>
+  // 3. Jeśli #menu → odpala wszystkie sprawdzPowiadomienia*Global()
+});
+```
+
+Moduły **muszą** wyeksportować `window.zaladuj<Modul>` i `window.sprawdzPowiadomienia<Modul>Global` (opcjonalnie). Brak `window.pokazWidokMiesieczny` (sprzedaz.js) = komunikat "moduł nie został załadowany" (router:37–43).
+
+---
+
+## 18. `utils.js` — `ucieczkaHtml` / `ucieczkaJs` obowiązkowe w `onclick`/`onchange`
+
+**Plik:** `js/core/utils.js:102` (`ucieczkaHtml`), `118` (`ucieczkaJs`).
+
+Każda nazwa kolekcji / ID wstawiana do HTML (`onclick="..."`, `onchange="..."`) **musi** iść przez:
+```js
+ucieczkaHtml(ucieczkaJs(nazwa))
+```
+Bo nazwy pochodzą też z `listAdminDataCollections` (odkryte w Firestore) — mogą zawierać cudzysłowy, ukośniki, znaki sterujące.
+
+---
+
+## 19. `grafik.js` ⇄ `grafik-obecnosc.js` ⇄ `grafik-druk.js` — silne sprzężenie
+
+- `grafik.js` woła `grafik-obecnosc.js` (podgląd obecności w komórce), `grafik-druk.js` (wydruk).
+- `grafik-obecnosc.js` woła `grafik.js` (odświeżenie po zapisie).
+- `grafik-druk.js` wymaga `window.jspdf` + `window.html2canvas` (vendor).
+- **Zmiana w jednym = sprawdź pozostałe dwa.** Pułapka: html2canvas wymaga widocznego DOM.
+
+---
+
+## 20. `premia.js` — statusy miesiąca bez N+1 (range query po `documentId()`)
+
+**Plik:** `js/modules/premia.js:199` (`pobierzStatusyPremiiMiesiaca`).
+
+```js
+const q = query(collection(db, 'premie_statusy'),
+  where(documentId(), '>=', `${miesiac}_`),
+  where(documentId(), '<=', `${miesiac}_\uf8ff`));
+const snap = await getDocs(q);  // JEDNO zapytanie
+// mapa po id → fallback getDoc po imieKrotkie przy błędzie
+```
+
+Dokumenty `premie_statusy` mają ID = `${miesiac}_${uid}` (np. `2026-01_abc123`). Range query po `documentId()` pobiera cały miesiąc jednym strzałem.
+
+---
+
+## 21. `misje.js` — zaległe batchowane po 500
+
+**Plik:** `js/modules/misje.js:200–212`.
+
+```js
+const batch = writeBatch(db);
+for (const m of zalegleDoZapisu) {
+  batch.update(doc(db, 'misje', m.id), { status: 'PO CZASIE' });
+  if (++licznik % 500 === 0) { await batch.commit(); batch = writeBatch(db); }
+}
+await batch.commit();
+```
+
+Błąd zapisu = tylko `console.warn` (nie blokuje UI).
+
+---
+
+## 22. `sprzedaz.js` — `pokazWidokMiesieczny` wymagany przez router
+
+**Plik:** `js/modules/sprzedaz.js:30`, `router.js:37–43`.
+
+Jeśli `window.pokazWidokMiesieczny` nie istnieje (moduł nie załadowany), router pokazuje komunikat i wraca na `#menu`. Moduł ładuje się przez `<script defer src="js/modules/sprzedaz.js">` (index.html:1909).
+
+---
+
+## 23. `planogramy.js` — limit dokumentu 1 MiB, kompresja z budżetem
+
+**Plik:** `js/modules/planogramy.js:5` (`LIMIT_DOKUMENTU_FIRESTORE`).
+
+Budżet kompresji = limit − rozmiar istniejących zdjęć w dokumencie. Nowe zdjęcie kompresowane do `KOMPRESJA_MAX_KB` (utils.js:47) w pętli aż zmieści się w budżecie.
+
+---
+
+## 24. `tps.js` — filtr "ukryj przeterminowane" default TYLKO bez localStorage
+
+**Plik:** `js/modules/tps.js:33` (`sprawdzPowiadomieniaTpsGlobal`), `index.html:338–340`.
+
+Checkbox `#tpsy-filtr-ukryj-przeterminowane` — `checked` default **tylko** gdy `!localStorage.getItem('tpsyFiltrUkryj')`. Ustawienie użytkownika (zapisane w localStorage) ma priorytet nad domyślnym.
+
+---
+
+## 25. `sprzatanie.js` / `planogramy.js` — wspólna lista półek (`system_ustawienia.planogramy_kategorie`)
+
+**Plik:** `js/modules/sprzatanie.js:32` (`pobierzListePolokDlaPlanogramu`), `planogramy.js`.
+
+`system_ustawienia/planogramy_kategorie` — dokument z listą kategorii/półek. Zarówno Sprzątanie jak i Planogramy czytają i piszą tę listę (admin panel). Usunięcie półki z Planogramów **nie usuwa** dokumentu `planogramy/{nazwa}` (półka wróci ze zdjęciami).
+
+---
+
+## 26. `zliczDokumenty` — `AggregateQuery.get()` pattern (powtórka gotcha #1)
+
+**Plik:** `functions/src/admin-dane.js:489`.
+
+```js
+const snap = await db.collection(nazwa).count().get();  // AggregateQuery.get()
+return snap.data().count;
+```
+
+**Nie:** `const n = await db.collection(nazwa).count();` — zwraca `AggregateQuery`, nie liczbę.
+
+---
+
+## 27. `QA_FUNCTIONS_OK` — exit code 0 = wszystkie testy serwera przeszły
+
+Uruchamiane w CI / lokalnie: `npm test` w `functions/`. Jeśli `process.exitCode !== 0` → build failed.
+
+---
+
+## 28. `capacitor.config.json` — `webDir: "www"`, `allowNavigation: ["*"]`
+
+Build output trafia do `www/` (gitignore). `allowNavigation: ["*"]` pozwala WebView nawigować do zewnętrznych URL (np. OAuth, mapy). Nie zmieniaj bez wiedzy Dev.
+
+---
+
+## 29. `manifest.json` — PWA `display: "fullscreen"`, `theme_color: "#c62828"`
+
+Ikony: `icon-192.png`, `icon-512.png` w root. `start_url: "./index.html"`.
+
+---
+
+## 30. `sw.js` — `spapp-shell-v30`, network-first nawigacja, cache-first pliki lokalne
+
+Cache shell: `./index.html`, `./manifest.json`, ikony. Firebase/CDN/fonts = network-only (dane muszą być aktualne). Zmiana `CACHE` (7) = force refresh.

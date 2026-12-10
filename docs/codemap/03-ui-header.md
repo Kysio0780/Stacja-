@@ -1,43 +1,90 @@
-# 03-ui-header.md — kafelki menu, modal TPS, header
+# 03-ui-header.md — UI, nagłówek, modale, nawigacja
 
-Data: 2026-12-09 (Europe/Warsaw). HEAD `main`: `d42982d` (SHA kodu: admin Dane — system_ustawienia protected, UID lista w module Dane, statystyki.js cache-bust 20261215d, invalid-argument dla protected/nieistniejących, testy 45/396 server + 22/81 client).
+Data: 2026-12-10 (Europe/Warsaw). HEAD `main`: `5dab323` (SHA kodu: statystyki.js +436 linii, modal-dane-potwierdzenie zastępuje confirm/prompt, szacunki rozmiaru, cache-bust 20261215g, testy klient 29/128 + serwer 45/396, QA_FUNCTIONS_OK).
 
-## Kafelki menu głównego
+---
 
-- Kontener `#menu-tiles` z atrybutem `data-widok` (index.html:229, domyślnie "kol2"); siatka `.tiles-grid` (230), kafelki `.tile .tile-*` (231–299; ostatni to Notatki, `#tile-notatki` 295).
-- Przełącznik "Układ menu" `#menu-widok-dd` (index.html:205–210, między czcionkami a Biometrią): 2 kolumny / Lista / Ikony; logika w `router.js` (`zmienWidokMenu` 122, patrz `01-core.md`), zapis `localStorage` `sklep_menu_widok` per urządzenie.
-- Warianty (`css/04-menu-tiles.css`): kol2 = `repeat(2, minmax(0,1fr))` (11–14), kafelek `max-width: 320px` (16–21), media <339px → 1 kolumna (22–24); nazwa kafelka do 2 linii (`line-clamp: 2`, 53–54) — wariant "ikony" chowa nazwę wizualnie (`clip`, 103–111), a `title`/`aria-label` ustawia `router.js` (132–141); lista = wiersze + strzałka `::after` (60–87); ikony = same ikonki (89–116).
-- Badges "!" (Raporty `#raporty-badge` :238, TPSy `#tpsy-badge` :247, Planogramy `#planogramy-badge` :256, Grafik `#grafik-badge` :265, Wiadomości `#wiadomosci-badge` :270 — licznik "0", Misje `#misje-badge` :275, Marketing `#marketing-badge` :280, Pracownicy `#pracownicy-badge` :285, **Notatki `#notatki-badge` :298**) — `.notification-badge` NIGDY nie usuwa się z DOM (tylko `.hidden` + `textContent`), żeby nie psować layoutu kafelków.
-- Kafelek **Dane** `#tile-dane` (index.html:303): `tile tile-danger admin-only-tile`, pokazywany w `auth.js:469` (`czyAdmin`); ikona `#bi-database` (symbol w spricie `index.html:68`, stroke — działa z klasą `.ti`). Nagłówki modułu: `.ti-danger` (`css/04-menu-tiles.css:202`, warianty ciemne 260–263).
+## Nagłówek i nawigacja (`index.html`)
 
-## Wskaźnik rozmiaru zdjęć w nagłówku
+### Struktura górna (linie 1–60)
+- `<header>` z logo, tytułem, przełącznikiem motywu (`#theme-toggle` 18), kafelkami menu (`#menu-tiles` 33–55).
+- Menu: kafelki są `<button role="menuitem">` z `data-modul` (np. `grafik`, `sprzedaz`, `dane`). Router (`router.js:109`) obsługuje klik przez `window.otworzModul(nazwa)`.
+- Wylogowanie: `#wyloguj-btn` (56) → `auth.js:wyloguj()`.
 
-- Element `#header-storage-usage` (index.html:154), wartość `#header-storage-value` (159) — widoczny tylko dla admina (`inicjalizujWskaznikMagazynu`, `storage-stats.js:129`), cache 10 min (`TTL_CACHE_ROZMIARU_MS` = 600 000, linia 93).
-- CSS: `03-layout-header.css` (`.storage-usage` 140–152: `font-size: 0.85em`, `font-weight: 600`; stan liczenia `.liczenie` → `opacity: 0.5`, 154).
-- Klik w wskaźnik → `odswiezRozmiarZdjec()` (ręczne pełne skanowanie, `storage-stats.js:99`).
+### Widoki modułów (`modul-*`)
+Każdy moduł ma sekcję `<section id="modul-<nazwa>" class="modul-hidden">`. Router pokazuje jedną, ukrywa resztę (`router.js:5–29`).
 
-## Dropdown użytkownika (header)
+---
 
-- Przycisk `#user-profile-btn` (index.html:163, etykieta `#profile-btn-label`), menu `#user-dropdown-menu` (166–224) — `router.js`/`ui.js` otwierają i zamykają (`toggleDropdownMenu` ui.js:28, `zamknijDropdownMenu` ui.js:33), a imię wpisuje `auth.js` (448, `onAuthStateChanged`) i `pracownicy.js` (251).
-- Zawartość: motyw `#wybor-motywu-dd` (170), czcionka i rodzaj czcionki, `#menu-widok-dd` (206), `#biometria-dd` (213–218: off/1/3/5 min), "Zmień hasło" (222) i "Wyloguj się" (223).
+## Modale (w `index.html`, style w `css/08-modals-zoom-gallery.css`)
 
-## Modal TPS (Terminy Przydatności)
+### Modal Dane (`#modul-dane`, linie 533–597)
+- Tabela grup kolekcji (`#dane-tabela` 545) + sekcja UID użytkowników (nowa, 567–575):
+  - Nagłówek: `<button id="dane-uzytkownicy-naglowek" class="dane-grupa-header" role="button" tabindex="0" aria-expanded="false" aria-controls="dane-uzytkownicy-panel" onclick="window.danePrzelaczUzytkownicy()">` (567–568)
+  - Licznik: `UID użytkowników (<span id="dane-uzytkownicy-licznik">0</span>)` (570)
+  - Panel: `<div id="dane-uzytkownicy-panel" style="display:none;">` (573) z `#dane-uzytkownicy-lista` (574) i `#dane-uzytkownicy-blad` (575)
+- Modal kolekcji (`#modal-dane-kolekcja`, 578–592):
+  - Nagłówek z przyciskiem zamknięcia: `<button onclick="window.daneZamknijModalKoleja()">` (568 w index.html → woła `daneZamknijModalKoleja()` z statystyki.js:1405)
+  - Błędy: `#modal-dane-kolekcja-blad` (586) — `aria-live="polite"`, wewnątrz modala (nie `dane-results`)
+  - Lista rekordów: `#modal-dane-rekordy` (588), paginacja `#modal-dane-paginacja` (590)
+  - Przyciski: Usuń rekord, Usuń wszystkie (otwierają modal potwierdzenia)
+- **Nowy modal potwierdzenia** (`#modal-dane-potwierdzenie`, 597–608):
+  - Tytuł: `#modal-dane-potwierdzenie-tytul` (599)
+  - Treść: `#modal-dane-potwierdzenie-tresc` (600)
+  - Pole input (dla trybu `wszystkie`): `#modal-dane-potwierdzenie-input` (601–604), `#dane-potwierdzenie-input-pole` (603)
+  - Błędy: `#modal-dane-potwierdzenie-blad` (605) — `aria-live="polite"`
+  - Przyciski: Anuluj (`.btn-neutral`), Potwierdź (`#modal-dane-potwierdzenie-btn-ok`, 608, `onclick="window.danePotwierdzModal()"`)
+- Zamykanie: klik w tło (overlay), Escape, przycisk Anuluj — wołają `daneZamknijModalPotwierdzenie()` (statystyki.js:1479) lub `daneZamknijModalKoleja()` (statystyki.js:1405).
 
-- Otwierany z kafelka TPS (index.html:244–247, `onclick="window.otworzModul('tpsy')"`) → router woła `toggleFormularzDodajTps(false)` i `zaladujModulTps` (tps.js:69, 139).
-- Formularz `#tpsy-dodaj-form` (index.html:312–335): pola `#tps-nowy-nazwa`, `#tps-nowy-data`, `#tps-nowy-komentarz`, `#tps-nowy-przecena`; przycisk Usuń `#tps-usun-btn` (330) widoczny TYLKO dla admina (`tps.js:96`).
-- Zamykanie: Escape, klik w tło (overlay) i Anuluj — wszystkie przez `window.toggleFormularzDodajTps(false)` (tps.js:69); osobnej funkcji `zamknijModalTps` nie ma.
-- CSS: `08-modals-zoom-gallery.css` (1–33, 110–135).
+### Inne modale
+- `#modal-info` (ui.js:4/5) — uniwersalny info-modal.
+- `#modal-zoom-zdjecia` (zoom.js:11/25) — pinch/pan.
+- Modułowe modale: grafik, tps, sprzatanie, planogramy, liczenie, premia, marketing, misje, wiadomosci, notatki — każdy w swoim module, struktura analogiczna.
 
-## Modal Dane (narzędzie admina) — zamykanie
+---
 
-- Przycisk zamykania modala kolekcji (`#modal-dane-kolekcja`) w `index.html:568` woła `onclick="window.daneZamknijModalKoleja()"` — alias zdefiniowany w `statystyki.js:987` (celuje do `daneZamknijModalKolecja` 1014).
-- Pozwala zamknąć modal rekordów kolekcji bez przeładowania widoku zadań.
+## Cache-bust wersje skryptów (index.html)
 
-## Moduł Notatki — widok i UI
+| Plik | Wersja (linia) |
+|------|----------------|
+| config.js | `v=20261130a` (1858) |
+| firebase.js | `v=20261208a` (1881) |
+| utils.js | `v=20261202a` (1887) |
+| storage-stats.js | `v=20261203a` (1888) |
+| ui.js | `v=20261204a` (1889) |
+| settings.js | `v=20261203a` (1891) |
+| router.js | `v=20261207a` (1892) |
+| grafik.js | `v=20261203a` (1893) |
+| grafik-druk.js | `v=20261129a` (1894) |
+| grafik-obecnosc.js | `v=20261203a` (1895) |
+| tps.js | `v=20261202a` (1896) |
+| premia.js | `v=20261203a` (1897) |
+| pracownicy.js | `v=20261203a` (1898) |
+| wiadomosci.js | `v=20261208c` (1899) |
+| marketing.js | `v=20261129b` (1900) |
+| finanse.js | `v=20261203b` (1901) |
+| **statystyki.js** | **`v=20261215g` (1902)** |
+| misje.js | `v=20261203a` (1903) |
+| planogramy.js | `v=20261129c` (1904) |
+| aparat.js | `v=20261215b` (1905) |
+| sprzatanie.js | `v=20261202c` (1906) |
+| liczenie.js | (bez wersji) (1907) |
+| raporty.js | `v=20261203a` (1908) |
+| sprzedaz.js | `v=20261202a` (1909) |
+| notatki.js | `v=20261204e` (1910) |
+| push.js | `v=20261130c` (1911) |
+| czas-blokady.js | `v=20261201` (1912) |
+| tutorial.js | `v=20261205a` (1913) |
+| auth.js | `v=20261207a` (1914) |
 
-- Kontener `#modul-notatki` (index.html:1672) — widoczny tylko dla admina (router `#notatki` 94–97 + `czyAdminNotatek()`).
-- Podsumowanie `#notatki-podsumowanie` (1678), lista `#notatki-lista` (1679); przycisk "+ Dodaj notatkę" (1677) — jedyne miejsce dodawania (pusty stan bez własnego przycisku).
-- Lista notatek: `.notatki-lista-kart` (grid `repeat(auto-fill, minmax(280px,1fr))`), karta `.notatka-karta` z badgem statusu (`.zrealizowana` / `.po-terminie`), terminem, chipami przypomnień (`.notatka-chip`), zdjęciem (klik → zoom).
-- Edycja/usuwanie: **tylko przez modal** (`otworzModalNotatki` / `usunNotatke`), brak inline edycji.
-- Modal `#modal-notatki` (index.html:1704–1769): treść `#notatka-tytul` (1711), termin `#notatka-termin` (1714, `oninput` + `onchange` → `aktualizujPodsumowaniePrzypomnienNotatki`), checkbox `#notatka-status` (1716), panel przypomnień `fieldset.notatka-przypomnienia-panel` (1720, `onclick` odświeża podsumowanie), `<details>/<summary>` accordion `#notatka-przyp-akordeon` (1722) z `#notatka-przyp-d5/d3/d2/d1/d0` (1724–1743) i podsumowaniem `#notatka-przyp-podsumowanie` (1723), zdjęcie (1749–1761; picker `aparat.js`), przyciski Usuń/Zapisz/Anuluj (1763–1767).
-- CSS: `09-modules-misc.css` (`.notatki-lista-kart` 249, `.notatka-karta` 253, `.notatka-chip` 296, `.notatka-przypomnienia-panel` 361, `.notatka-check:has(input:disabled)` 381, accordion 386), `08-modals-zoom-gallery.css` (modal).
+**Zmień wersję przy każdej zmianie logiki**, inaczej Service Worker (sw.js:7, `spapp-shell-v30`) serwuje starą wersję z cache.
+
+---
+
+## Pułapki UI
+
+1. **Przycisk zamknięcia modala Dane** (index.html:568) woła `daneZamknijModalKoleja()` — to alias `daneZamknijModalKolecja` (statystyki.js:1405). Nie zmieniaj na `daneZamknijModalKolecja` bez aktualizacji obu miejsc.
+2. **Błędy modala kolekcji** idą do `modal-dane-kolekcja-blad` (index.html:586, `aria-live="polite"`), **nie** do `dane-results`.
+3. **Modal potwierdzenia** ma trzy tryby: `rekord` (proste potwierdzenie), `wszystkie` (wymaga wpisania nazwy kolekcji), `wszystkie-final` (bez walidacji, tylko potwierdzenie). Walidacja w `danePotwierdzModal` (statystyki.js:1489–1517).
+4. **Cache-bust** — zmień `v=YYYYMMDDx` przy każdej zmianie; SW cacheuje `index.html` jako `./index.html` (sw.js:8).
+5. **`www/` nie jest śledzone** — `www/js/modules/statystyki.js` leży na dysku (gitignore), mapa traktuje tylko `js/modules/statystyki.js` jako źródło.
