@@ -1608,6 +1608,20 @@
                     </div>
                 </div>
 
+                <div id="liczenie-zdjecie-section">
+                    <label for="liczenie-zdjecie-input">Zdjęcia (opcjonalnie, maks. 2):</label>
+                    <div class="zdjecie-dodawanie" data-input="liczenie-zdjecie-input">
+                        <button type="button" class="zdjecie-plus" onclick="window.przelaczWyborZdjecia(this)" aria-expanded="false" aria-haspopup="true" aria-label="Dodaj zdjęcie">+</button>
+                        <div class="zdjecie-zrodla hidden" role="group" aria-label="Źródło zdjęcia">
+                            <button type="button" class="btn-info btn-sm" onclick="window.wybierzZdjecieZGalerii(this)"><svg class="bi" aria-hidden="true"><use href="#bi-folder"/></svg>Galeria</button>
+                            <button type="button" class="btn-info btn-sm" onclick="window.otworzAparatDlaLiczenie(); window.zamknijWyborZdjecia(this)"><svg class="bi" aria-hidden="true"><use href="#bi-camera"/></svg>Aparat</button>
+                        </div>
+                    </div>
+                    <input type="file" id="liczenie-zdjecie-input" accept="image/*" class="hidden" onchange="window.obsluzZdjecieLiczenie(event)">
+                    <p id="liczenie-zdjecie-info" class="text-muted" style="margin:4px 0;" aria-live="polite"></p>
+                    <div id="liczenie-zdjecie-istniejace"></div>
+                </div>
+
                 <div style="margin-top: 18px; display: flex; gap: 8px; flex-wrap: wrap;">
                     <button onclick="window.zapiszLiczenie()" id="liczenie-btn-zapisz" class="btn-success" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-save"/></svg>Zapisz liczenie</button>
                     <button onclick="window.usunLiczenieZModalu()" id="liczenie-btn-usun" class="btn-danger hidden" style="margin:0;"><svg class="bi" aria-hidden="true"><use href="#bi-trash"/></svg>Usuń wpis</button>
@@ -1910,7 +1924,7 @@
     <script defer src="js/modules/planogramy.js?v=20261215h"></script>
     <script defer src="js/modules/aparat.js?v=20261215b"></script>
     <script defer src="js/modules/sprzatanie.js?v=20261202c"></script>
-    <script defer src="js/modules/liczenie.js"></script>
+    <script defer src="js/modules/liczenie.js?v=20261211c"></script>
     <script defer src="js/modules/raporty.js?v=20261203a"></script>
     <script defer src="js/modules/sprzedaz.js?v=20261202a"></script>
     <script defer src="js/modules/notatki.js?v=20261210d"></script>

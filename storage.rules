@@ -14,5 +14,23 @@ service firebase.storage {
         && request.resource.size <= 2 * 1024 * 1024
         && request.resource.contentType.matches('image/(jpeg|png|webp)');
     }
+
+    // Zdjęcia w wpisach liczenia (max 2). Czytanie dla zalogowanych
+    // z istniejącym dokumentem wpisu; tworzenie/zmiana tylko takie same
+    // warunki + limit 2 MB i contentType obraz. Usunięcie tylko admina.
+    match /liczenie/{wpisId}/{plik} {
+      function isZalogowany() {
+        return request.auth != null;
+      }
+      function isZalogowanyZDokumentem() {
+        return isZalogowany()
+          && firestore.exists(/databases/(default)/documents/liczenie/$(wpisId));
+      }
+      allow read: if isZalogowanyZDokumentem();
+      allow create, update: if isZalogowanyZDokumentem()
+        && request.resource.size <= 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow delete: if jestAdminem();
+    }
   }
 }

@@ -43,6 +43,133 @@ function posortujLiczeniaMalejaco(liczenia) {
     });
 }
 
+// Zdjęcia w liczeniu: pole `zdjecia` to tablica obiektów { url, sciezka } (max 2).
+const LICZENIE_MAX_ZDJECIA = 2;
+let liczenieZdjecieUsuniete = [];
+let liczenieZdjecieNowe = [];
+let liczenieZdjecieSlota = [];
+
+function normalizujZdjecia(lista) {
+    if (!Array.isArray(lista)) return [];
+    return lista.filter(z => z && typeof z.url === 'string' && typeof z.sciezka === 'string')
+        .slice(0, LICZENIE_MAX_ZDJECIA);
+}
+
+function bezpiecznyZdjecieLiczenia(wartosc) {
+    const dataUrl = bezpiecznyObrazSrc(wartosc);
+    if (dataUrl) return dataUrl;
+    const s = String(wartosc || '').trim();
+    return /^https:\/\/(firebasestorage\.googleapis\.com|storage\.googleapis\.com)\//.test(s) ? s : '';
+}
+
+async function wgrajZdjecieLiczenia(wpisId, dataUrl, pozycja) {
+    if (typeof uploadBytes !== 'function' || typeof storageRef !== 'function'
+        || typeof getDownloadURL !== 'function' || typeof storage === 'undefined') {
+        throw new Error('Firebase Storage nie jest dostępne.');
+    }
+    const blob = await fetch(dataUrl).then(r => r.blob());
+    const sciezka = `liczenie/${wpisId}/zdjecie_${pozycja}_${Date.now()}.jpg`;
+    const plikRef = storageRef(storage, sciezka);
+    await uploadBytes(plikRef, blob, { contentType: blob.type || 'image/jpeg' });
+    return { url: await getDownloadURL(plikRef), sciezka };
+}
+
+async function usunPlikZdjeciaLiczenia(wpisId, sciezka) {
+    if (!sciezka || typeof deleteObject !== 'function' || typeof storageRef !== 'function'
+        || typeof storage === 'undefined') return;
+    if (!new RegExp(`^liczenie/${String(wpisId).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/[^/]+$`).test(sciezka)) {
+        console.warn('Pominięto usunięcie nieznanego pliku zdjęcia liczenia.');
+        return;
+    }
+    try { await deleteObject(storageRef(storage, sciezka)); }
+    catch (e) { console.warn('Nie udało się usunąć pliku zdjęcia liczenia:', e); }
+}
+
+// ---- Wyświetlanie istniejących zdjęć w modalu liczenia ----
+
+function aktualneZdjecia() {
+    return liczenieZdjecieSlota.filter((_, i) => !liczenieZdjecieUsuniete.includes(i));
+}
+
+function renderujZdjecieIstniejace() {
+    const kontener = document.getElementById('liczenie-zdjecie-istniejace');
+    if (!kontener) return;
+    kontener.innerHTML = '';
+    // Indeks w liczenieZdjecieSlota to stabilny identyfikator slotu: lista
+    // aktualneZdjecia() bywa krótsza po usunięciu zdjęcia, więc przekazujemy
+    // indeks oryginalny, nie indeks przefiltrowanej listy.
+    liczenieZdjecieSlota.forEach((z, indeks) => {
+        if (liczenieZdjecieUsuniete.includes(indeks)) return;
+        const bezpieczny = bezpiecznyZdjecieLiczenia(z.url);
+        if (!bezpieczny) return;
+        const div = document.createElement('div');
+        div.className = 'liczenie-zdjecie-slot';
+        div.dataset.slot = String(indeks);
+        const img = document.createElement('img');
+        img.src = bezpieczny;
+        img.alt = 'Zdjęcie ' + (indeks + 1);
+        img.style.height = '64px';
+        img.style.borderRadius = '8px';
+        img.style.maxWidth = '64px';
+        img.style.objectFit = 'cover';
+        div.appendChild(img);
+        if (moznaEdytowacLiczenia) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn-danger btn-sm';
+            btn.textContent = 'Usuń zdjęcie';
+            btn.addEventListener('click', () => window.usunZdjecieLiczeniaSlot(indeks));
+            div.appendChild(btn);
+        }
+        kontener.appendChild(div);
+    });
+}
+
+let moznaEdytowacLiczenia = false;
+
+window.usunZdjecieLiczeniaSlot = function(index) {
+    if (!liczenieZdjecieUsuniete.includes(index)) liczenieZdjecieUsuniete.push(index);
+    renderujZdjecieIstniejace();
+};
+
+function przetworzZdjecieLiczenie(plik) {
+    if (!plik || !/^image\//i.test(plik.type || '')) {
+        alert('Wybierz plik ze zdjęciem.');
+        return;
+    }
+    if (typeof kompresujObraz !== 'function') {
+        alert('Nie można przetworzyć zdjęcia na tym urządzeniu.');
+        return;
+    }
+    const info = document.getElementById('liczenie-zdjecie-info');
+    if (info) info.innerText = 'Przetwarzam zdjęcie...';
+    kompresujObraz(plik, dataUrl => {
+        if (!dataUrl) {
+            if (info) info.innerText = 'Nie udało się przetworzyć zdjęcia.';
+            return;
+        }
+        if (aktualneZdjecia().length + liczenieZdjecieNowe.length >= LICZENIE_MAX_ZDJECIA) {
+            alert('Maksymalnie 2 zdjęcia.');
+            return;
+        }
+        liczenieZdjecieNowe.push(dataUrl);
+        if (info) info.innerText = 'Zdjęcie zostało zmniejszone i gotowe do zapisu.';
+    }, 450);
+}
+
+window.obsluzZdjecieLiczenie = function (event) {
+    const plik = event && event.target && event.target.files ? event.target.files[0] : null;
+    przetworzZdjecieLiczenie(plik);
+};
+
+window.otworzAparatDlaLiczenie = function () {
+    if (typeof window.otworzAparat !== 'function') {
+        alert('Aparat nie jest dostępny. Wybierz zdjęcie z pliku.');
+        return;
+    }
+    window.otworzAparat(przetworzZdjecieLiczenie);
+};
+
 async function pobierzKategorieLiczenia() {
     try {
         const ref = doc(db, 'system_ustawienia', LICZENIE_KATEGORIE_DOK);
@@ -144,7 +271,7 @@ window.zaladujLiczenie = async function() {
 
     try {
         const snap = await getDocs(collection(db, 'liczenie'));
-        wynikiLiczenia = posortujLiczeniaMalejaco(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+        wynikiLiczenia = posortujLiczeniaMalejaco(snap.docs.map(d => ({ id: d.id, ...d.data(), zdjecia: normalizujZdjecia(d.data().zdjecia) })));
     } catch (e) {
         console.warn('Nie udało się pobrać wyników liczenia:', e);
         wynikiLiczenia = [];
@@ -232,6 +359,15 @@ window.otworzModalLiczenia = async function(id = null) {
     historia.classList.add('hidden');
     historia.innerHTML = '';
 
+    // Stan zdjęć: istniejące zdjęcia z rekordu + nowe wybory z pliku.
+    liczenieZdjecieUsuniete = [];
+    liczenieZdjecieNowe = [];
+    liczenieZdjecieSlota = rekord ? normalizujZdjecia(rekord.zdjecia) : [];
+    moznaEdytowacLiczenia = moznaEdytowac;
+    renderujZdjecieIstniejace();
+    const kontenerDodawania = document.querySelector('#liczenie-zdjecie-section .zdjecie-dodawanie');
+    if (kontenerDodawania) kontenerDodawania.classList.toggle('hidden', !moznaEdytowac);
+
     // Modal pojawia się natychmiast — lista pracowników może się dograć później.
     document.getElementById('modal-liczenie').classList.remove('hidden');
 
@@ -280,7 +416,12 @@ window.zapiszLiczenie = async function() {
     try {
         const teraz = new Date().toISOString();
         const stary = id ? wynikiLiczenia.find(w => w.id === id) : null;
-        const dane = {
+        const istniese = stary ? normalizujZdjecia(stary.zdjecia) : [];
+        const isNowy = !id;
+        // Reguły Storage wymagają istniejącego dokumentu liczenie/{id} przed
+        // jakimkolwiek uploadem. Dla nowego wpisu najpierw powstaje dokument-probe
+        // bez zdjęć, potem zdjęcia, a na końcu pełny zapis (wzorzec notatek).
+        const daneBezZdjec = {
             kategoria,
             data,
             osoba: osoba.imie,
@@ -288,14 +429,45 @@ window.zapiszLiczenie = async function() {
             plusy: pobierzLiczbeZLicznegoPola('liczenie-plusy', 'Plusy'),
             minusy: pobierzLiczbeZLicznegoPola('liczenie-minusy', 'Minusy'),
             createdAt: stary?.createdAt || teraz,
-            updatedAt: teraz
+            updatedAt: teraz,
+            zdjecia: []
         };
+        const docRef = id ? doc(db, 'liczenie', id) : doc(collection(db, 'liczenie'));
+        const docId = docRef.id;
+        const wgraneSciezki = [];
+        let zdjecia = [];
+        try {
+            zdjecia = istniese.filter((_, i) => !liczenieZdjecieUsuniete.includes(i));
+            if (isNowy) await setDoc(docRef, daneBezZdjec);
+            for (const dataUrl of liczenieZdjecieNowe) {
+                if (zdjecia.length >= LICZENIE_MAX_ZDJECIA) break;
+                const pozycja = zdjecia.length + 1;
+                const w = await wgrajZdjecieLiczenia(docId, dataUrl, pozycja);
+                zdjecia.push({ url: w.url, sciezka: w.sciezka });
+                wgraneSciezki.push(w.sciezka);
+            }
+            const dane = { ...daneBezZdjec, zdjecia };
+
+            await setDoc(docRef, dane);
+        } catch (e) {
+            // Nie zostawiamy dokumentu-probe ani plików bez dokumentu.
+            if (isNowy) {
+                try { await deleteDoc(docRef); }
+                catch (e2) { console.warn('Nie udało się usunąć dokumentu-probe liczenia:', e2); }
+            }
+            for (const sc of wgraneSciezki) {
+                await usunPlikZdjeciaLiczenia(docId, sc);
+            }
+            alert('Błąd zapisu liczenia: ' + e.message);
+            return;
+        }
 
         if (id) {
-            // Bez merge, żeby usunąć stare pole „liczenia" z istniejących dokumentów.
-            await setDoc(doc(db, 'liczenie', id), dane);
-        } else {
-            await addDoc(collection(db, 'liczenie'), dane);
+            // Po pomyślnym zapisaniu usuń stare pliki, których nie ma już w zdjecia.
+            const stareSciezki = istniese.map(z => z.sciezka).filter(sc => sc && !zdjecia.some(z => z.sciezka === sc));
+            for (const sc of stareSciezki) {
+                await usunPlikZdjeciaLiczenia(id, sc);
+            }
         }
         window.zamknijModalLiczenia();
         await window.zaladujLiczenie();
@@ -313,7 +485,13 @@ window.usunLiczenie = async function(id) {
     if (!czyAdminLiczenia()) return alert('Brak uprawnień!');
     if (!confirm('Usunąć ten wpis liczenia? Tej operacji nie da się cofnąć.')) return;
     try {
+        const rekord = wynikiLiczenia.find(w => w.id === id);
         await deleteDoc(doc(db, 'liczenie', id));
+        if (rekord && Array.isArray(rekord.zdjecia)) {
+            for (const z of rekord.zdjecia) {
+                if (z && z.sciezka) await usunPlikZdjeciaLiczenia(id, z.sciezka);
+            }
+        }
         await window.zaladujLiczenie();
     } catch (e) { alert('Błąd usuwania liczenia: ' + e.message); }
 };
