@@ -132,8 +132,6 @@ const STATUSY_MISJI = Object.freeze({
     NOWE: 'nowe',
     ODEBRANE: 'odebrane',
     ZROBIONE: 'zrobione',
-    ZALICZONE: 'zaliczone',
-    DO_WYJASNIENIA: 'do wyjaśnienia',
     PO_CZASIE: 'po czasie'
 });
 

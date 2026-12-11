@@ -1,6 +1,15 @@
 'use strict';
 // Moduł Misje (zadania dla pracowników).
 
+// Statusy dodane później i już nieużywane. Stare dokumenty mogą je mieć,
+// więc obsługujemy je jako neutralny „status” — bez pokazywania tych etykiet
+// i bez automatycznej zmiany w bazie.
+const STATUSY_MISJI_LEGACY = {
+    'zaliczone': true,
+    'do wyjaśnienia': true
+};
+const STATUSY_MISJI_LEGACY_WIDOCZNE = 'status';
+
 /* ==================== MISJE ==================== */
 // `snapMisji` (opcjonalny) — już pobrana lista misji, żeby badge nie robił
 // drugiego pełnego odczytu tej samej kolekcji. Bez argumentu działa globalnie.
@@ -153,11 +162,10 @@ window.zaladujMisje = async function() {
 
         const badgeMap = {
             [STATUSY_MISJI.ZROBIONE]: 'badge-done',
-            [STATUSY_MISJI.ZALICZONE]: 'badge-done',
             [STATUSY_MISJI.PO_CZASIE]: 'badge-danger',
-            [STATUSY_MISJI.DO_WYJASNIENIA]: 'badge-danger',
             [STATUSY_MISJI.ODEBRANE]: 'badge-info',
-            [STATUSY_MISJI.NOWE]: 'badge-pending'
+            [STATUSY_MISJI.NOWE]: 'badge-pending',
+            [STATUSY_MISJI_LEGACY_WIDOCZNE]: 'badge-pending'
         };
 
         const zalegleDoZapisu = [];
@@ -165,10 +173,14 @@ window.zaladujMisje = async function() {
             const id = docSnap.id, d = docSnap.data();
             if (!czyAdmin && !czyPracownikPasuje(d, mojId, mojeImie)) continue;
 
-            let aktualnyStatus = d.status;
-            if (d.doKiedy && d.doKiedy < dzisiajStr && ![
-                STATUSY_MISJI.ZROBIONE, STATUSY_MISJI.ZALICZONE, STATUSY_MISJI.PO_CZASIE
-            ].includes(aktualnyStatus)) {
+            const statusOryginalny = d.status;
+            const jestLegacy = Object.prototype.hasOwnProperty.call(STATUSY_MISJI_LEGACY, statusOryginalny);
+            let aktualnyStatus = jestLegacy ? STATUSY_MISJI_LEGACY_WIDOCZNE : statusOryginalny;
+            if (d.doKiedy && d.doKiedy < dzisiajStr &&
+                !jestLegacy &&
+                ![
+                    STATUSY_MISJI.ZROBIONE, STATUSY_MISJI.PO_CZASIE
+                ].includes(statusOryginalny)) {
                 aktualnyStatus = STATUSY_MISJI.PO_CZASIE;
                 zalegleDoZapisu.push(id);
             }
@@ -214,6 +226,24 @@ window.zaladujMisje = async function() {
     } catch (e) { container.innerHTML = '<div class="empty-state">Błąd pobierania. <button class="btn-sm" onclick="window.zaladujMisje()">Spróbuj ponownie</button></div>'; }
 };
 
+function statusOpcjeHtml(status, tylkoAdmin) {
+    const legacy = Object.prototype.hasOwnProperty.call(STATUSY_MISJI_LEGACY, status);
+    if (tylkoAdmin) {
+        const podstawa = `
+            <option value="${STATUSY_MISJI.NOWE}">nowe</option>
+            <option value="${STATUSY_MISJI.ODEBRANE}">odebrane</option>
+            <option value="${STATUSY_MISJI.ZROBIONE}">zrobione</option>
+            <option value="${STATUSY_MISJI.PO_CZASIE}">po czasie</option>`;
+        return legacy
+            ? `<option value="">starszy status – wybierz nowy</option>${podstawa}`
+            : podstawa;
+    }
+    const biezacy = legacy
+        ? '<option value="">starszy status – wybierz nowy</option>'
+        : `<option value="${ucieczkaHtml(status)}">${ucieczkaHtml(status)}</option>`;
+    return `${biezacy}<option value="${STATUSY_MISJI.ZROBIONE}">zrobione</option>`;
+}
+
 window.otworzModalUniwersalnaMisja = async function(id, pracownikId, pracownik, zadanie, doKiedy, status, uwagi) {
     document.getElementById('m-edit-misja-id').value = id;
     const czyAdmin = currentUserData && currentUserData.rola === 'admin';
@@ -232,22 +262,14 @@ window.otworzModalUniwersalnaMisja = async function(id, pracownikId, pracownik, 
         await wypelnijSelectPracownikow('m-edit-misja-pracownik', { id: pracownikId, imie: pracownik });
         document.getElementById('m-edit-misja-tresc-admin').value = decodeURIComponent(zadanie);
         document.getElementById('m-edit-misja-termin-admin').value = doKiedy;
-        statusSel.innerHTML = `
-            <option value="${STATUSY_MISJI.NOWE}">nowe</option>
-            <option value="${STATUSY_MISJI.ODEBRANE}">odebrane</option>
-            <option value="${STATUSY_MISJI.ZROBIONE}">zrobione</option>
-            <option value="${STATUSY_MISJI.ZALICZONE}">zaliczone</option>
-            <option value="${STATUSY_MISJI.DO_WYJASNIENIA}">do wyjaśnienia</option>
-            <option value="${STATUSY_MISJI.PO_CZASIE}">po czasie</option>`;
+        statusSel.innerHTML = statusOpcjeHtml(status, true);
     } else {
         document.getElementById('m-edit-misja-tresc-pracownik').innerText = decodeURIComponent(zadanie);
         document.getElementById('m-edit-misja-termin-pracownik').innerText = doKiedy;
-        statusSel.innerHTML = `
-            <option value="${ucieczkaHtml(status)}">${ucieczkaHtml(status)}</option>
-            <option value="${STATUSY_MISJI.ZROBIONE}">zrobione</option>`;
+        statusSel.innerHTML = statusOpcjeHtml(status, false);
     }
 
-    statusSel.value = status;
+    statusSel.value = STATUSY_MISJI_LEGACY[status] === true ? '' : status;
     document.getElementById('m-edit-misja-uwagi').value = decodeURIComponent(uwagi);
     document.getElementById('modal-uniwersalna-misja').classList.remove('hidden');
 };

@@ -587,6 +587,9 @@ window.przeliczIWygenerujStatystyki = async function() {
 
         if (document.getElementById('chk-stat-misje')?.checked) {
             const misjeSnap = await getDocs(collection(db, "misje"));
+            // Stare dokumenty mogą mieć statusy już nieużywane. Nie pokazujemy
+            // ich etykiet — grupujemy je jako „status”, bez zmian w bazie.
+            const legacyStatusy = { 'zaliczone': true, 'do wyjaśnienia': true };
             const licznikiStatusow = {};
             let misjeWZakresie = 0;
             misjeSnap.forEach(d => {
@@ -596,14 +599,15 @@ window.przeliczIWygenerujStatystyki = async function() {
                 if (!czyDataWZakresie(dt)) return;
                 misjeWZakresie++;
                 const status = String(m.status || 'brak statusu');
-                licznikiStatusow[status] = (licznikiStatusow[status] || 0) + 1;
+                const statusDoStatystyk = Object.prototype.hasOwnProperty.call(legacyStatusy, status) ? 'status' : status;
+                licznikiStatusow[statusDoStatystyk] = (licznikiStatusow[statusDoStatystyk] || 0) + 1;
             });
             const statusy = Object.keys(licznikiStatusow).sort();
             const misjeRows = statusy.map(status =>
                 `<tr><td><strong>${ucieczkaHtml(status)}</strong></td><td>${licznikiStatusow[status]}</td></tr>`
             ).join('');
-            const zakonczone = (licznikiStatusow['zaliczone'] || 0) + (licznikiStatusow['zrobione'] || 0);
-            const wTrakcie = (licznikiStatusow['nowe'] || 0) + (licznikiStatusow['odebrane'] || 0) + (licznikiStatusow['do wyjaśnienia'] || 0);
+            const zakonczone = licznikiStatusow['zrobione'] || 0;
+            const wTrakcie = (licznikiStatusow['nowe'] || 0) + (licznikiStatusow['odebrane'] || 0);
             sekcjaMisje = `<div class="field-group" style="border-left:4px solid var(--danger);">
                 <h4>🎯 Misje i zadania</h4>
                 <p style="margin:4px 0;"><strong>Misje w okresie:</strong> ${misjeWZakresie} | <strong>Zakończone:</strong> <span class="val-green">${zakonczone}</span> | <strong>W toku:</strong> ${wTrakcie}</p>
