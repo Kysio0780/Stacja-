@@ -50,4 +50,11 @@ assertIstnieje(panel.includes('Dodaj wybrane zdjęcia'), 'panel admina: przycisk
 assertIstnieje(panel.includes('otworzAparatDlaPlanogramu'), 'panel admina: przycisk Aparat jest');
 assertIstnieje(panel.includes('wybierzZdjecieZGalerii'), 'panel admina: przycisk Galeria jest');
 
+// X w nagłówku modala nie może wybrać przycisku Aparat tylko dlatego, że jego
+// onclick zawiera „zamknij” w nazwie pomocniczej (zamknijWyborZdjecia).
+const UI = fs.readFileSync(path.join(ROOT, 'js/core/ui.js'), 'utf8');
+assertIstnieje(UI.includes('ZAMYKANIE_OKIEN[overlay.id]'), 'ui.js: X używa mapy modali do zamykania');
+assertIstnieje(UI.includes("/WyborZdjecia|otworzAparat/i"), 'ui.js: X nie wybiera przycisku Aparat/zamknijWyborZdjecia');
+assertIstnieje(UI.includes("'modal-planogram-szczegoly': 'zamknijModalPlanogramu'"), 'ui.js: planogram ma mapę na zamknijModalPlanogramu');
+
 console.log('Zaliczone: ' + zaliczone);

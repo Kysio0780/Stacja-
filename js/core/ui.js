@@ -180,14 +180,28 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.modal-overlay').forEach(overlay => {
         const content = overlay.querySelector('.modal-content');
         if (!content || content.querySelector('.modal-close')) return;
+        // Najpierw mapa określonych modali: wskazuje dokładną funkcję zamykającą.
+        // Dopiero potem szukamy przycisku w DOM — ale nie elementów, które tylko
+        // zawierają w onclick słowo "zamknij" w innym kontekście (np. Aparat →
+        // zamknijWyborZdjecia), bo ich kliknięcie otwiera aparat zamiast zamykać modal.
+        const closeName = ZAMYKANIE_OKIEN[overlay.id] || '';
         const closeBtn = Array.from(overlay.querySelectorAll('button[onclick]'))
-            .find(b => /zamknij/i.test(b.getAttribute('onclick') || ''));
+            .find(b => {
+                const onclick = b.getAttribute('onclick') || '';
+                if (!/zamknij/i.test(onclick)) return false;
+                if (/WyborZdjecia|otworzAparat/i.test(onclick)) return false;
+                return true;
+            });
         const x = document.createElement('button');
         x.type = 'button';
         x.className = 'modal-close';
         x.setAttribute('aria-label', 'Zamknij okno');
         x.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>';
         x.addEventListener('click', () => {
+            if (closeName && typeof window[closeName] === 'function') {
+                window[closeName]();
+                return;
+            }
             if (closeBtn) closeBtn.click();
             else overlay.classList.add('hidden');
         });
