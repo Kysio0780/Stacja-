@@ -1,6 +1,6 @@
 # 05-mniejsze.md — mniejsze moduły, Functions, tooling
 
-Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `ddea977` (SHA kodu: Etap 1 deep link — deep-link.js (175 linii, polskie symbole), router.js baza hasha (150 linii), sw.js v31 push/notificationclick, send-push.js data.target, wiadomosci/notatki data.target, native-entry listenery, test-deep-link.js 210).
+Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `a47c10e` (SHA kodu: feat(liczenie): dodano zdjęcia do wpisów — liczenie.js zdjęcia (probe doc, upload, finalny setDoc, sprzątanie), test-liczenie-zdjecia.js, test-liczenie-zdjecia-runtime.js, LICZENIE_MAX_ZDJECIA=2, storage.rules liczenie/{wpisId}).
 
 ---
 
@@ -110,6 +110,34 @@ Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `ddea977` (SHA kodu: Etap 1 deep 
 - Asercje: `assert(warunek, opis)` (16) zbiera błędy do `bledne` (14); `sprawdzenieParsujCel` (52) porównuje wynik z oczekiwanym `{ modul, typ, klucz }`.
 - Przypadki (65+): `#wiadomosci`, `#notatki` (moduł, bez elementu), `#wiadomosci/w/watek-1`, `#notatki/n/notka-1` (pełny target), polskie znaki w kluczu (np. półka), pusty/nieznany → `null`.
 - Pułapka: test importuje plik klasycznie (bez ESM) — zmiana `deep-link.js` na moduł ES zepsuje VM; trzymaj symbole na `window`.
+
+---
+
+## scripts/test-liczenie-zdjecia.js (102 linie) — testy statyczne zdjęć w liczeniu
+- Sprawdza **kod źródłowy** (`liczenie.js`, `index.html`, `storage.rules`) bez uruchamiania Firebase — tylko asercje na tekstach (`assert` z `process.exitCode`).
+- **Krytyczne asercje:**
+  1. Model: `LICZENIE_MAX_ZDJECIA = 2`, `normalizujZdjecia` tnie do max 2, wymaga `{url, sciezka}`.
+  2. Zapis: `setDoc(docRef, dane)` bez merge, probe doc przed uploadem (`if (isNowy) await setDoc(docRef, daneBezZdjec)` przed `wgrajZdjecieLiczenia`), `addDoc` nie używane.
+  3. Kolejność: probe index < upload index (asercja 54–55).
+  4. Sprzątanie: `wgraneSciezki` zbierane, `deleteDoc` probe w catch, `usunPlikZdjeciaLiczenia` dla każdego pliku.
+  5. UI: slot ma stabilny indeks (`dataset.slot = String(indeks)`), limit liczy `aktualneZdjecia().length + liczenieZdjecieNowe.length`.
+  6. Storage rules: match `/liczenie/{wpisId}/{plik}`, limit 2 MB, contentType `image/(jpeg|png|webp)`, delete tylko admin.
+
+---
+
+## scripts/test-liczenie-zdjecia-runtime.js (364 linie) — testy uruchomieniowe (Node VM)
+- Uruchamia **prawdziwe funkcje** `liczenie.js` w `vm.createContext` z podstawionymi zależnościami (Firebase, Storage, kompresja).
+- **Scenariusze (9):**
+  1. Dodawanie 2 zdjęć przez kompresję → `liczenieZdjecieNowe`; 3. odrzucone limitem.
+  2. Usuwanie zdjęć po pierwszym: indeks slotu **nie przestawia się** (slot 1 zostaje slotem 1).
+  3. Błąd na probe: brak dokumentu, brak plików, brak sprzątania.
+  4. Edycja bez zmian zdjęć: 1 zapis, zdjęcia zachowane, 0 plików usuniętych.
+  5. Nowy wpis ze zdjęciem: **probe → zdjęcia → finalny zapis** (2 zapisy); Storage mock odrzuca upload bez dokumentu — przechodzi tylko z probe.
+  5b. Błąd finalnego zapisu: probe + plik sprzątane (`deleteDoc` + `deleteObject`).
+  6. Edycja: usuń 1 zdjęcie w UI → zapis → zostaje drugie, plik pierwszego do sprzątania.
+  7. Edycja: usuń oba zdjęcia (kolejno) → zapis → 0 zdjęć, oba pliki do sprzątania (stary błąd zostawiał drugie).
+  9. Ścieżka spoza `liczenie/` nie idzie do usunięcia; poprawna tak.
+- **Kluczowy mock Storage (129–133):** `uploadBytes` sprawdza `firestore.exists(liczenie/{wpisId})` — rzuca błąd, gdy dokument nie istnieje. To wymusza probe doc przed uploadem.
 
 ---
 

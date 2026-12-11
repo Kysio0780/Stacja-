@@ -1,6 +1,6 @@
 # 02-modules.md — moduły `js/modules/`
 
-Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `ddea977` (SHA kodu: Etap 1 deep link — deep-link.js (175 linii, polskie symbole), router.js baza hasha (150 linii), sw.js v31 push/notificationclick, send-push.js data.target, wiadomosci/notatki data.target, native-entry listenery, test-deep-link.js 210).
+Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `a47c10e` (SHA kodu: feat(liczenie): dodano zdjęcia do wpisów — liczenie.js zdjęcia (probe doc, upload, finalny setDoc, sprzątanie), test-liczenie-zdjecia.js, test-liczenie-zdjecia-runtime.js, LICZENIE_MAX_ZDJECIA=2, storage.rules liczenie/{wpisId}).
 Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | max 1 pułapka. (finanse.js → `04-finanse.md`)
 
 ---
@@ -50,9 +50,19 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Firestore: `tpsy`, `uzytkownicy`. CSS: `08-modals-zoom-gallery.css` (1–33, 110–135), `09-modules-misc.css` (96).
 - Pułapka: filtr `#tpsy-filtr-ukryj-przeterminowane` (index.html:346–348) — default checked TYLKO gdy brak zapisu w localStorage (nie nadpisuj preferencji).
 
-## liczenie.js — Liczenia (+/−)
-- `zaladujLiczenie` (136), `otworzModalLiczenia` (192), `zapiszLiczenie` (264), `usunLiczenie` (312), `pobierzKategorieLiczenia` (46), `otworzHistorieLiczenia` (321).
-- Firestore: `liczenie`. CSS: `05-tables.css`, `07-components.css`.
+## liczenie.js — Liczenia (+/−) + Zdjęcia (Storage)
+- **Stałe i stan zdjęć (47–51):** `LICZENIE_MAX_ZDJECIA` (47 = 2), `liczenieZdjecieUsuniete` (48), `liczenieZdjecieNowe` (49), `liczenieZdjecieSlota` (50) — stabilne indeksy slotów (nie przestawiają się po usunięciu).
+- **Normalizacja i walidacja (52–63):** `normalizujZdjecia` (52) — filtruje do `{url, sciezka}` i tnie do max 2; `bezpiecznyZdjecieLiczenia` (58) — dopuszcza data: URL i `firebasestorage.googleapis.com` / `storage.googleapis.com`.
+- **Storage operacje (65–86):** `wgrajZdjecieLiczenia` (65) — ścieżka `liczenie/{wpisId}/zdjecie_{pozycja}_{Date.now()}.jpg`; `usunPlikZdjeciaLiczenia` (77) — regex walidacji `^liczenie/{wpisId}/`.
+- **Wyświetlanie w modalu (90–133):** `aktualneZdjecia` (90) — filtruje usunięte sloty; `renderujZdjecieIstniejace` (94) — używa oryginalnego indeksu slotu (`dataset.slot`); `window.usunZdjecieLiczeniaSlot` (130) — dodaje indeks do `liczenieZdjecieUsuniete` i rerenderuje.
+- **Dodawanie zdjęć (135–171):** `przetworzZdjecieLiczenie` (135) — kompresja przez `kompresujObraz` (utils.js:49) → `liczenieZdjecieNowe`; `window.obsluzZdjecieLiczenie` (160); `window.otworzAparatDlaLiczenie` (165) → `aparat.js`.
+- **Zapis (400–475) — wzorzec probe doc → upload → finalny setDoc → sprzątanie:**
+  - `window.zapiszLiczenie` (400): `daneBezZdjec` (424–434) → **nowy wpis**: `setDoc(docRef, daneBezZdjec)` probe (441) → pętla `wgrajZdjecieLiczenia` (442–448) → finalny `setDoc(docRef, { ...daneBezZdjec, zdjecia })` (451) → po sukcesie usuwa stare pliki edytowanego wpisu (465–471).
+  - **Sprzątanie w catch (452–462):** przy błędzie probe/finalny — `deleteDoc(docRef)` (nowy wpis) + `usunPlikZdjeciaLiczenia` dla każdego `wgraneSciezki`.
+- **Usuwanie (484–497):** `window.usunLiczenie` (484) — `deleteDoc` + pętla `usunPlikZdjeciaLiczenia` po `rekord.zdjecia`.
+- **Inne:** `zaladujLiczenie` (263), `otworzModalLiczenia` (319), `pobierzKategorieLiczenia` (173), `otworzHistorieLiczenia` (499), `zapiszKategorieLiczenia` (187), `usunKategorieLiczenia` (310).
+- Firestore: `liczenie`. Storage: `liczenie/{wpisId}/...`. CSS: `05-tables.css`, `07-components.css`, `08-modals-zoom-gallery.css`.
+- Pułapka: **Reguły Storage wymagają istniejącego dokumentu `liczenie/{wpisId}` przed uploadem** — dlatego probe doc bez zdjęć, potem upload, potem finalny zapis. Bez probe `uploadBytes` rzuca `firestore.exists` (test: `test-liczenie-zdjecia-runtime.js` symuluje to).
 
 ## premia.js — Kalkulator premii
 - `zaladujModulPremia` (233), `dodajWarunekPremiaAdmin` (32), `zapiszPuleIPulaWarunkowAdmin` (118), `zapiszDodatkowaPremiaAdmin` (157), `zapiszStanWarunkuPracownika` (135).

@@ -1,6 +1,6 @@
 # CODEMAP.md — modularna mapa kodu SPapp
 
-Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `ddea977` (SHA kodu: Etap 1 deep link — deep-link.js (polskie symbole, CELE_POWIADOMIEN 16 wpisów), router.js baza hasha, send-push.js target w FCM, sw.js v31 push/click, wiadomosci/notatki data.target, native-entry listenery, test-deep-link.js).
+Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `a47c10e` (SHA kodu: feat(liczenie): dodano zdjęcia do wpisów — liczenie.js zdjęcia (probe doc, upload, finalny setDoc, sprzątanie), test-liczenie-zdjecia.js, test-liczenie-zdjecia-runtime.js, LICZENIE_MAX_ZDJECIA=2, storage.rules liczenie/{wpisId}).
 
 ---
 
@@ -37,7 +37,7 @@ capacitor.config.json, manifest.json → 99-gotchas.md (appId, webDir, PWA manif
 | sprzatanie.js | Kontrola półek | zaladujSprzatanie, otworzModalPolki, zapiszSzczegolyPolki | sprzatanie, system_ustawienia |
 | planogramy.js | Zdjęcia półek | zaladujPlanogramyMenu, otworzModalPlanogramu, zapiszZdjeciaWPlanogramie | planogramy |
 | tps.js | Terminy przydatności | zaladujModulTps, renderujListeTps, zapiszNowyTps, usunTps | tpsy, uzytkownicy |
-| liczenie.js | Liczenia +/− | zaladujLiczenie, otworzModalLiczenia, zapiszLiczenie | liczenie |
+| liczenie.js | Liczenia +/− + Zdjęcia (Storage) | zaladujLiczenie, otworzModalLiczenia, zapiszLiczenie, usunLiczenie, pobierzKategorieLiczenia, otworzHistorieLiczenia, LICZENIE_MAX_ZDJECIA, normalizujZdjecia, wgrajZdjecieLiczenia, usunPlikZdjeciaLiczenia, aktualneZdjecia, renderujZdjecieIstniejace, usunZdjecieLiczeniaSlot, obsluzZdjecieLiczenie, otworzAparatDlaLiczenie | liczenie + Storage `liczenie/{wpisId}/...` |
 | premia.js | Kalkulator premii | zaladujModulPremia, zapiszPuleIPulaWarunkowAdmin, pobierzStatusyPremiiMiesiaca | premie_pule, premie_statusy, premie_dodatkowe, sprzedaz, uzytkownicy |
 | pracownicy.js | Dane pracowników | zaladujlistePracownikow, otworzEdycjePracownika, zapiszEdycjePracownika, dodajPracownika | uzytkownicy |
 | wiadomosci.js | Poczta + czat | zaladujWiadomosci, otworzCzat, wyslijWiadomosc, uruchomNasluchPowiadomienWiadomosci, zatrzymajNasluchPowiadomienWiadomosci | wiadomosci, uzytkownicy, pushWysylki, pushObecnosc |
@@ -95,7 +95,7 @@ capacitor.config.json, manifest.json → 99-gotchas.md (appId, webDir, PWA manif
 - `js/vendor/*` — biblioteki zewnętrzne (jspdf, html2canvas, capacitor-native)
 - `www/` — build output Capacitor (gitignore)
 - `functions/src/testy.js` — testy jednostkowe (uruchamiane osobno)
-- `scripts/*` — skrypty pomocnicze (testy klienta, deploy), **test-deep-link.js** i **send-push.js** → 05-mniejsze.md
+- `scripts/*` — skrypty pomocnicze (testy klienta, deploy), **test-deep-link.js**, **send-push.js**, **test-liczenie-zdjecia.js**, **test-liczenie-zdjecia-runtime.js** → 05-mniejsze.md
 
 ---
 

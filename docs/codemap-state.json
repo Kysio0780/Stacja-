@@ -1,0 +1,17 @@
+{
+  "lastSeenMain": "a47c10e",
+  "lastCodeSha": "a47c10e",
+  "lastSyncScope": "push a47c10e",
+  "lastSyncDate": "2026-12-11",
+  "updatedFiles": [
+    "docs/CODEMAP.md",
+    "docs/codemap/01-core.md",
+    "docs/codemap/02-modules.md",
+    "docs/codemap/03-ui-header.md",
+    "docs/codemap/04-finanse.md",
+    "docs/codemap/05-mniejsze.md",
+    "docs/codemap/99-gotchas.md",
+    "docs/codemap-state.json"
+  ],
+  "changesSummary": "Zsynchronizowano mapę kodu do HEAD a47c10e (feat(liczenie): dodano zdjęcia do wpisów). Zaktualizowano 7 plików mapy: nagłówki SHA, sekcja liczenie.js (nowe symbole: LICZENIE_MAX_ZDJECIA, aktualneZdjecia, normalizujZdjecia, renderujZdjecieIstniejace, liczenieZdjecieSlota, liczenieZdjecieNowe, kompresujObraz, liczenieZdjecieUsuniete, dodajZdjecieDoLiczenia/wgrajZdjecieLiczenia, usunZdjecieLiczeniaSlot, zapiszLiczenie, usunLiczenie), logika zdjęć (probe doc, upload, finalny setDoc, sprzątanie), cache-bust liczenie.js v=20261211c (linia 1927), nowe sekcje test-liczenie-zdjecia.js i test-liczenie-zdjecia-runtime.js, pułapka #32 o probe doc i kolejności uploadu, indeks modułów w CODEMAP.md."
+}

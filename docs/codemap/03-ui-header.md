@@ -1,6 +1,6 @@
 # 03-ui-header.md — UI, nagłówek, modale, nawigacja
 
-Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `ddea977` (SHA kodu: Etap 1 deep link — deep-link.js (175 linii, polskie symbole), router.js baza hasha (150 linii), sw.js v31 push/notificationclick, send-push.js data.target, wiadomosci/notatki data.target, native-entry listenery, test-deep-link.js 210).
+Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `a47c10e` (SHA kodu: feat(liczenie): dodano zdjęcia do wpisów — liczenie.js zdjęcia (probe doc, upload, finalny setDoc, sprzątanie), test-liczenie-zdjecia.js, test-liczenie-zdjecia-runtime.js, LICZENIE_MAX_ZDJECIA=2, storage.rules liczenie/{wpisId}).
 
 ---
 
@@ -71,7 +71,7 @@ Każdy moduł ma kontener `<div id="modul-<nazwa>" class="hidden">` (np. `#modul
 | planogramy.js | `v=20261215h` (1910) |
 | aparat.js | `v=20261215b` (1911) |
 | sprzatanie.js | `v=20261202c` (1912) |
-| liczenie.js | (bez wersji) (1913) |
+| liczenie.js | `v=20261211c` (1927) |
 | raporty.js | `v=20261203a` (1914) |
 | sprzedaz.js | `v=20261202a` (1915) |
 | **notatki.js** | **`v=20261210d` (1916)** |

@@ -1,6 +1,6 @@
 # 99-gotchas.md — pułapki, niuanse, wiedza operacyjna
 
-Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `ddea977` (SHA kodu: Etap 1 deep link — deep-link.js (175 linii, polskie symbole), router.js baza hasha (150 linii), sw.js v31 push/notificationclick, send-push.js data.target, wiadomosci/notatki data.target, native-entry listenery, test-deep-link.js 210).
+Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `a47c10e` (SHA kodu: feat(liczenie): dodano zdjęcia do wpisów — liczenie.js zdjęcia (probe doc, upload, finalny setDoc, sprzątanie), test-liczenie-zdjecia.js, test-liczenie-zdjecia-runtime.js, LICZENIE_MAX_ZDJECIA=2, storage.rules liczenie/{wpisId}).
 
 ---
 
@@ -393,3 +393,34 @@ Cache shell: `./index.html`, `./manifest.json`, ikony. Firebase/CDN/fonts = netw
 - `czytajZapisanyCel` (deep-link.js:85) **czyta i czyści** zapis (`spapp_cel_powiadomienia`, 88–89) — drugi odczyt da `null`; nie wołaj dwa razy.
 - Router porównuje hash **po bazie** (8–9, przed ostatnim `/`) — `#wiadomosci/w/x` otwiera moduł `wiadomosci`, a pełny element (czat) otwiera funkcja z `WYWOLOWANIE_Z_FUNKCJA` (deep-link.js:31).
 - Cel `#notatki/n/` wymaga roli `admin` (guard roli, deep-link.js:119) — zgodnie z regułą `notatki` admin-only.
+
+---
+
+## 32. `liczenie.js` — Zdjęcia: probe doc → upload → finalny setDoc (Storage wymaga dokumentu)
+
+**Plik:** `js/modules/liczenie.js:400–475`, testy: `scripts/test-liczenie-zdjecia-runtime.js`.
+
+**Problem:** Reguły Firebase Storage (`storage.rules`: `match /liczenie/{wpisId}/{plik}`) sprawdzają `firestore.exists(/databases/(default)/documents/liczenie/{wpisId})`. **Upload odrzucony, gdy dokument wpisu nie istnieje.**
+
+**Wzorzec w kodzie (linije 424–462):**
+```js
+const daneBezZdjec = { ..., zdjecia: [] };
+const docRef = id ? doc(db, 'liczenie', id) : doc(collection(db, 'liczenie'));
+if (isNowy) await setDoc(docRef, daneBezZdjec);        // 1. PROBE doc (bez zdjęć)
+for (const dataUrl of liczenieZdjecieNowe) {           // 2. UPLOAD zdjęć
+    const w = await wgrajZdjecieLiczenia(docId, ...);
+    zdjecia.push({ url: w.url, sciezka: w.sciezka });
+}
+await setDoc(docRef, { ...daneBezZdjec, zdjecia });    // 3. FINALNY zapis z zdjęciami
+```
+
+**Sprzątanie w catch (452–462):** przy błędzie *kwadratu* (probe/upload/finalny):
+- Nowy wpis: `deleteDoc(docRef)` (usuwa probe).
+- Wgrane pliki: pętla `usunPlikZdjeciaLiczenia(docId, sciezka)` po `wgraneSciezki`.
+
+**Pułapki:**
+1. **Nie zmieniaj kolejności** — probe musi być przed pierwszym `uploadBytes`. Bez probe Storage rzuci `permission-denied` / `firestore.exists` (symulowane w teście runtime).
+2. **Nie używaj `addDoc`** — `docRef` znany przed zapisem (potrzebny do ścieżki Storage `liczenie/{docId}/...`).
+3. **Sprzątanie musi dotyczyć obu** — probe dokumentu I plików Storage (`wgraneSciezki`).
+4. **Edycja (istniejący wpis):** probe pomijane (`isNowy = false`), upload od razu, finalny `setDoc` nadpisuje dokument; po sukcesie usuwa stare pliki (465–471).
+5. Test `test-liczenie-zdjecia-runtime.js` (scenariusz 5) **przechodzi tylko z probe** — mock Storage odrzuca upload bez dokumentu.
