@@ -1,6 +1,6 @@
 # CODEMAP.md — modularna mapa kodu SPapp
 
-Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `a47c10e` (SHA kodu: feat(liczenie): dodano zdjęcia do wpisów — liczenie.js zdjęcia (probe doc, upload, finalny setDoc, sprzątanie), test-liczenie-zdjecia.js, test-liczenie-zdjecia-runtime.js, LICZENIE_MAX_ZDJECIA=2, storage.rules liczenie/{wpisId}).
+Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogram): X zamyka modal zamiast uruchamiać aparat — js/core/ui.js mapa zamykania + filtr WyborZdjecia/otworzAparat, index.html ui.js?v=20261211d, test-planogram-runtime.js).
 
 ---
 
@@ -41,9 +41,9 @@ capacitor.config.json, manifest.json → 99-gotchas.md (appId, webDir, PWA manif
 | premia.js | Kalkulator premii | zaladujModulPremia, zapiszPuleIPulaWarunkowAdmin, pobierzStatusyPremiiMiesiaca | premie_pule, premie_statusy, premie_dodatkowe, sprzedaz, uzytkownicy |
 | pracownicy.js | Dane pracowników | zaladujlistePracownikow, otworzEdycjePracownika, zapiszEdycjePracownika, dodajPracownika | uzytkownicy |
 | wiadomosci.js | Poczta + czat | zaladujWiadomosci, otworzCzat, wyslijWiadomosc, uruchomNasluchPowiadomienWiadomosci, zatrzymajNasluchPowiadomienWiadomosci | wiadomosci, uzytkownicy, pushWysylki, pushObecnosc |
-| misje.js | Zadania pracowników | zaladujMisje, dodajMisje, otworzModalUniwersalnaMisja, zapiszUniwersalnaMisja | misje, uzytkownicy |
+| misje.js | Zadania pracowników | zaladujMisje, dodajMisje, otworzModalUniwersalnaMisja, zapiszUniwersalnaMisja, sprawdzPowiadomieniaMisje | misje, uzytkownicy |
 | marketing.js | Akcje promocyjne | zaladujMarketing, otworzModalMarketing, zapiszMarketing, usunMarketing | marketing |
-| **statystyki.js** | **Statystyki + admin Dane** | **daneRenderujTabele, daneRenderujListeZdalne, daneOtworzKolekcja, daneWyladujRekordyModal, daneUsunRekordModal, daneRozpocznijUsuniecieWszystkichModal, daneZamknijModalKoleja, danePrzelaczUzytkownicy, daneWyladujUzytkownikow, daneRenderujUzytkownikow, daneKopiujUid, daneOtworzModalPotwierdzenie, daneZamknijModalPotwierdzenie, danePotwierdzModal, daneSzacunkiRozmiaru, policzSzacunkiRozmiarow** | **bez zapisów (callable Functions)** |
+| **statystyki.js** | **Statystyki + admin Dane** | **daneRenderujTabele, daneRenderujListeZdalne, daneOtworzKolekcja, daneWyladujRekordyModal, daneUsunRekordModal, daneRozpocznijUsuniecieWszystkichModal, daneZamknijModalKoleja, danePrzelaczUzytkownicy, daneWyladujUzytkownikow, daneRenderujUzytkownikow, daneKopiujUid, daneOtworzModalPotwierdzenie, daneZamknijModalPotwierdzenie, danePotwierdzModal, daneSzacunkiRozmiaru, policzSzacunkiRozmiarow, danePrzelaczGrupa, daneWyladujPodsumowieZdalne, danePobierzDane, danePoliczRozmiaryWszystkich, daneMetaKolekcjiZdalna, isKolekcjaChroniona, danePrzelaczUzytkownicy, daneRenderujUzytkownikow, daneKopiujUid, kluczSortowaniaPracownika** | **bez zapisów (callable Functions)** |
 | aparat.js | Wspólny aparat | otworzAparat, zrobZdjecieAparatem, przełączWyborZdjecia, wybierzZdjecieZGalerii | — |
 | push.js | Token FCM | zapiszTokenPush, zarejestrujNatywnyPush, poprosOPowiadomieniaPush | pushTokens |
 | auth.js | Logowanie/biometria | zaloguj, wyloguj, odblokujBiometria, ustawBiometrieUzytkownika | uzytkownicy, preferencje_uzytkownika |
@@ -95,7 +95,7 @@ capacitor.config.json, manifest.json → 99-gotchas.md (appId, webDir, PWA manif
 - `js/vendor/*` — biblioteki zewnętrzne (jspdf, html2canvas, capacitor-native)
 - `www/` — build output Capacitor (gitignore)
 - `functions/src/testy.js` — testy jednostkowe (uruchamiane osobno)
-- `scripts/*` — skrypty pomocnicze (testy klienta, deploy), **test-deep-link.js**, **send-push.js**, **test-liczenie-zdjecia.js**, **test-liczenie-zdjecia-runtime.js** → 05-mniejsze.md
+- `scripts/*` — skrypty pomocnicze (testy klienta, deploy), **test-deep-link.js**, **send-push.js**, **test-liczenie-zdjecia.js**, **test-liczenie-zdjecia-runtime.js**, **test-misje-statusy.js**, **test-planogram-header.js**, **test-planogram-runtime.js** → 05-mniejsze.md
 
 ---
 

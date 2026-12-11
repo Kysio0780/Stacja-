@@ -1,14 +1,14 @@
 # 01-core.md — warstwa `js/core/` + config
 
-Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `a47c10e` (SHA kodu: feat(liczenie): dodano zdjęcia do wpisów — liczenie.js zdjęcia (probe doc, upload, finalny setDoc, sprzątanie), test-liczenie-zdjecia.js, test-liczenie-zdjecia-runtime.js, LICZENIE_MAX_ZDJECIA=2, storage.rules liczenie/{wpisId}).
+Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogram): X zamyka modal zamiast uruchamiać aparat — js/core/ui.js mapa zamykania + filtr WyborZdjecia/otworzAparat, index.html ui.js?v=20261211d, test-planogram-runtime.js).
 
 ---
 
 ## Kolejność ładowania skryptów w `index.html` (linie 1864–1922)
 
 - config.js (1864), **inline `<script type="module">`** (1867–1884) importuje Firebase z CDN (10.8.0) i wystawia `window.FB` (1874–1883), w tym `getFunctions`/`httpsCallable` z `firebase-functions.js` (1873)
-- firebase.js (1887), state.js (1888), capacitor-native.js vendor (1890), native.js (1891), utils.js (1893), storage-stats.js (1894), ui.js (1895), zoom.js (1896), settings.js (1897), router.js (1898, `v=20261210a`)
-- grafik.js (1899), grafik-druk.js (1900), grafik-obecnosc.js (1901), tps.js (1902), premia.js (1903), pracownicy.js (1904), wiadomosci.js (1905, `v=20261210b`), marketing.js (1906), finanse.js (1907), statystyki.js (1908, `v=20261215g`), misje.js (1909), planogramy.js (1910, `v=20261215h`), aparat.js (1911), sprzatanie.js (1912), liczenie.js (1913, bez wersji), raporty.js (1914), sprzedaz.js (1915), notatki.js (1916, `v=20261210d`), **deep-link.js (1918, `v=20261210d` — po modułach, przed push.js)**, push.js (1919, `v=20261130c`), czas-blokady.js (1920), tutorial.js (1921), auth.js (1922, `v=20261207a`); końcowy inline `<script>` (1925)
+- firebase.js (1887), state.js (1888), capacitor-native.js vendor (1890), native.js (1891), utils.js (1893, `v=20261211a`), storage-stats.js (1894), ui.js (1895, `v=20261211d`), zoom.js (1896), settings.js (1897), router.js (1898, `v=20261210a`)
+- grafik.js (1899), grafik-druk.js (1900), grafik-obecnosc.js (1901), tps.js (1902), premia.js (1903), pracownicy.js (1904), wiadomosci.js (1905, `v=20261210b`), marketing.js (1906), finanse.js (1907), statystyki.js (1908, `v=20261211b`), misje.js (1909, `v=20261211a`), planogramy.js (1910, `v=20261215h`), aparat.js (1911), sprzatanie.js (1912), liczenie.js (1913, bez wersji), raporty.js (1914), sprzedaz.js (1915), notatki.js (1916, `v=20261210d`), **deep-link.js (1918, `v=20261210d` — po modułach, przed push.js)**, push.js (1919, `v=20261130c`), czas-blokady.js (1920), tutorial.js (1921), auth.js (1922, `v=20261207a`); końcowy inline `<script>` (1925)
 
 **Między config.js a core:** jedyny inline `<script type="module">` (1867–1884) importuje Firebase z CDN (10.8.0) i wystawia `window.FB` (1874–1883), w tym `getFunctions`/`httpsCallable` z `firebase-functions.js` (1873).
 
@@ -37,12 +37,12 @@ Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `a47c10e` (SHA kodu: feat(liczeni
 - Szkielety i pusty stan: `szkieletListy` (22), `szkieletListyBezAvatara` (28), `pustyStan` (34).
 - Zdjęcia: `KOMPRESJA_MAX_DIM`/`KOMPRESJA_JAKOSC`/`KOMPRESJA_MAX_KB` (45–47), `kompresujObraz` (49) — canvas → JPEG, pętla do limitu KB.
 - Bezpieczeństwo: `ucieczkaHtml` (102), `bezpiecznyObrazSrc` (111), `ucieczkaJs` (118).
-- Pracownicy: `STATUSY_MISJI` (131), `STATUSY_PROSB` (140), `pobierzIdPracownika` (146), `pobierzImieKrotkie` (151), `pobierzImiePracownika` (155), `czyPracownikPasuje` (160), `pobierzListePracownikow` (216; `getDocs(uzytkownicy)`), `znajdzPracownika` (229), `pobierzNazwePracownika` (241).
+- Pracownicy: `STATUSY_MISJI` (131; **usunięto `ZALICZONE`, `DO_WYJASNIENIA** — widoczne tylko w legacy mapie w `misje.js`), `STATUSY_PROSB` (140), `pobierzIdPracownika` (146), `pobierzImieKrotkie` (151), `pobierzImiePracownika` (155), `czyPracownikPasuje` (160), `pobierzListePracownikow` (216; `getDocs(uzytkownicy)`), `znajdzPracownika` (229), `pobierzNazwePracownika` (241).
 - Święta i Wielkanoc NIE tutaj — w `grafik.js` (patrz `02-modules.md`).
 
-### ui.js (298)
+### ui.js (312)
 - Info-modal: `window.otworzModalInfo` (4), `window.zamknijModalInfo` (5); dropdown: `toggleDropdownMenu` (28), `zamknijDropdownMenu` (33); `toggleCollapsible` (40).
-- `ZAMYKANIE_OKIEN` (8) + `obsluzCofanie` (47) — mapa id okna → funkcja zamykająca dla przycisku Wstecz.
+- `ZAMYKANIE_OKIEN` (8) + `obsluzCofanie` (47) — mapa id okna → funkcja zamykająca dla przycisku Wstecz. **Rozszerzona (od 4e1b089): klucz `'modal-planogram-szczegoly': 'zamknijModalPlanogramu'`; fallback wybierający przycisk zamknięcia pomija elementy z `WyborZdjecia|otworzAparat` w `onclick` (linia ~187–195), by X w rogu nie otwierał aparatu.**
 - Fokus w modalu: `aktywnyModal` (137) + `MutationObserver` (141) przenoszą fokus i pilnują Tab; skip-link (199).
 - Offline: baner (216). Błędy: `mapaBledow` (226), `polskaTresc` (237), `window.opiszBlad` (245).
 - `window.powiadomienie` (254) = toast (NIE `pokazToast`); `window.alert` nadpisany (284) na toast błędu; `window.zPonowieniem` (287) — retry dla błędów sieci/uprawnień.

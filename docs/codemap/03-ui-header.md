@@ -1,6 +1,6 @@
 # 03-ui-header.md — UI, nagłówek, modale, nawigacja
 
-Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `a47c10e` (SHA kodu: feat(liczenie): dodano zdjęcia do wpisów — liczenie.js zdjęcia (probe doc, upload, finalny setDoc, sprzątanie), test-liczenie-zdjecia.js, test-liczenie-zdjecia-runtime.js, LICZENIE_MAX_ZDJECIA=2, storage.rules liczenie/{wpisId}).
+Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogram): X zamyka modal zamiast uruchamiać aparat — js/core/ui.js mapa zamykania + filtr WyborZdjecia/otworzAparat, index.html ui.js?v=20261211d, test-planogram-runtime.js).
 
 ---
 
@@ -52,9 +52,9 @@ Każdy moduł ma kontener `<div id="modul-<nazwa>" class="hidden">` (np. `#modul
 | config.js | `v=20261130a` (1864) |
 | firebase.js | `v=20261208a` (1887) |
 | native.js | `v=20261130a` (1891) |
-| utils.js | `v=20261202a` (1893) |
+| **utils.js** | **`v=20261211a` (1893)** |
 | storage-stats.js | `v=20261203a` (1894) |
-| ui.js | `v=20261204a` (1895) |
+| ui.js | `v=20261211d` (1895) |
 | settings.js | `v=20261203a` (1897) |
 | **router.js** | **`v=20261210a` (1898)** |
 | grafik.js | `v=20261203a` (1899) |
@@ -66,12 +66,12 @@ Każdy moduł ma kontener `<div id="modul-<nazwa>" class="hidden">` (np. `#modul
 | **wiadomosci.js** | **`v=20261210b` (1905)** |
 | marketing.js | `v=20261129b` (1906) |
 | finanse.js | `v=20261203b` (1907) |
-| **statystyki.js** | **`v=20261215g` (1908)** |
-| misje.js | `v=20261203a` (1909) |
+| **statystyki.js** | **`v=20261211b` (1908)** |
+| **misje.js** | **`v=20261211a` (1909)** |
 | planogramy.js | `v=20261215h` (1910) |
 | aparat.js | `v=20261215b` (1911) |
 | sprzatanie.js | `v=20261202c` (1912) |
-| liczenie.js | `v=20261211c` (1927) |
+| liczenie.js | `v=20261211c` (1913) |
 | raporty.js | `v=20261203a` (1914) |
 | sprzedaz.js | `v=20261202a` (1915) |
 | **notatki.js** | **`v=20261210d` (1916)** |

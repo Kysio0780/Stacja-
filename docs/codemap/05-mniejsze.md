@@ -1,6 +1,6 @@
 # 05-mniejsze.md — mniejsze moduły, Functions, tooling
 
-Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `a47c10e` (SHA kodu: feat(liczenie): dodano zdjęcia do wpisów — liczenie.js zdjęcia (probe doc, upload, finalny setDoc, sprzątanie), test-liczenie-zdjecia.js, test-liczenie-zdjecia-runtime.js, LICZENIE_MAX_ZDJECIA=2, storage.rules liczenie/{wpisId}).
+Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogram): X zamyka modal zamiast uruchamiać aparat — js/core/ui.js mapa zamykania + filtr WyborZdjecia/otworzAparat, index.html ui.js?v=20261211d, test-planogram-runtime.js).
 
 ---
 
@@ -140,6 +140,33 @@ Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `a47c10e` (SHA kodu: feat(liczeni
 - **Kluczowy mock Storage (129–133):** `uploadBytes` sprawdza `firestore.exists(liczenie/{wpisId})` — rzuca błąd, gdy dokument nie istnieje. To wymusza probe doc przed uploadem.
 
 ---
+
+## scripts/test-misje-statusy.js (298 linie) — testy statusów misji (Node VM)
+- Testuje usunięcie „zaliczone” i „do wyjaśnienia” z UI, bezpieczną obsługę starych dokumentów (neutralny „status”, bez zmian w bazie) oraz brak tych opcji w modalnej ramce edycji.
+- **Asercje statyczne:** brak definicji w `utils.js`, brak odwołań w `misje.js`, obecność `STATUSY_MISJI_LEGACY` i `STATUSY_MISJI_LEGACY_WIDOCZNE`, modal ma neutralną opcję „starszy status – wybierz nowy”, `index.html` nie ma `<option value="zaliczone">` ani `<option value="do wyjaśnienia">`, `statystyki.js` grupuje stare statusy jako „status”.
+- **Harness VM:** symuluje `zaladujMisje`, `otworzModalUniwersalnaMisja` dla admin/pracownik, sprawdza:
+  1. Lista: dwa stare dokumenty → badge „status”, etykiety nie pokazywane; zaległe NOWE → „po czasie” + zapis batch; stare dokumenty nie są zapisywane.
+  2. Modal admina dla legacy: brak etykiety starego statusu, neutralna opcja z pustym `value`, pozostałe statusy dostępne.
+  3. Modal pracownika dla legacy: analogicznie.
+  4. Normalny status („zrobione”) nadal działa.
+
+---
+
+## scripts/test-planogram-header.js (145 linie) — guard nagłówka modala planogramu (statyczny)
+- Sprawdza, że w nagłówku modala `#modal-planogram-szczegoly` (od początku do `#admin-planogram-edycja`) **nie ma** przycisków, pól input, wywołań `otworzAparatDlaPlanogramu`, atrybutów `capture`/`accept="image"`, niebieskiego okręgłego przycisku w markupie.
+- Weryfikuje obecność tytułu `#modal-planogram-tytul` i paska zwijania `planogram-szczegoly-zawartosc`.
+- Sprawdza, że `www/index.html` ma identyczny nagłówek co źródło.
+- Weryfikuje panel admina: selektor zdjęcia, `#admin-planogram-file`, przycisk „Dodaj wybrane zdjęcia”, przyciski Aparat/Galeria.
+- **Nowe asercje (od 4e1b089):** `ui.js` używa `ZAMYKANIE_OKIEN[overlay.id]` do zamykania, filtr `/WyborZdjecia|otworzAparat/i` pomija przycisk Aparat, planogram ma mapę na `zamknijModalPlanogramu`.
+
+---
+
+## scripts/test-planogram-runtime.js (247 linii) — test runtime modala planogramu (Playwright + Chromium)
+- Uruchamia **prawdziwy DOM/CSS/JS** modala planogramu w Chromium (mobile viewport 390×844, touch).
+- **17 asercji:** modal otwarty, przycisk X w prawym górnym rogu (≤80 px), klik w X zamyka modal (`hidden`), klik w X nie otwiera aparatu (`camera=0`), nie otwiera galerii/plus/zapis, nie klika ukrytego inputa file, siatka 160×160 px w rogu nie ma elementu kamery/file input, klik w dosławny róg nie otwiera aparatu/file, tryb admin: panel widoczny, X zamyka, legalny przycisk Aparat w panelu nadal działa.
+- **Sabotaż:** wstrzykuje przycisk kamery w rogu — test wykrywa, że kamera się otworzyła (FAIL na starym kodzie, PASS na naprawionym).
+- Wymagania: `npm i -D playwright` + `npx playwright install chromium` (projekt nie ma Playwrigha w zależnościach).
+- Na starym `ui.js` (X wybierał pierwszy przycisk z "zamknij" → Aparat) test kończy się 12/17 FAIL; na naprawionym 17/17 PASS.
 
 ## firestore.rules (114 linie) — Reguły bezpieczeństwa
 - `zalogowany()` (5), `jestAdminem()` (11) — rola `admin` w `uzytkownicy/{uid}`.

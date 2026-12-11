@@ -1,6 +1,6 @@
 # 99-gotchas.md — pułapki, niuanse, wiedza operacyjna
 
-Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `a47c10e` (SHA kodu: feat(liczenie): dodano zdjęcia do wpisów — liczenie.js zdjęcia (probe doc, upload, finalny setDoc, sprzątanie), test-liczenie-zdjecia.js, test-liczenie-zdjecia-runtime.js, LICZENIE_MAX_ZDJECIA=2, storage.rules liczenie/{wpisId}).
+Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogram): X zamyka modal zamiast uruchamiać aparat — js/core/ui.js mapa zamykania + filtr WyborZdjecia/otworzAparat, index.html ui.js?v=20261211d, test-planogram-runtime.js).
 
 ---
 
@@ -49,7 +49,9 @@ Każdy plik `<script defer src="...js?v=YYYYMMDDx">` — **zmień datę/sufiks p
 | **wiadomosci.js** | **`v=20261210b` (1905)** |
 | **notatki.js** | **`v=20261210d` (1916)** |
 | **deep-link.js (NOWY, Etap 1)** | **`v=20261210d` (1918)** |
-| statystyki.js | `v=20261215g` (1908) |
+| **utils.js** | **`v=20261211a` (1893)** |
+| **statystyki.js** | **`v=20261211b` (1908)** |
+| **misje.js** | **`v=20261211a` (1909)** |
 | planogramy.js | `v=20261215h` (1910) |
 | aparat.js | `v=20261215b` (1911) |
 | auth.js | `v=20261207a` (1922) |
