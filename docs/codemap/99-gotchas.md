@@ -1,6 +1,6 @@
 # 99-gotchas.md — pułapki, niuanse, wiedza operacyjna
 
-Data: 2026-12-10 (Europe/Warsaw). HEAD `main`: `5dab323` (SHA kodu: statystyki.js +436 linii, modal-dane-potwierdzenie zastępuje confirm/prompt, szacunki rozmiaru, cache-bust 20261215g, testy klient 29/128 + serwer 45/396, QA_FUNCTIONS_OK).
+Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `ddea977` (SHA kodu: Etap 1 deep link — deep-link.js (175 linii, polskie symbole), router.js baza hasha (150 linii), sw.js v31 push/notificationclick, send-push.js data.target, wiadomosci/notatki data.target, native-entry listenery, test-deep-link.js 210).
 
 ---
 
@@ -45,14 +45,17 @@ Każdy plik `<script defer src="...js?v=YYYYMMDDx">` — **zmień datę/sufiks p
 
 | Plik | Wersja (linia) |
 |------|----------------|
-| statystyki.js | `v=20261215g` (1902) |
-| aparat.js | `v=20261215b` (1905) |
-| notatki.js | `v=20261204e` (1910) |
-| wiadomosci.js | `v=20261208c` (1899) |
-| router.js | `v=20261207a` (1892) |
-| auth.js | `v=20261207a` (1914) |
+| **router.js** | **`v=20261210a` (1898)** |
+| **wiadomosci.js** | **`v=20261210b` (1905)** |
+| **notatki.js** | **`v=20261210d` (1916)** |
+| **deep-link.js (NOWY, Etap 1)** | **`v=20261210d` (1918)** |
+| statystyki.js | `v=20261215g` (1908) |
+| planogramy.js | `v=20261215h` (1910) |
+| aparat.js | `v=20261215b` (1911) |
+| auth.js | `v=20261207a` (1922) |
+| push.js | `v=20261130c` (1919) |
 
-**Dlaczego:** SW (`sw.js:7`, `spapp-shell-v30`) cacheuje `index.html` jako `./index.html` i pliki lokalne cache-first. Bez zmiany `v=` użytkownik dostaje starą wersję.
+**Dlaczego:** SW (`sw.js:7`, `spapp-shell-v31`) cacheuje `index.html` jako `./index.html` i pliki lokalne cache-first. Bez zmiany `v=` użytkownik dostaje starą wersję.
 
 ---
 
@@ -196,7 +199,7 @@ Bez tego każdy zalogowany mógł `setDoc(uzytkownicy/{uid}, { rola: 'admin' })`
 
 ## 13. `notatki` — admin-only (kafelek i widok też)
 
-**Plik:** `firestore.rules:67–69`, `router.js:94–97`.
+**Plik:** `firestore.rules:67–69`, `router.js:97–100`.
 
 ```js
 match /notatki/{dokument} {
@@ -245,17 +248,17 @@ const KOLEKCJE_ZE_ZDJECIAMI = ['planogramy', 'wiadomosci', 'sprzatanie'];
 
 ## 17. Router — jedyny dispatcher, `#menu` odpala badgi
 
-**Plik:** `js/core/router.js:5–29`.
+**Plik:** `js/core/router.js:5–116`.
 
 ```js
 window.addEventListener('hashchange', () => {
-  // 1. Ukryj wszystkie .modul-*
-  // 2. Pokaż jeden #modul-<hash>
-  // 3. Jeśli #menu → odpala wszystkie sprawdzPowiadomienia*Global()
+  // 1. hash z parametrem porównywany po BAZIE (8–9, przed ostatnim '/')
+  // 2. Ukryj wszystkie modul-* (10–12), pokaż jeden #modul-<baza>
+  // 3. Jeśli #menu → odpala wszystkie sprawdzPowiadomienia*Global() (22–32)
 });
 ```
 
-Moduły **muszą** wyeksportować `window.zaladuj<Modul>` i `window.sprawdzPowiadomienia<Modul>Global` (opcjonalnie). Brak `window.pokazWidokMiesieczny` (sprzedaz.js) = komunikat "moduł nie został załadowany" (router:37–43).
+Moduły **muszą** wyeksportować `window.zaladuj<Modul>` i `window.sprawdzPowiadomienia<Modul>Global` (opcjonalnie). Brak `window.pokazWidokMiesieczny` (sprzedaz.js) = komunikat "moduł nie został załadowany" (router:38–46).
 
 ---
 
@@ -315,9 +318,9 @@ Błąd zapisu = tylko `console.warn` (nie blokuje UI).
 
 ## 22. `sprzedaz.js` — `pokazWidokMiesieczny` wymagany przez router
 
-**Plik:** `js/modules/sprzedaz.js:30`, `router.js:37–43`.
+**Plik:** `js/modules/sprzedaz.js:30`, `router.js:38–46`.
 
-Jeśli `window.pokazWidokMiesieczny` nie istnieje (moduł nie załadowany), router pokazuje komunikat i wraca na `#menu`. Moduł ładuje się przez `<script defer src="js/modules/sprzedaz.js">` (index.html:1909).
+Jeśli `window.pokazWidokMiesieczny` nie istnieje (moduł nie załadowany), router pokazuje komunikat i wraca na `#menu`. Moduł ładuje się przez `<script defer src="js/modules/sprzedaz.js">` (index.html:1915).
 
 ---
 
@@ -331,7 +334,7 @@ Budżet kompresji = limit − rozmiar istniejących zdjęć w dokumencie. Nowe z
 
 ## 24. `tps.js` — filtr "ukryj przeterminowane" default TYLKO bez localStorage
 
-**Plik:** `js/modules/tps.js:33` (`sprawdzPowiadomieniaTpsGlobal`), `index.html:338–340`.
+**Plik:** `js/modules/tps.js:33` (`sprawdzPowiadomieniaTpsGlobal`), `index.html:346–348`.
 
 Checkbox `#tpsy-filtr-ukryj-przeterminowane` — `checked` default **tylko** gdy `!localStorage.getItem('tpsyFiltrUkryj')`. Ustawienie użytkownika (zapisane w localStorage) ma priorytet nad domyślnym.
 
@@ -376,6 +379,17 @@ Ikony: `icon-192.png`, `icon-512.png` w root. `start_url: "./index.html"`.
 
 ---
 
-## 30. `sw.js` — `spapp-shell-v30`, network-first nawigacja, cache-first pliki lokalne
+## 30. `sw.js` — `spapp-shell-v31`, network-first nawigacja, cache-first pliki lokalne
 
-Cache shell: `./index.html`, `./manifest.json`, ikony. Firebase/CDN/fonts = network-only (dane muszą być aktualne). Zmiana `CACHE` (7) = force refresh.
+Cache shell: `./index.html`, `./manifest.json`, ikony. Firebase/CDN/fonts = network-only (dane muszą być aktualne). Zmiana `CACHE` (7, v31) = force refresh. Push (26) → `notificationclick` (34) czyta `data.target` (36) i woła `postMessage({ typ: 'spapp-nawigacja', target })` (42) lub `openWindow('./index.html' + target)` (45).
+
+---
+
+## 31. Deep link (Etap 1) — cel powiadomienia jest JEDNORAZOWY i nie zapisuje go `received`
+
+**Pliki:** `js/core/deep-link.js`, `js/native-entry.js`, `sw.js`.
+
+- `pushNotificationReceived` (native-entry.js:31) **nie zapisuje celu** — cel powstaje tylko z `pushNotificationActionPerformed` (34) albo z hashchange.
+- `czytajZapisanyCel` (deep-link.js:85) **czyta i czyści** zapis (`spapp_cel_powiadomienia`, 88–89) — drugi odczyt da `null`; nie wołaj dwa razy.
+- Router porównuje hash **po bazie** (8–9, przed ostatnim `/`) — `#wiadomosci/w/x` otwiera moduł `wiadomosci`, a pełny element (czat) otwiera funkcja z `WYWOLOWANIE_Z_FUNKCJA` (deep-link.js:31).
+- Cel `#notatki/n/` wymaga roli `admin` (guard roli, deep-link.js:119) — zgodnie z regułą `notatki` admin-only.

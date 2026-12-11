@@ -1,6 +1,6 @@
 # 04-finanse.md — moduł Finanse (tylko admin)
 
-Data: 2026-12-10 (Europe/Warsaw). HEAD `main`: `5dab323` (SHA kodu: statystyki.js +436 linii, modal-dane-potwierdzenie zastępuje confirm/prompt, szacunki rozmiaru, cache-bust 20261215g, testy klient 29/128 + serwer 45/396, QA_FUNCTIONS_OK).
+Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `ddea977` (SHA kodu: Etap 1 deep link — deep-link.js (175 linii, polskie symbole), router.js baza hasha (150 linii), sw.js v31 push/notificationclick, send-push.js data.target, wiadomosci/notatki data.target, native-entry listenery, test-deep-link.js 210).
 
 Plik: `js/modules/finanse.js` (1130 linii). Zakładki: prognoza / rozliczenie / budżet — `window.przelaczTabFinanse` (1091) przełącza `#finanse-view-prognoza` (index.html:1655), `#finanse-view-rozliczenie` (1660), `#finanse-view-budzet` (1665) i woła odpowiedni `zaladuj*`.
 
@@ -34,7 +34,7 @@ Okresy: `finPobierzOkres` (117), `finPobierzOkresPrognozy` (138), `finZmienOkres
 ## Firestore
 
 - Kolekcje: `finanse_prognoza` (dokument per rok), `finanse_rozliczenie` (per `rok-MM`), `finanse_budzet` (per `rok-MM` + `rok-kolumny`), dodatkowo `plany_miesieczne`, `sprzedaz`, `grafiki`, `uzytkownicy`.
-- Uprawnienia: UI chowa moduł przed nie-adminami (router `#finanse` 98–101), ale reguły nie mają osobnego matcha — `finanse_prognoza`, `finanse_rozliczenie`, `finanse_budzet` są w `kolekcjaAplikacji` (`firestore.rules:44–46`), więc czyta i pisze każdy zalogowany. Nie traktuj ukrycia kafelka jako zabezpieczenia.
+- Uprawnienia: UI chowa moduł przed nie-adminami (router `#finanse` 101–104), ale reguły nie mają osobnego matcha — `finanse_prognoza`, `finanse_rozliczenie`, `finanse_budzet` są w `kolekcjaAplikacji` (`firestore.rules:44–46`), więc czyta i pisze każdy zalogowany. Nie traktuj ukrycia kafelka jako zabezpieczenia.
 
 ## CSS
 

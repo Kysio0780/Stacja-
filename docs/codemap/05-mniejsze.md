@@ -1,6 +1,6 @@
 # 05-mniejsze.md — mniejsze moduły, Functions, tooling
 
-Data: 2026-12-10 (Europe/Warsaw). HEAD `main`: `5dab323` (SHA kodu: statystyki.js +436 linii, modal-dane-potwierdzenie zastępuje confirm/prompt, szacunki rozmiaru, cache-bust 20261215g, testy klient 29/128 + serwer 45/396, QA_FUNCTIONS_OK).
+Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `ddea977` (SHA kodu: Etap 1 deep link — deep-link.js (175 linii, polskie symbole), router.js baza hasha (150 linii), sw.js v31 push/notificationclick, send-push.js data.target, wiadomosci/notatki data.target, native-entry listenery, test-deep-link.js 210).
 
 ---
 
@@ -12,7 +12,7 @@ Data: 2026-12-10 (Europe/Warsaw). HEAD `main`: `5dab323` (SHA kodu: statystyki.j
 - Bez daty (17): `grafik_obrazy`, `finanse_prognoza`, `finanse_rozliczenie`, `finanse_budzet`, `premia_konfiguracja`, `premie_dodatkowe`, `planogramy`, `prosby_o_zmiany`, `uzytkownicy`, `preferencje_uzytkownika`, `system_ustawienia` (chroniona), `zdjecia`, `pushObecnosc`, `pushTesty`, `pushTokens`, `pushWysylki`, `admin_data_jobs`.
 - Chronione (2): `system_ustawienia`, `admin_data_jobs`.
 
-### Główne funkcje (linie z `git show 5dab323:functions/src/admin-dane.js | grep -n`)
+### Główne funkcje (linie z `git show ddea977:functions/src/admin-dane.js | grep -n` — plik bez zmian od 5dab323)
 
 | Funkcja | Linia | Opis |
 |---------|-------|------|
@@ -92,10 +92,24 @@ Data: 2026-12-10 (Europe/Warsaw). HEAD `main`: `5dab323` (SHA kodu: statystyki.j
 
 ---
 
-## sw.js (68 linii) — Service Worker
-- Cache shell: `spapp-shell-v30` (7), pliki: `./index.html`, `./manifest.json`, ikony.
-- Strategia: nawigacja = network-first (fallback cache), pliki lokalne = cache-first + background refresh, Firebase/CDN/fonts = network-only.
-- Pułapka: zmiana `CACHE` (7) wymusza odświeżenie; `index.html` cacheowany jako `./index.html` (8, 36–44).
+## sw.js (91 linii) — Service Worker
+- Cache shell: `spapp-shell-v31` (7), lista `SHELL` (8): `./index.html`, `./manifest.json`, ikony.
+- **Push (26)**: `onpush` → payload `data` (30); **`notificationclick` (34)** czyta `target` (36) i nawiguje: `postMessage({ typ: 'spapp-nawigacja', target })` do klientów (42), a gdy brak okna — `openWindow('./index.html' + target)` (45). Klik obsłużony wspólnie z `deep-link.js` (message `spapp-nawigacja`, deep-link.js:166–171).
+- Strategia (fetch 50–91): nawigacja = network-first (59–70, fallback cache), pliki lokalne = cache-first + background refresh, Firebase/CDN/fonts = network-only.
+- Pułapka: zmiana `CACHE` (7, obecnie v31) wymusza odświeżenie; `index.html` cacheowany jako `./index.html` (8).
+
+---
+
+## scripts/send-push.js (398 linii) — wysyłka FCM (Node, service account)
+- Wspólny ładunek powiadomienia: `data: { typ: 'wiadomosc', target: String(ladunek.target || ''), watek: ... }` (177) — **target trafia do FCM**, by klik w powiadomienie mógł otworzyć wątek przez `deep-link.js`.
+- Target wątku budowany z `watekId` (298): `'#wiadomosci/w/' + encodeURIComponent(w.watekId)`, inaczej `'#wiadomosci'`.
+- Pułapka: `target` musi przejść do `notification.data.target` — web (sw.js:36) i APK (native-entry.js:36–38) czytają to samo pole; brak targetu = otwarcie modułu bez elementu.
+
+## scripts/test-deep-link.js (210 linii) — testy parsera celów (Node VM)
+- Uruchamia **prawdziwy** `window.parsujCel` z `js/core/deep-link.js` w hoście Node VM (`utworzSrodowiskoDeepLink` 32; `vm`, `fs`, `path` 7–9).
+- Asercje: `assert(warunek, opis)` (16) zbiera błędy do `bledne` (14); `sprawdzenieParsujCel` (52) porównuje wynik z oczekiwanym `{ modul, typ, klucz }`.
+- Przypadki (65+): `#wiadomosci`, `#notatki` (moduł, bez elementu), `#wiadomosci/w/watek-1`, `#notatki/n/notka-1` (pełny target), polskie znaki w kluczu (np. półka), pusty/nieznany → `null`.
+- Pułapka: test importuje plik klasycznie (bez ESM) — zmiana `deep-link.js` na moduł ES zepsuje VM; trzymaj symbole na `window`.
 
 ---
 
@@ -112,7 +126,7 @@ Data: 2026-12-10 (Europe/Warsaw). HEAD `main`: `5dab323` (SHA kodu: statystyki.j
 
 ---
 
-## Pliki NIEZNALEZIONE przy SHA `5dab323` (adnotacja, nie usuwać sekcji)
+## Pliki NIEZNALEZIONE przy SHA `5dab323` (adnotacja, nie usuwać sekcji; potwierdzone braki także przy `ddea977` — `git ls-tree -r ddea977`)
 
 Następujące pliki udokumentowane w wcześniejszych wersjach mapy **nie istnieją** w repo przy tym SHA (404 na raw.githubusercontent.com):
 - `js/core/config.js`, `auth.js`, `firestore.js`, `render.js`, `events.js`, `i18n.js`, `offline.js`

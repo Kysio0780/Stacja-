@@ -1,16 +1,16 @@
 # 01-core.md — warstwa `js/core/` + config
 
-Data: 2026-12-10 (Europe/Warsaw). HEAD `main`: `5dab323` (SHA kodu: statystyki.js +436 linii, modal-dane-potwierdzenie zastępuje confirm/prompt, szacunki rozmiaru, cache-bust 20261215g, testy klient 29/128 + serwer 45/396, QA_FUNCTIONS_OK).
+Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `ddea977` (SHA kodu: Etap 1 deep link — deep-link.js (175 linii, polskie symbole), router.js baza hasha (150 linii), sw.js v31 push/notificationclick, send-push.js data.target, wiadomosci/notatki data.target, native-entry listenery, test-deep-link.js 210).
 
 ---
 
-## Kolejność ładowania skryptów w `index.html` (linie 1858–1914)
+## Kolejność ładowania skryptów w `index.html` (linie 1864–1922)
 
-- config.js (1858), **inline `<script type="module">`** (1861–1878) importuje Firebase z CDN (10.8.0) i wystawia `window.FB` (1867–1876), w tym `getFunctions`/`httpsCallable` z `firebase-functions.js` (1866)
-- firebase.js (1881), state.js (1882), capacitor-native.js (1884), native.js (1885), utils.js (1887), storage-stats.js (1888), ui.js (1889), zoom.js (1890), settings.js (1891), router.js (1892)
-- grafik.js (1893), grafik-druk.js (1894), grafik-obecnosc.js (1895), tps.js (1896), premia.js (1897), pracownicy.js (1898), wiadomosci.js (1899), marketing.js (1900), finanse.js (1901), **statystyki.js (1902)**, misje.js (1903), planogramy.js (1904), aparat.js (1905), sprzatanie.js (1906), liczenie.js (1907), raporty.js (1908), sprzedaz.js (1909), notatki.js (1910), push.js (1911), czas-blokady.js (1912), tutorial.js (1913), auth.js (1914)
+- config.js (1864), **inline `<script type="module">`** (1867–1884) importuje Firebase z CDN (10.8.0) i wystawia `window.FB` (1874–1883), w tym `getFunctions`/`httpsCallable` z `firebase-functions.js` (1873)
+- firebase.js (1887), state.js (1888), capacitor-native.js vendor (1890), native.js (1891), utils.js (1893), storage-stats.js (1894), ui.js (1895), zoom.js (1896), settings.js (1897), router.js (1898, `v=20261210a`)
+- grafik.js (1899), grafik-druk.js (1900), grafik-obecnosc.js (1901), tps.js (1902), premia.js (1903), pracownicy.js (1904), wiadomosci.js (1905, `v=20261210b`), marketing.js (1906), finanse.js (1907), statystyki.js (1908, `v=20261215g`), misje.js (1909), planogramy.js (1910, `v=20261215h`), aparat.js (1911), sprzatanie.js (1912), liczenie.js (1913, bez wersji), raporty.js (1914), sprzedaz.js (1915), notatki.js (1916, `v=20261210d`), **deep-link.js (1918, `v=20261210d` — po modułach, przed push.js)**, push.js (1919, `v=20261130c`), czas-blokady.js (1920), tutorial.js (1921), auth.js (1922, `v=20261207a`); końcowy inline `<script>` (1925)
 
-**Między config.js a core:** jedyny inline `<script type="module">` (1861–1878) importuje Firebase z CDN (10.8.0) i wystawia `window.FB` (1867–1876), w tym `getFunctions`/`httpsCallable` z `firebase-functions.js` (1866).
+**Między config.js a core:** jedyny inline `<script type="module">` (1867–1884) importuje Firebase z CDN (10.8.0) i wystawia `window.FB` (1874–1883), w tym `getFunctions`/`httpsCallable` z `firebase-functions.js` (1873).
 
 - CSS: `<link>` w `index.html` linie 20–30 (`00-variables-themes` … `10-responsive`).
 
@@ -61,14 +61,27 @@ Data: 2026-12-10 (Europe/Warsaw). HEAD `main`: `5dab323` (SHA kodu: statystyki.j
 - `KOLEKCJE_ZE_ZDJECIAMI` (6) = `[planogramy, wiadomosci, sprzatanie]` — **Notatki NIE** (zdjęcia w Storage).
 - `policzZdjeciaWDokumencie` (13), `obliczRozmiarZdjecWBazie` (41), `wyswietlRozmiarZdjec` (61), cache `KLUCZ_CACHE_ROZMIARU` (7) + `TTL_CACHE_ROZMIARU_MS` (93 = 10 min), `window.odswiezRozmiarZdjec` (99), `window.odswiezRozmiarZdjecJesliAdmin` (125), `window.inicjalizujWskaznikMagazynu` (129).
 
-### router.js (141)
-- `hashchange` (5): najpierw ukrywa wszystkie `modul-*`, potem pokazuje jeden; `#menu` odpala badge'e wszystkich modułów (21–29); `#notatki` (94–97) i `#finanse` (98–101) bez admina wracają na `#menu`; `#sprzedaz` bez `pokazWidokMiesieczny` pokazuje komunikat o niezaładowanym module (37–43).
-- `window.otworzModul` (109) — jedyny dispatcher (`window.location.hash = '#' + nazwa`).
-- Układ menu: `MENU_WIDOK_KEY` (112 = `sklep_menu_widok`), `prawidlowyWidokMenu` (113), `zastosujWidokMenu` (116), `window.zmienWidokMenu` (122); tooltip/aria z nazwy kafelka (132–141).
+### router.js (150)
+- `hashchange` (5): hash z parametrem (`#wiadomosci/w/x`) porównywany po **bazie** (8–9: `const baza = slashIdx === -1 ? hash : hash.substring(0, slashIdx)`; brak funkcji `getHashBase`); najpierw ukrywa wszystkie `modul-*` (10–12), potem pokazuje jeden.
+- `#wiadomosci` (14–18) startuje/zatrzymuje nasłuch powiadomień (`uruchomNasluchPowiadomienWiadomosci` / `zatrzymajNasluchPowiadomienWiadomosci`).
+- `#menu`/pusty hash (20–33) odpala badge'e wszystkich modułów (22–32); dalej: `#tpsy` (34), `#sprzedaz` (38–46; bez `window.pokazWidokMiesieczny` komunikat 43–45), `#premia` (47), `#grafik` (57), `#misje` (64), `#wiadomosci` widok (68), `#marketing` (72), `#sprzatanie` (75), `#planogram` (81), `#pracownicy` (86), `#statystyki` (89), `#liczenie` (91), `#raporty` (94), `#notatki` (97–100, bez admina `#menu`), `#finanse` (101–104, bez admina `#menu`), `#dane` (105), `#dzien` (108–112).
+- `window.otworzModul` (118) — jedyny dispatcher (`window.location.hash = '#' + nazwa`).
+- Układ menu: `MENU_WIDOK_KEY` (121 = `sklep_menu_widok`), `prawidlowyWidokMenu` (122), `zastosujWidokMenu` (125), `window.zmienWidokMenu` (131); tooltip/aria z nazwy kafelka (141–150).
+
+### deep-link.js (175) — NOWY (Etap 1: cele powiadomień)
+- Cele jako hash `#modul[/typ/klucz]`: `KLUCZ_CELO_W_SESJONU` (6 = `spapp_cel_powiadomienia`), rejestr `CELE_POWIADOMIEN` (10, 16 wpisów: pola `modul`, `wzorzec`, `otworzElement`, `rola`; 9 z funkcją otwierającą, 7 modułów bez elementu — część Etap 3), mapa wywołań `WYWOLOWANIE_Z_FUNKCJA` (31).
+- `window.parsujCel` (46): `#modul` → `{modul, typ: null, klucz: null}`, `#modul/typ/klucz` → pełny obiekt (klucz dekodowany), pusty/nieznany → `null`.
+- Zapis/odczyt: `window.zapamietajCelPowiadomienia` (94; sessionStorage → localStorage, 77–78), `odczytajZapisanyCel` (81), `czytajZapisanyCel` (85; **czyta i czyści** zapis, 88–89 — cel jednorazowy).
+- `window.otworzZPowiadomienia` (112): `parsujCel` → `znajdzWpis` (100) → guard roli (119); niezalogowany → zapis celu (123); zalogowany → ustawia hash (127) i woła funkcję z `WYWOLOWANIE_Z_FUNKCJA` (130–132), po czym czyści zapis (135).
+- Start: IIFE (142–156) — cold start z hasha (145–147) albo z zapisanego celu (154–155, np. zapisanego przez native-entry przed załadowaniem pliku).
+- `hashchange` (159–162): po zalogowaniu auth.js wywołuje hashchange → odbiór zapisanego celu.
+- Service worker message (166–171): `spapp-nawigacja` z `data.target` (sw.js:42) → `otworzZPowiadomienia`.
+- Eksport dla testów: `window.CELE_POWIADOMIEN` (175). Testy: `scripts/test-deep-link.js` (→ `05-mniejsze.md`).
 
 ### native.js / native-entry.js
 - `window.NativeApp` (native.js:37): `isNative` (38), okna systemowe `oznaczOknoSystemowe` (40) / `zakonczOknoSystemowe` (41) / `czyTrwaOknoSystemowe` (42) / `czyByloOknoSystemowe` (44) / `skonsumujOknoSystemowe` (46), `czyDostepnaBiometria` (48), `zweryfikujBiometrie` (58), `zamknij` (74), `takePicture` (85); `window.zamknijAplikacje` (101). W przeglądarce wszystko zwraca `null`/`false` — funkcje są bezpieczne bez Capacitora.
 - `window.NativeBridge` (native-entry.js:12) — bundlowany przez esbuild do `js/vendor/capacitor-native.js` (Capacitor, Camera, Filesystem, Share, NativeBiometric, PushNotifications).
+- Nasłuch push w APK (native-entry.js, 48 linii, `js/native-entry.js`): `pushNotificationReceived` (31) to placeholder — **odbieranie nie zapisuje celu** (komentarz 28–30); `pushNotificationActionPerformed` (34) czyta `notif.data.target` (36) i woła `window.otworzZPowiadomienia(target)` (38), a gdy deep-link.js jeszcze niezaładowany — `zapiszCelZPowiadomienia` (39; funkcja 44, fallback `localStorage.setItem('spapp_cel_powiadomienia')` 46).
 
 ### czas-blokady.js (29)
 - Czysta logika UMD: `DOMYSLNY_PROG_MINUT` (12), `DOZWOLONE_PROGI` (13 = `[1,3,5]`), `prawidlowyProg` (15; stare 15 min → 5), `czyMinelaBezczynnosc` (22). Testy Node: `functions/src/testy.js` (44–47) wymaga tego pliku.
