@@ -1,16 +1,16 @@
 # 01-core.md — warstwa `js/core/` + config
 
-Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogram): X zamyka modal zamiast uruchamiać aparat — js/core/ui.js mapa zamykania + filtr WyborZdjecia/otworzAparat, index.html ui.js?v=20261211d, test-planogram-runtime.js).
+Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `cd480a9` (SHA kodu: feat(liczenie): wspolna siatka zdjec istniejacych i nowych w modalu - liczenie.js wspolny render/dataset.nowe, index.html liczenie.js?v=20261214a, css 09-modules-misc.css?v=20261214b).
 
 ---
 
-## Kolejność ładowania skryptów w `index.html` (linie 1864–1922)
+## Kolejność ładowania skryptów w `index.html` (linie 1876–1934)
 
-- config.js (1864), **inline `<script type="module">`** (1867–1884) importuje Firebase z CDN (10.8.0) i wystawia `window.FB` (1874–1883), w tym `getFunctions`/`httpsCallable` z `firebase-functions.js` (1873)
-- firebase.js (1887), state.js (1888), capacitor-native.js vendor (1890), native.js (1891), utils.js (1893, `v=20261211a`), storage-stats.js (1894), ui.js (1895, `v=20261211d`), zoom.js (1896), settings.js (1897), router.js (1898, `v=20261210a`)
-- grafik.js (1899), grafik-druk.js (1900), grafik-obecnosc.js (1901), tps.js (1902), premia.js (1903), pracownicy.js (1904), wiadomosci.js (1905, `v=20261210b`), marketing.js (1906), finanse.js (1907), statystyki.js (1908, `v=20261211b`), misje.js (1909, `v=20261211a`), planogramy.js (1910, `v=20261215h`), aparat.js (1911), sprzatanie.js (1912), liczenie.js (1913, bez wersji), raporty.js (1914), sprzedaz.js (1915), notatki.js (1916, `v=20261210d`), **deep-link.js (1918, `v=20261210d` — po modułach, przed push.js)**, push.js (1919, `v=20261130c`), czas-blokady.js (1920), tutorial.js (1921), auth.js (1922, `v=20261207a`); końcowy inline `<script>` (1925)
+- config.js (1876), **inline `<script type="module">`** (1879–1896) importuje Firebase z CDN (10.8.0) i wystawia `window.FB` (1886–1895), import `getFunctions`/`httpsCallable` z `firebase-functions.js` (1885)
+- firebase.js (1899), state.js (1900), capacitor-native.js vendor (1902), native.js (1903), utils.js (1905, `v=20261211a`), storage-stats.js (1906), ui.js (1907, `v=20261211d`), zoom.js (1908), settings.js (1909), router.js (1910, `v=20261210a`)
+- grafik.js (1911), grafik-druk.js (1912), grafik-obecnosc.js (1913), tps.js (1914), premia.js (1915), pracownicy.js (1916), wiadomosci.js (1917, `v=20261210b`), marketing.js (1918), finanse.js (1919), statystyki.js (1920, `v=20261215h`), misje.js (1921, `v=20261211a`), planogramy.js (1922, `v=20261215h`), aparat.js (1923), sprzatanie.js (1924), liczenie.js (1925, `v=20261211d`), raporty.js (1926), sprzedaz.js (1927), notatki.js (1928, `v=20261210d`), **deep-link.js (1930, `v=20261210d` — po modułach, przed push.js)**, push.js (1931, `v=20261130c`), czas-blokady.js (1932), tutorial.js (1933), auth.js (1934, `v=20261207a`); końcowy inline `<script>` (1937)
 
-**Między config.js a core:** jedyny inline `<script type="module">` (1867–1884) importuje Firebase z CDN (10.8.0) i wystawia `window.FB` (1874–1883), w tym `getFunctions`/`httpsCallable` z `firebase-functions.js` (1873).
+**Między config.js a core:** jedyny inline `<script type="module">` (1879–1896) importuje Firebase z CDN (10.8.0) i wystawia `window.FB` (1886–1895); import `getFunctions`/`httpsCallable` z `firebase-functions.js` jest w linii 1885.
 
 - CSS: `<link>` w `index.html` linie 20–30 (`00-variables-themes` … `10-responsive`).
 
@@ -23,7 +23,7 @@ Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogra
 - `window.FIREBASE_VAPID_KEY` (11) — klucz Web Push do FCM.
 - Brak `APP_CONFIG` i centralnej mapy kolekcji — nazwy kolekcji są wpisane w modułach (patrz `02-modules.md`, `04-finanse.md`).
 
-### firebase.js (31)
+### firebase.js (35)
 - Strażnik `window.FB` (4) — bez inline-modułu (np. offline) rzuca wyjątek o braku Firebase.
 - Destrukturyzacja `window.FB` (5–14) na nazwy globalne używane przez cały kod (`doc`, `getDocs`, `writeBatch`, `getMessaging`, `uploadBytes`, `httpsCallable`…).
 - `app` (16), `auth` (17), `storage` (18), `db` (23–31): `initializeFirestore` + `persistentLocalCache`/`persistentMultipleTabManager` (kolejka zapisów offline), fallback `getFirestore` w `catch`.
@@ -32,7 +32,7 @@ Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogra
 - `currentUserData` (4), `aktualneDaneSprzatania` (5), `aktualnyTabWiadomosci` (6), `aktualniePodgladanaWiadomosc` (7), `listaTowarowTps` (8), `DOMYSLNE_POLKI` (10).
 - To `let/const` w zakresie skryptu (nie `window.*`) — widoczne globalnie, ale nie tworzą `window.x`; nie nadpisuj ich przez `window`.
 
-### utils.js (244)
+### utils.js (242)
 - Daty: `formatujDateLokalna` (4), `pobierzDzisiejszaDateStr` (8), `ustawBiezacaDateWNaglowku` (12), `pobierzBiezacyOkresSystemowy` (94), `pobierzDateDoObiektu` (170), `formatujDateDoWyswietlenia` (199), `formatujDateCzasDoWyswietlenia` (205), `pobierzTimestamp` (211).
 - Szkielety i pusty stan: `szkieletListy` (22), `szkieletListyBezAvatara` (28), `pustyStan` (34).
 - Zdjęcia: `KOMPRESJA_MAX_DIM`/`KOMPRESJA_JAKOSC`/`KOMPRESJA_MAX_KB` (45–47), `kompresujObraz` (49) — canvas → JPEG, pętla do limitu KB.
@@ -43,9 +43,9 @@ Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogra
 ### ui.js (312)
 - Info-modal: `window.otworzModalInfo` (4), `window.zamknijModalInfo` (5); dropdown: `toggleDropdownMenu` (28), `zamknijDropdownMenu` (33); `toggleCollapsible` (40).
 - `ZAMYKANIE_OKIEN` (8) + `obsluzCofanie` (47) — mapa id okna → funkcja zamykająca dla przycisku Wstecz. **Rozszerzona (od 4e1b089): klucz `'modal-planogram-szczegoly': 'zamknijModalPlanogramu'`; fallback wybierający przycisk zamknięcia pomija elementy z `WyborZdjecia|otworzAparat` w `onclick` (linia ~187–195), by X w rogu nie otwierał aparatu.**
-- Fokus w modalu: `aktywnyModal` (137) + `MutationObserver` (141) przenoszą fokus i pilnują Tab; skip-link (199).
-- Offline: baner (216). Błędy: `mapaBledow` (226), `polskaTresc` (237), `window.opiszBlad` (245).
-- `window.powiadomienie` (254) = toast (NIE `pokazToast`); `window.alert` nadpisany (284) na toast błędu; `window.zPonowieniem` (287) — retry dla błędów sieci/uprawnień.
+- Fokus w modalu: `aktywnyModal` (137) + `MutationObserver` (141) przenoszą fokus i pilnują Tab; skip-link (213).
+- Offline: baner (230). Błędy: `mapaBledow` (240), `polskaTresc` (251), `window.opiszBlad` (259).
+- `window.powiadomienie` (268) = toast (NIE `pokazToast`); `window.alert` nadpisany (298) na toast błędu; `window.zPonowieniem` (301) — retry dla błędów sieci/uprawnień.
 
 ### zoom.js (83)
 - `window.otworzZoomZdjecia` (11), `window.zamknijZoomZdjecia` (25), `updateImageTransform` (33) — pinch/pan na `#modal-zoom-zdjecia`; CSS `08-modals-zoom-gallery.css`.
@@ -85,7 +85,7 @@ Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogra
 
 ### czas-blokady.js (29)
 - Czysta logika UMD: `DOMYSLNY_PROG_MINUT` (12), `DOZWOLONE_PROGI` (13 = `[1,3,5]`), `prawidlowyProg` (15; stare 15 min → 5), `czyMinelaBezczynnosc` (22). Testy Node: `functions/src/testy.js` (44–47) wymaga tego pliku.
-- Timer i nakładka blokady są w `auth.js`: `zaplanujTimerBezczynnosci` (67), `rejestrujSluchaczeBezczynnosci` (225), `ustawBlokadeTresci` (121), `pokazBlokadeBiometryczna` (133), `ukryjBlokadeBiometryczna` (154), `ustawWstepnaBlokade` (412).
+- Timer i nakładka blokady są w `auth.js`: `zaplanujTimerBezczynnosci` (67), `rejestrujSluchaczeBezczynnosci` (225), `ustawBlokadeTresci` (121), `pokazBlokadeBiometryczna` (133), `ukryjBlokadeBiometryczna` (154), `ustawWstepnaBlokade` (424).
 
 ### CSS Core (`css/`)
 - `00-variables-themes.css` (zmienne, motywy, `--obecnosc-*`), `01-base.css`, `02-forms-buttons.css`, `03-layout-header.css`, `04-menu-tiles.css`, `05-tables.css`, `06-grafik.css`, `07-components.css`, `08-modals-zoom-gallery.css`, `09-modules-misc.css`, `10-responsive.css` — kolejność w `index.html` (20–30).

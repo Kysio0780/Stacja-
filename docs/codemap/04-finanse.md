@@ -1,8 +1,8 @@
 # 04-finanse.md — moduł Finanse (tylko admin)
 
-Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `a47c10e` (SHA kodu: feat(liczenie): dodano zdjęcia do wpisów — liczenie.js zdjęcia (probe doc, upload, finalny setDoc, sprzątanie), test-liczenie-zdjecia.js, test-liczenie-zdjecia-runtime.js, LICZENIE_MAX_ZDJECIA=2, storage.rules liczenie/{wpisId}).
+Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `cd480a9` (SHA kodu: feat(liczenie): wspolna siatka zdjec istniejacych i nowych w modalu - liczenie.js wspolny render/dataset.nowe, index.html liczenie.js?v=20261214a, css 09-modules-misc.css?v=20261214b).
 
-Plik: `js/modules/finanse.js` (1130 linii). Zakładki: prognoza / rozliczenie / budżet — `window.przelaczTabFinanse` (1091) przełącza `#finanse-view-prognoza` (index.html:1655), `#finanse-view-rozliczenie` (1660), `#finanse-view-budzet` (1665) i woła odpowiedni `zaladuj*`.
+Plik: `js/modules/finanse.js` (1130 linii). Zakładki: prognoza / rozliczenie / budżet — `window.przelaczTabFinanse` (1091) przełącza `#finanse-view-prognoza` (index.html:1758), `#finanse-view-rozliczenie` (1763), `#finanse-view-budzet` (1768) i woła odpowiedni `zaladuj*`.
 
 Stałe: `FIN_KATEGORIE` (8–12: kawa, hd, sklep), `FIN_KOSZTY` (14–30: VAT, PIT4/5, wynagrodzenia, ZUS, leasing, …), kolekcje `finanse_prognoza` (32), `finanse_rozliczenie` (33), `finanse_budzet` (34).
 
@@ -17,7 +17,7 @@ Okresy: `finPobierzOkres` (117), `finPobierzOkresPrognozy` (138), `finZmienOkres
 ## Rozliczenie wynagrodzeń
 
 - `window.zaladujFinanseRozliczenie` (492): `Promise.all` — `finPobierzRozliczenie` (431) per miesiąc, `pobierzListePracownikow`, prognoza roku, `grafiki/{rok-MM}` (503–505); podział UoP / zlecenie przez `finCzyZlecenie` (458, pole `umowa`).
-- Domyślne podstawy/stawki z Pracowników: `finZapiszDomyslneRozliczenie` (443) — jeden `setDoc({merge:true})` na dokument miesiąca; wartości zbierane w `domyslneMiesiaca` (538–539) / `domyslneMiesiaca` (521), zapisywane po renderze (646–657), przy `false` jeden `alert`. Koszty pracodawcy UoP: `FIN_KOSZTY_PRACODAWCY` (455 = 1,2048).
+- Domyślne podstawy/stawki z Pracowników: `finZapiszDomyslneRozliczenie` (443) — jeden `setDoc({merge:true})` na dokument miesiąca; wartości zbierane w `domyslneMiesiaca` (538–539) / `domyslneMiesiecy` (521), zapisywane po renderze (646–657), przy `false` jeden `alert`. Koszty pracodawcy UoP: `FIN_KOSZTY_PRACODAWCY` (455 = 1,2048).
 - Pre-pass wierszy: `przygotujUop` (540) / `przygotujUz` (548) → `wierszeUop`/`wierszeUz` (559–560), sumy startowe (562–570); `finWynagrodzeniePracownika` (463), `finGodzinyZGrafiku` (478).
 - Po zmianie pola: `window.przeliczRozliczenie` (666). Zapis pola: `window.zapiszFinanseRozliczenie` (747) — `setDoc(finanse_rozliczenie/{rok-MM}, {pracownicy:{id:{pole}}}, {merge:true}` na jedno pole, bez batcha; błąd = `alert` (`finNormalizujPole` 743).
 

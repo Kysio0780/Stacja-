@@ -1,10 +1,10 @@
 # 05-mniejsze.md — mniejsze moduły, Functions, tooling
 
-Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogram): X zamyka modal zamiast uruchamiać aparat — js/core/ui.js mapa zamykania + filtr WyborZdjecia/otworzAparat, index.html ui.js?v=20261211d, test-planogram-runtime.js).
+Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `cd480a9` (SHA kodu: feat(liczenie): wspolna siatka zdjec istniejacych i nowych w modalu - liczenie.js wspolny render/dataset.nowe, index.html liczenie.js?v=20261214a, css 09-modules-misc.css?v=20261214b).
 
 ---
 
-## functions/src/admin-dane.js (1356 linii) — Callable Functions dla narzędzia Dane
+## functions/src/admin-dane.js (1355 linii) — Callable Functions dla narzędzia Dane
 
 ### Katalog kolekcji — `KATALOG_KOLEKCJI` (217–293)
 36 wpisów, **2 chronione** (`protected: true`):
@@ -43,7 +43,7 @@ Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogra
 - **`isCollectionAllowed` odrzuca TYLKO `protected === true`** — guard `hasDateSupport` usunięty z `startAdminDataDeleteAll` (dawniej odrzucał też kolekcje z datami).
 - Callable zwracają **`invalid-argument`** (nie `permission-denied`) z komunikatem `Nieznana lub niedozwolona kolekcja: <nazwa>.` dla chronionych i nieistniejących.
 - `zliczDokumenty` używa `AggregateQuery.get()` (nie `count()` bezpośrednio) — patrz `99-gotchas.md` punkt 1.
-- Katalog = 34 wpisy (2 chronione). `system_ustawienia` i `admin_data_jobs` to jedyne z `protected: true`.
+- Katalog = 36 wpisów (2 chronione). `system_ustawienia` i `admin_data_jobs` to jedyne z `protected: true`.
 
 ---
 
@@ -53,12 +53,39 @@ Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogra
 
 ---
 
-## push.js (175 linii) — Rejestracja tokenu FCM
-- `zapiszTokenPush` (152), `zarejestrujNatywnyPush` (68), `poprosOPowiadomieniaPush` (128), `usunTokenPush` (175), `pushDostepny` (24).
-- Firestore: `pushTokens`. Zależność: `window.NativeBridge.PushNotifications` (native-entry.js).
-- Native: `window.NativeBridge.PushNotifications.register()` → token → `zapiszTokenPush`.
-- Web: `getMessaging().getToken()` → `zapiszTokenPush`.
-- Pułapka: token jest unikalny per urządzenie/przeglądarka; usuwanie (`usunTokenPush`) czyści `pushTokens/{tokenId}`.
+## functions/src/index.js (257 linii) — wejście Functions (triggery + callable)
+- Inicjalizacja: import SDK v2 (5–9), importy z `./admin-dane` (11–21), `./logika` (23), `./notatki` (24), `./kontekst` (25); `initializeApp()` (27), `db = getFirestore()` (28), wspólne `OPCJE` (~32).
+- Triggery FCM na zapis dokumentu: `wyslijNowaWiadomosc` (38, `wiadomosci/{docId}`), `wyslijNowaMisje` (54, `misje/{docId}`), `wyslijZmianeStatusuMisji` (72, `misje/{docId}` update), `wyslijPublikacjeGrafiku` (92, `grafiki/{miesiac}`), `wyslijNowyMarketing` (113, `marketing/{docId}`), `wyslijRyzykoStockout` (132, `raporty_paliwa/{data}`).
+- Callable (region `europe-central2`) re-eksportują `admin-dane.js`: `startAdminDataAnalysis` (168), `advanceAdminDataJob` (176), `listAdminDataJobs` (184), `startAdminDataDelete` (192), `listAdminDataRecords` (200), `deleteAdminDataRecord` (208), `startAdminDataDeleteAll` (216), `getAdminDataSummary` (224).
+- Harmonogram: `wyslijPrzypomnieniaNotatek` (236) — `onSchedule 0 9,13 * * *`, `timeZone Europe/Warsaw`, `timeoutSeconds 300`; bierze adminów z `uzytkownicy`, notatki `status == 'niezrealizowana'` i woła `przetworzPrzypomnieniaNotatek`.
+- Pułapka: nowy trigger dodajesz tutaj (re-eksport), a logikę trzymaj w `logika.js`/`notatki.js` — te pliki są testowane bez deployu.
+
+---
+
+## functions/src/logika.js (134 linie) — czysta logika wysyłki FCM
+- Stałe: `MAX_OBECNOSCI_MS` (5 = 120000), `IKONA_DOMYSLNA` (6), `BADGE_DOMYSLNE` (7), `BLEDNE_TOKENY` (8; m.in. `messaging/registration-token-not-registered`, `requested entity was not found`), `TRESC_NOWEJ_MISJI` (130 = `'Masz nowe zadanie'`).
+- Pomocnicze: `maskToken` (17, maskuje token w logach), `czasMili` (22), `czyWygasly` (32), `uniq` (37).
+- `wyslijDoOdbiorcow(ctx, opcje)` (41) — zbiera tokeny, wysyła przez `ctx.wyslij`, usuwa martwe tokeny z `pushTokens`.
+- Pułapka: brak importów Firebase (ctx wstrzykiwany) — dzięki temu `functions/src/testy.js` testuje to bez deployu; nie dodawaj tu `require('firebase-admin')`.
+
+---
+
+## functions/src/kontekst.js (74 linie) — adapter Admin SDK
+- `utworzKontekst(db)` (7) zwraca obiekt operacji dla `logika.js`/`notatki.js`: `log` (10), `getDoc` (12), `listaTokenow` (17), `listaUzytkownikow` (23), `rezerwuj` (29, transakcja), `usunRezerwacje` (38), `oznaczPrzypomnienieNotatki` (42), `usunToken` (48), `wyslij` (52, `getMessaging()`).
+- Pułapka: `rezerwuj`/`usunRezerwacje` to jedyne miejsce, gdzie zapisy idą w transakcji — chronią przed podwójną wysyłką powiadomienia.
+
+---
+
+## functions/src/notatki.js (181 linii) — przypomnienia notatek (serwer)
+- Stałe: `STREFA_NOTATEK` (10 = `Europe/Warsaw`), `GODZINY_PRZYPOMNIEN` (11 = `['9:00','13:00']`), `OPCJE_DNI` (12 = `[5,3,2,1,0]`), `ETYKIETY_OPCJI` (13).
+- Czas: `formatStrefy` (21), `parsujGodzine` (28), `offsetStrefyMs` (36), `czasLokalnyNaMs` (49), `dzisiejszeCzesciStrefy` (61), `dataIsoCzesci` (69).
+- Logika: `opcjePrzypomnien` (76), `roznicaDni` (81), `przypomnieniaDoWyslania(notatka, terazMs)` (93), `dokumentWysylki` (129), `przetworzPrzypomnieniaNotatek(ctx, notatki, odbiorcy, opcje)` (134).
+- Pułapka: klient (`js/modules/notatki.js`) liczy przypomnienia lokalnie tymi samymi zasadami — zmiana `OPCJE_DNI`/godzin wymaga zmiany w obu plikach i w mapie.
+
+---
+
+## push.js — patrz `02-modules.md` (228 linii, rejestracja tokenu FCM)
+- Sekcja kanoniczna jest w `02-modules.md` (moduł aplikacji); tutaj tylko wskaźnik, żeby nie dublować symboli.
 
 ---
 
@@ -113,22 +140,24 @@ Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogra
 
 ---
 
-## scripts/test-liczenie-zdjecia.js (102 linie) — testy statyczne zdjęć w liczeniu
+## scripts/test-liczenie-zdjecia.js (129 linii) — testy statyczne zdjęć w liczeniu
 - Sprawdza **kod źródłowy** (`liczenie.js`, `index.html`, `storage.rules`) bez uruchamiania Firebase — tylko asercje na tekstach (`assert` z `process.exitCode`).
 - **Krytyczne asercje:**
   1. Model: `LICZENIE_MAX_ZDJECIA = 2`, `normalizujZdjecia` tnie do max 2, wymaga `{url, sciezka}`.
   2. Zapis: `setDoc(docRef, dane)` bez merge, probe doc przed uploadem (`if (isNowy) await setDoc(docRef, daneBezZdjec)` przed `wgrajZdjecieLiczenia`), `addDoc` nie używane.
   3. Kolejność: probe index < upload index (asercja 54–55).
   4. Sprzątanie: `wgraneSciezki` zbierane, `deleteDoc` probe w catch, `usunPlikZdjeciaLiczenia` dla każdego pliku.
-  5. UI: slot ma stabilny indeks (`dataset.slot = String(indeks)`), limit liczy `aktualneZdjecia().length + liczenieZdjecieNowe.length`.
-  6. Storage rules: match `/liczenie/{wpisId}/{plik}`, limit 2 MB, contentType `image/(jpeg|png|webp)`, delete tylko admin.
+  5. UI: istniejące mają stabilny indeks (`dataset.slot = String(indeks)`), nowe osobny (`dataset.nowe = String(indeks)`), limit liczy sumę; wspólny render i `usunNoweZdjecieLiczeniaSlot`; input czyszczony po wyborze (`pole.value = ''`).
+  6. Układ: brak inline `img.style.height = '64px'`; CSS `#liczenie-zdjecie-istniejace` flex/wrap, slot 96px w kolumnie, img `aspect-ratio: 1 / 1`, przycisk 32px, `@media (max-width: 390px)` skraca etykietę do „Usuń”.
+  7. Cache-bust: `09-modules-misc.css?v=20261214b`, `liczenie.js?v=20261214a`; Storage rules: match `/liczenie/{wpisId}/{plik}`, limit 2 MB, contentType `image/(jpeg|png|webp)`, delete tylko admin.
 
 ---
 
-## scripts/test-liczenie-zdjecia-runtime.js (364 linie) — testy uruchomieniowe (Node VM)
+## scripts/test-liczenie-zdjecia-runtime.js (406 linii) — testy uruchomieniowe (Node VM)
 - Uruchamia **prawdziwe funkcje** `liczenie.js` w `vm.createContext` z podstawionymi zależnościami (Firebase, Storage, kompresja).
-- **Scenariusze (9):**
+- **Scenariusze (10):**
   1. Dodawanie 2 zdjęć przez kompresję → `liczenieZdjecieNowe`; 3. odrzucone limitem.
+  1b. Wspólna siatka: istniejące + nowe przed zapisem, bez duplikatu; sekcja dodawania ukryta przy limicie.
   2. Usuwanie zdjęć po pierwszym: indeks slotu **nie przestawia się** (slot 1 zostaje slotem 1).
   3. Błąd na probe: brak dokumentu, brak plików, brak sprzątania.
   4. Edycja bez zmian zdjęć: 1 zapis, zdjęcia zachowane, 0 plików usuniętych.
@@ -137,11 +166,19 @@ Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogra
   6. Edycja: usuń 1 zdjęcie w UI → zapis → zostaje drugie, plik pierwszego do sprzątania.
   7. Edycja: usuń oba zdjęcia (kolejno) → zapis → 0 zdjęć, oba pliki do sprzątania (stary błąd zostawiał drugie).
   9. Ścieżka spoza `liczenie/` nie idzie do usunięcia; poprawna tak.
-- **Kluczowy mock Storage (129–133):** `uploadBytes` sprawdza `firestore.exists(liczenie/{wpisId})` — rzuca błąd, gdy dokument nie istnieje. To wymusza probe doc przed uploadem.
+- **Kluczowy mock Storage (133–139):** `uploadBytes` sprawdza `firestore.exists(liczenie/{wpisId})` — rzuca błąd, gdy dokument nie istnieje. To wymusza probe doc przed uploadem.
 
 ---
 
-## scripts/test-misje-statusy.js (298 linie) — testy statusów misji (Node VM)
+## scripts/test-liczenie-uklad-runtime.js (205 linii) — testy układu zdjęć (Playwright + Chromium)
+- Ładuje **prawdziwe CSS** (11 plików), `js/core/utils.js` i `js/modules/liczenie.js` w Chromium; bez zainstalowanego Playwright kończy się kodem 2 z komunikatem.
+- **Szerokości 360/390/480 px:** 1 istniejące + 1 nowe w jednej siatce poziomo (y równy, odstęp ≥6), miniaturka 96x96, przycisk pod zdjęciem 96x32, sekcja dodawania ukryta przy 2/2.
+- **Zachowanie:** klik w miniaturkę otwiera zoom; usunięcie nowego nie otwiera zoomu, zostawia istniejące i przywraca sekcję dodawania przy 1/2; 2 istniejące i 2 nowe układają się poziomo.
+- **≤390 px:** przycisk ma `font-size: 0` i etykietę „Usuń” z `::after`; przy 390 px zapisuje screenshot do `C:/Users/Komputer/OpenBot/Shared/Transfers/92e7876a-…/liczenie-uklad-390.png`.
+
+---
+
+## scripts/test-misje-statusy.js (241 linii) — testy statusów misji (Node VM)
 - Testuje usunięcie „zaliczone” i „do wyjaśnienia” z UI, bezpieczną obsługę starych dokumentów (neutralny „status”, bez zmian w bazie) oraz brak tych opcji w modalnej ramce edycji.
 - **Asercje statyczne:** brak definicji w `utils.js`, brak odwołań w `misje.js`, obecność `STATUSY_MISJI_LEGACY` i `STATUSY_MISJI_LEGACY_WIDOCZNE`, modal ma neutralną opcję „starszy status – wybierz nowy”, `index.html` nie ma `<option value="zaliczone">` ani `<option value="do wyjaśnienia">`, `statystyki.js` grupuje stare statusy jako „status”.
 - **Harness VM:** symuluje `zaladujMisje`, `otworzModalUniwersalnaMisja` dla admin/pracownik, sprawdza:
@@ -152,7 +189,11 @@ Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogra
 
 ---
 
-## scripts/test-planogram-header.js (145 linie) — guard nagłówka modala planogramu (statyczny)
+## scripts/test-planogram-modal.js (57 linii) — testy statyczne modala planogramu
+- Asercje na źródłach (bez Firebase/sieci): badge „zmieniono dzisiaj” per półka w `planogramy.js`, pasek zwijania na górze modala (index.html), temat wiadomości opcjonalny (`wiadomosci.js`).
+- Uruchomienie: `node scripts/test-planogram-modal.js`; porównuje teksty w plikach, więc zmiana treści komunikatu wymaga aktualizacji testu.
+
+## scripts/test-planogram-header.js (60 linii) — guard nagłówka modala planogramu (statyczny)
 - Sprawdza, że w nagłówku modala `#modal-planogram-szczegoly` (od początku do `#admin-planogram-edycja`) **nie ma** przycisków, pól input, wywołań `otworzAparatDlaPlanogramu`, atrybutów `capture`/`accept="image"`, niebieskiego okręgłego przycisku w markupie.
 - Weryfikuje obecność tytułu `#modal-planogram-tytul` i paska zwijania `planogram-szczegoly-zawartosc`.
 - Sprawdza, że `www/index.html` ma identyczny nagłówek co źródło.
@@ -168,9 +209,32 @@ Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogra
 - Wymagania: `npm i -D playwright` + `npx playwright install chromium` (projekt nie ma Playwrigha w zależnościach).
 - Na starym `ui.js` (X wybierał pierwszy przycisk z "zamknij" → Aparat) test kończy się 12/17 FAIL; na naprawionym 17/17 PASS.
 
-## firestore.rules (114 linie) — Reguły bezpieczeństwa
+## scripts/configure-signing.js (36 linii) — podpis release dla APK
+- Dopisuje do `android/app/build.gradle` (generowanego przez Capacitora) blok `signingConfigs { release }` i `buildTypes.release.signingConfig`.
+- Uruchamiany tylko przy builcie release z sekretami podpisu; idempotentny (`if (!src.includes('signingConfigs'))`).
+- Pułapka: katalog `android/` nie jest w repo — skrypt działa dopiero po `npx cap add android`.
+
+## scripts/prepare-web.js (46 linii) — budowa `www/` dla Capacitora
+- Kopiuje pliki aplikacji do `www/` i dobudowuje `js/vendor/capacitor-native.js` przez `esbuild` (źródło: `js/native-entry.js`).
+- Uruchamiany przed `npx cap copy/sync`; `www/` jest w `.gitignore` (patrz `99-gotchas.md` punkt 7).
+
+## scripts/test-chat-title.js (74 linii) — test tytułu czatu (Node VM)
+- Sprawdza, że lista czatów i badge wiadomości pokazują oczekiwany tytuł wątku (asercje na `innerHTML`/klasach atrapy DOM).
+- Bez Firebase i sieci; uruchomienie `node scripts/test-chat-title.js`.
+
+## scripts/test-firestore-rules.js (130 linii) — reguły TPS na emulatorze
+- Wymaga emulatora Firestore (Java): `firebase emulators:exec --only firestore "node scripts/test-firestore-rules.js"`.
+- Sprawdza wzorzec admina (`uzytkownicy/{uid}.rola == 'admin'`) i uprawnienia `tpsy` (delete tylko admin).
+- Pułapka: nie uruchamiaj bez emulatora — test łączy się z lokalnym portem i kończy błędem połączenia.
+
+## Pliki konfiguracyjne (firebase.json, package.json, storage.rules)
+- `firebase.json`: `firestore.rules` i `storage.rules` jako źródła reguł, `functions.source = functions`, `runtime nodejs22`, emulator Firestore na porcie 8080 (UI wyłączone).
+- `package.json` (root): skrypty `test:chat-title`, `prepare:web`, `build:apk` (`prepare:web` → `cap sync android` → `gradlew assembleDebug`); `devDependencies` = Capacitor 6 + `esbuild` (bundling `native-entry.js`).
+- Pułapka: `functions/package.json` ma osobne zależności i własny `npm test` — dwa `node_modules` w repo.
+
+## firestore.rules (113 linii) — Reguły bezpieczeństwa
 - `zalogowany()` (5), `jestAdminem()` (11) — rola `admin` w `uzytkownicy/{uid}`.
-- `kolekcjaAplikacji(kolekcja)` (22) — 25 nazw (bez `tpsy`, `notatki`, `pushTokens`, `pushObecnosc`, `pushWysylki`).
+- `kolekcjaAplikacji(kolekcja)` (22) — 24 nazwy (bez `tpsy`, `notatki`, `pushTokens`, `pushObecnosc`, `pushWysylki`).
 - `tpsy` (52): read/create/update zalogowani, delete admin.
 - `uzytkownicy` (61): read zalogowani, write admin (escalation guard).
 - `notatki` (67): read/write admin.

@@ -1,6 +1,6 @@
 # 99-gotchas.md — pułapki, niuanse, wiedza operacyjna
 
-Data: 2026-12-11 (Europe/Warsaw). HEAD `main`: `4e1b089` (SHA kodu: fix(planogram): X zamyka modal zamiast uruchamiać aparat — js/core/ui.js mapa zamykania + filtr WyborZdjecia/otworzAparat, index.html ui.js?v=20261211d, test-planogram-runtime.js).
+Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `cd480a9` (SHA kodu: feat(liczenie): wspolna siatka zdjec istniejacych i nowych w modalu - liczenie.js wspolny render/dataset.nowe, index.html liczenie.js?v=20261214a, css 09-modules-misc.css?v=20261214b).
 
 ---
 
@@ -96,9 +96,9 @@ window.daneZamknijModalPotwierdzenie();  // reject(Error('Anulowano'))
 window.danePotwierdzModal();  // resolve() lub nowy Promise czekający na poprawną nazwę
 ```
 
-**Stan:** `danePotwierdzenieStan` (1426) = `{ typ, nazwa, id?, resolve, reject }`. Czyszczony w `daneZamknijModalPotwierdzenie` i przy sukcesie.
+**Stan:** `danePotwierdzenieStan` (1430) = `{ typ, nazwa, id?, resolve, reject }`. Czyszczony w `daneZamknijModalPotwierdzenie` i przy sukcesie.
 
-**Pułapka:** w trybie `wszystkie` błąd walidacji **nie rozstrzyga promise** — zwraca nowy Promise czekający na kolejną próbę (1505–1507). Użytkownik musi wpisać poprawnie lub kliknąć Anuluj.
+**Pułapka:** w trybie `wszystkie` błąd walidacji **nie rozstrzyga promise** — zwraca nowy Promise czekający na kolejną próbę (1509–1511). Użytkownik musi wpisać poprawnie lub kliknąć Anuluj.
 
 ---
 
@@ -109,7 +109,7 @@ window.danePotwierdzModal();  // resolve() lub nowy Promise czekający na popraw
 | Klient (admin Dane) | **29** | **128** | `scripts/test-admin-dane-client.js` (VM + mocki `httpsCallable`) |
 | Serwer (admin-dane.js) | **45** | **396** | `functions/src/testy.js` (Node, `QA_FUNCTIONS_OK` = exit code 0) |
 
-**Mock callable (klient):** `httpsCallable` atrapa zwraca `{ data: payload }` — symuluje Firebase SDK 10 modular (odpakowuje `{ data }` w `daneWywolajDane`:649).
+**Mock callable (klient):** `httpsCallable` atrapa zwraca `{ data: payload }` — symuluje Firebase SDK 10 modular (odpakowuje `{ data }` w `daneWywolajDane`:671).
 
 **Uruchamianie:** `npm test` w `functions/` (serwer), otwarcie `scripts/test-admin-dane-client.html` w przeglądarce (klient).
 
@@ -125,7 +125,7 @@ window.danePotwierdzModal();  // resolve() lub nowy Promise czekający na popraw
 
 **Plik:** `index.html:586` — `<div id="modal-dane-kolekcja-blad" class="error hidden" aria-live="polite">`.
 
-**Kod:** `statystyki.js` linie 1190, 1234, 1258, 1315, 1376, 1384, 1397 — wszystkie `document.getElementById('modal-dane-kolekcja-blad')`.
+**Kod:** `statystyki.js` linie 1194, 1238, 1262, 1319, 1380, 1388, 1401 — wszystkie `document.getElementById('modal-dane-kolekcja-blad')`.
 
 **Dawno:** błędy trafiały do `dane-results` (globalny kontener). **Zmienione** na dedykowany element wewnątrz modala z `aria-live="polite"`.
 
@@ -133,13 +133,13 @@ window.danePotwierdzModal();  // resolve() lub nowy Promise czekający na popraw
 
 ## 9. Szacunki rozmiaru kolekcji (nowość w `statystyki.js`)
 
-**Funkcje:** `daneSzacunkiRozmiaru` (1027, `Map`), `daneObliczSzacunekRozmiaru` (1035), `daneFormatujRozmiar` (1063), `window.danePoliczRozmiaryWszystkich` (1075).
+**Funkcje:** `daneSzacunkiRozmiaru` (1031, `Map`), `daneObliczSzacunekRozmiaru` (1039), `daneFormatujRozmiar` (1067), `window.danePoliczRozmiaryWszystkich` (1079).
 
 **Algorytm (przycisk „Policz rozmiary”):**
-1. Dla każdej kolekcji (pomija chronione i puste) robi **jedno** wywołanie `listAdminDataRecords` z `pageSize: 5` (statystyki.js:1105–1119).
+1. Dla każdej kolekcji (pomija chronione i puste) robi **jedno** wywołanie `listAdminDataRecords` z `pageSize: 5` (statystyki.js:1109–1123).
 2. Średnia długość JSON z tych 5 rekordów × `count` dokumentów.
 3. Minimum 1 kB.
-4. UI: przycisk „Policz rozmiary” (index.html:549, `onclick="window.danePoliczRozmiaryWszystkich()"`) → postęp „X z Y” → kolumna „szacowany rozmiar” w liście kolekcji → suma „N z M kolekcji”; po zakończeniu etykieta przycisku zmienia się na „Przelicz rozmiary” (statystyki.js:1139).
+4. UI: przycisk „Policz rozmiary” (index.html:549, `onclick="window.danePoliczRozmiaryWszystkich()"`) → postęp „X z Y” → kolumna „szacowany rozmiar” w liście kolekcji → suma „N z M kolekcji”; po zakończeniu etykieta przycisku zmienia się na „Przelicz rozmiary” (statystyki.js:1143).
 
 **Algorytm (modal kolekcji):** `daneObliczSzacunekRozmiaru` dostaje rekordy załadowane do modala (max 20, `DANE_REKORDY_STRONA` = 20).
 
@@ -400,11 +400,11 @@ Cache shell: `./index.html`, `./manifest.json`, ikony. Firebase/CDN/fonts = netw
 
 ## 32. `liczenie.js` — Zdjęcia: probe doc → upload → finalny setDoc (Storage wymaga dokumentu)
 
-**Plik:** `js/modules/liczenie.js:400–475`, testy: `scripts/test-liczenie-zdjecia-runtime.js`.
+**Plik:** `js/modules/liczenie.js:434–509`, testy: `scripts/test-liczenie-zdjecia-runtime.js`.
 
 **Problem:** Reguły Firebase Storage (`storage.rules`: `match /liczenie/{wpisId}/{plik}`) sprawdzają `firestore.exists(/databases/(default)/documents/liczenie/{wpisId})`. **Upload odrzucony, gdy dokument wpisu nie istnieje.**
 
-**Wzorzec w kodzie (linije 424–462):**
+**Wzorzec w kodzie (linie 458–497):**
 ```js
 const daneBezZdjec = { ..., zdjecia: [] };
 const docRef = id ? doc(db, 'liczenie', id) : doc(collection(db, 'liczenie'));
@@ -416,7 +416,7 @@ for (const dataUrl of liczenieZdjecieNowe) {           // 2. UPLOAD zdjęć
 await setDoc(docRef, { ...daneBezZdjec, zdjecia });    // 3. FINALNY zapis z zdjęciami
 ```
 
-**Sprzątanie w catch (452–462):** przy błędzie *kwadratu* (probe/upload/finalny):
+**Sprzątanie w catch (486–497):** przy błędzie *kwadratu* (probe/upload/finalny):
 - Nowy wpis: `deleteDoc(docRef)` (usuwa probe).
 - Wgrane pliki: pętla `usunPlikZdjeciaLiczenia(docId, sciezka)` po `wgraneSciezki`.
 
@@ -424,5 +424,18 @@ await setDoc(docRef, { ...daneBezZdjec, zdjecia });    // 3. FINALNY zapis z zdj
 1. **Nie zmieniaj kolejności** — probe musi być przed pierwszym `uploadBytes`. Bez probe Storage rzuci `permission-denied` / `firestore.exists` (symulowane w teście runtime).
 2. **Nie używaj `addDoc`** — `docRef` znany przed zapisem (potrzebny do ścieżki Storage `liczenie/{docId}/...`).
 3. **Sprzątanie musi dotyczyć obu** — probe dokumentu I plików Storage (`wgraneSciezki`).
-4. **Edycja (istniejący wpis):** probe pomijane (`isNowy = false`), upload od razu, finalny `setDoc` nadpisuje dokument; po sukcesie usuwa stare pliki (465–471).
+4. **Edycja (istniejący wpis):** probe pomijane (`isNowy = false`), upload od razu, finalny `setDoc` nadpisuje dokument; po sukcesie usuwa stare pliki (499–505).
 5. Test `test-liczenie-zdjecia-runtime.js` (scenariusz 5) **przechodzi tylko z probe** — mock Storage odrzuca upload bez dokumentu.
+
+## 33. `liczenie.js` — wspólny widget zdjęć: czyść `input.value` i nie dubluj renderu
+
+**Plik:** `js/modules/liczenie.js:192–199` (`obsluzZdjecieLiczenie`), `css/09-modules-misc.css:938–986`.
+
+**Problem:** `.zdjecie-dodawanie` (wspólny widget z `data-input`) sam dokleja podgląd „wybrano 1” na podstawie `input.files`. Jeśli moduł przejmie plik i nie wyczyści inputa, w sekcji dodawania pojawia się drugi podgląd obok własnej siatki.
+
+**Rozwiązanie w kodzie:** `if (pole) pole.value = '';` (197) zaraz po pobraniu `files[0]`; jedno źródło renderu `renderujZdjecieIstniejace` (101) rysuje istniejące (`dataset.slot`) i nowe (`dataset.nowe`) w tej samej siatce, z dedupe po URL (109–113) i limitem 2.
+
+**Pułapki:**
+1. Nie renderuj nowych zdjęć osobnym kontenerem — duplikat wróci.
+2. Dedupe w siatce to tylko widok; zapis może zapisać to samo zdjęcie dwa razy, bo `normalizujZdjecia` (52) nie usuwa powtórzeń.
+3. Nowe zdjęcie usuwaj przez `usunNoweZdjecieLiczeniaSlot` (160), bo indeks dotyczy `liczenieZdjecieNowe`, nie slotów z bazy.
