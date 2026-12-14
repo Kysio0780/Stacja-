@@ -112,6 +112,15 @@ function renderujZdjecieIstniejace() {
         img.style.borderRadius = '8px';
         img.style.maxWidth = '64px';
         img.style.objectFit = 'cover';
+        img.style.cursor = 'pointer';
+        img.title = 'Powiększ zdjęcie';
+        // Podgląd jak w planogramach: klik w miniaturkę otwiera zoom z przesuwaniem.
+        // Źródło przechodzi przez bezpiecznyZdjecieLiczenia, nie trafia do zoomu surowe z.url.
+        img.addEventListener('click', () => {
+            if (typeof window.otworzZoomZdjecia !== 'function') return;
+            const zrodlo = bezpiecznyZdjecieLiczenia(z.url);
+            if (zrodlo) window.otworzZoomZdjecia(zrodlo);
+        });
         div.appendChild(img);
         if (moznaEdytowacLiczenia) {
             const btn = document.createElement('button');
