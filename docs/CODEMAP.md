@@ -1,6 +1,6 @@
 # CODEMAP.md — modularna mapa kodu SPapp
 
-Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `cd480a9` (SHA kodu: feat(liczenie): wspolna siatka zdjec istniejacych i nowych w modalu - liczenie.js wspolny render/dataset.nowe, index.html liczenie.js?v=20261214a, css 09-modules-misc.css?v=20261214b).
+Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `20e36db` (SHA kodu: feat(wiadomosci): linijka uczestnikow i statusu na kafelkach rozmow - wiadomosci.js wspolne htmlUczestnikowWiadomosci/kolorUczestnika (trojstan), index.html wiadomosci.js?v=20261214a, css 09-modules-misc.css?v=20261214c).
 
 ---
 
@@ -48,7 +48,7 @@ capacitor.config.json, manifest.json → 99-gotchas.md (appId, webDir, PWA manif
 | liczenie.js | Liczenia +/− + Zdjęcia (Storage) | zaladujLiczenie, otworzModalLiczenia, zapiszLiczenie, usunLiczenie, pobierzKategorieLiczenia, otworzHistorieLiczenia, LICZENIE_MAX_ZDJECIA, normalizujZdjecia, wgrajZdjecieLiczenia, usunPlikZdjeciaLiczenia, aktualneZdjecia, aktualizujDodawanieZdjeciaLiczenia, renderujZdjecieIstniejace, usunZdjecieLiczeniaSlot, usunNoweZdjecieLiczeniaSlot, obsluzZdjecieLiczenie, otworzAparatDlaLiczenie | liczenie + Storage `liczenie/{wpisId}/...` |
 | premia.js | Kalkulator premii | zaladujModulPremia, zapiszPuleIPulaWarunkowAdmin, pobierzStatusyPremiiMiesiaca | premie_pule, premie_statusy, premie_dodatkowe, sprzedaz, uzytkownicy |
 | pracownicy.js | Dane pracowników | zaladujlistePracownikow, otworzEdycjePracownika, zapiszEdycjePracownika, dodajPracownika | uzytkownicy |
-| wiadomosci.js | Poczta + czat | zaladujWiadomosci, otworzCzat, wyslijWiadomosc, uruchomNasluchPowiadomienWiadomosci, zatrzymajNasluchPowiadomienWiadomosci | wiadomosci, uzytkownicy, pushWysylki, pushObecnosc |
+| wiadomosci.js | Poczta + czat | zaladujWiadomosci, otworzCzat, wyslijWiadomosc, uruchomNasluchPowiadomienWiadomosci, zatrzymajNasluchPowiadomienWiadomosci, htmlUczestnikowWiadomosci, kolorUczestnika | wiadomosci, uzytkownicy, pushWysylki, pushObecnosc |
 | misje.js | Zadania pracowników | zaladujMisje, dodajMisje, otworzModalUniwersalnaMisja, zapiszUniwersalnaMisja, sprawdzPowiadomieniaMisje | misje, uzytkownicy |
 | marketing.js | Akcje promocyjne | zaladujMarketing, otworzModalMarketing, zapiszMarketing, usunMarketing | marketing |
 | **statystyki.js** | **Statystyki + admin Dane** | **daneRenderujTabele, daneRenderujListeZdalne, daneOtworzKolekcja, daneWyladujRekordyModal, daneUsunRekordModal, daneRozpocznijUsuniecieWszystkichModal, daneZamknijModalKoleja, danePrzelaczUzytkownicy, daneWyladujUzytkownikow, daneRenderujUzytkownikow, daneKopiujUid, daneOtworzModalPotwierdzenie, daneZamknijModalPotwierdzenie, danePotwierdzModal, daneSzacunkiRozmiaru, danePoliczRozmiaryWszystkich, danePrzelaczGrupa, daneWyladujPodsumowieZdalne, danePobierzDane, daneMetaKolekcjiZdalna, isKolekcjaChroniona, kluczSortowaniaPracownika** | **bez zapisów (callable Functions)** |
@@ -97,7 +97,7 @@ capacitor.config.json, manifest.json → 99-gotchas.md (appId, webDir, PWA manif
 
 1. **SDK `count()` → `.get()`**: Firestore v10 `count()` zwraca `AggregateQuery`, trzeba `.get()` → `snapshot.data().count`. Nie `await count()` bezpośrednio.
 2. **`isCollectionAllowed` odrzuca TYLKO `protected === true`** — kolekcje z datami są dozwolone (guard `hasDateSupport` usunięty z `startAdminDataDeleteAll`).
-3. **Cache-bust wersje skryptów** — `router.js?v=20261210a`, `wiadomosci.js?v=20261210b`, `notatki.js?v=20261210d`, `deep-link.js?v=20261210d`, `statystyki.js?v=20261215h` itd. zmieniaj przy każdej zmianie logiki, inaczej SW (v31) serwuje starą wersję.
+3. **Cache-bust wersje skryptów** — `router.js?v=20261210a`, `wiadomosci.js?v=20261214a`, `notatki.js?v=20261210d`, `deep-link.js?v=20261210d`, `statystyki.js?v=20261215h` itd. zmieniaj przy każdej zmianie logiki, inaczej SW (v31) serwuje starą wersję.
 4. **Katalog KATALOG_KOLEKCJI = 36 wpisów (2 chronione)** — nie zmieniaj bez aktualizacji `admin-dane.js` i mapy; `system_ustawienia` i `admin_data_jobs` mają `protected: true`.
 5. **Modal potwierdzenia zastąpił `window.confirm`/`prompt`** — `daneOtworzModalPotwierdzenie(typ, nazwa, id?, trescWlasna?)` zwraca `Promise<void>`; tryby `rekord` | `wszystkie` | `wszystkie-final`; walidacja wpisanej nazwy w trybie `wszystkie`; czyszczenie stanu przy Anuluj/tło/Escape (`daneZamknijModalPotwierdzenie`).
 
@@ -108,7 +108,7 @@ capacitor.config.json, manifest.json → 99-gotchas.md (appId, webDir, PWA manif
 - `js/vendor/*` — biblioteki zewnętrzne (jspdf, html2canvas, capacitor-native)
 - `www/` — build output Capacitor (gitignore)
 - `functions/src/testy.js` — testy jednostkowe (uruchamiane osobno; w mapie tylko adnotacja w `05-mniejsze.md`, bez kotwic liniowych)
-- `scripts/*` — skrypty pomocnicze (testy klienta, deploy), **test-deep-link.js**, **send-push.js**, **test-liczenie-zdjecia.js**, **test-liczenie-zdjecia-runtime.js**, **test-liczenie-uklad-runtime.js**, **test-misje-statusy.js**, **test-planogram-header.js**, **test-planogram-runtime.js** → 05-mniejsze.md
+- `scripts/*` — skrypty pomocnicze (testy klienta, deploy), **test-deep-link.js**, **send-push.js**, **test-liczenie-zdjecia.js**, **test-liczenie-zdjecia-runtime.js**, **test-liczenie-uklad-runtime.js**, **test-wiadomosci-uczestnicy.js**, **test-wiadomosci-uczestnicy-runtime.js**, **test-misje-statusy.js**, **test-planogram-header.js**, **test-planogram-runtime.js** → 05-mniejsze.md
 
 ---
 

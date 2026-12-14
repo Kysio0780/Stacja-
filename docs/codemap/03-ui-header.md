@@ -1,6 +1,6 @@
 # 03-ui-header.md — UI, nagłówek, modale, nawigacja
 
-Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `cd480a9` (SHA kodu: feat(liczenie): wspolna siatka zdjec istniejacych i nowych w modalu - liczenie.js wspolny render/dataset.nowe, index.html liczenie.js?v=20261214a, css 09-modules-misc.css?v=20261214b).
+Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `20e36db` (SHA kodu: feat(wiadomosci): linijka uczestnikow i statusu na kafelkach rozmow - wiadomosci.js wspolne htmlUczestnikowWiadomosci/kolorUczestnika (trojstan), index.html wiadomosci.js?v=20261214a, css 09-modules-misc.css?v=20261214c).
 
 ---
 
@@ -63,7 +63,7 @@ Każdy moduł ma kontener `<div id="modul-<nazwa>" class="hidden">` (np. `#modul
 | tps.js | `v=20261202a` (1914) |
 | premia.js | `v=20261203a` (1915) |
 | pracownicy.js | `v=20261203a` (1916) |
-| **wiadomosci.js** | **`v=20261210b` (1917)** |
+| **wiadomosci.js** | **`v=20261214a` (1917)** |
 | marketing.js | `v=20261129b` (1918) |
 | finanse.js | `v=20261203b` (1919) |
 | **statystyki.js** | **`v=20261215h` (1920)** |

@@ -1,6 +1,6 @@
 # 02-modules.md — moduły `js/modules/`
 
-Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `cd480a9` (SHA kodu: feat(liczenie): wspolna siatka zdjec istniejacych i nowych w modalu - liczenie.js wspolny render/dataset.nowe, index.html liczenie.js?v=20261214a, css 09-modules-misc.css?v=20261214b).
+Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `20e36db` (SHA kodu: feat(wiadomosci): linijka uczestnikow i statusu na kafelkach rozmow - wiadomosci.js wspolne htmlUczestnikowWiadomosci/kolorUczestnika (trojstan), index.html wiadomosci.js?v=20261214a, css 09-modules-misc.css?v=20261214c).
 Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | max 1 pułapka. (finanse.js → `04-finanse.md`)
 
 ---
@@ -77,10 +77,11 @@ Format: plik — cel | funkcje `window.*` (linia) | kolekcje Firestore | CSS | m
 - Pułapka: dodanie pracownika tworzy konto Auth pomocniczą aplikacją (`initializeApp` secondary, rollback przy błędzie).
 
 ## wiadomosci.js — Poczta wewnętrzna + czat (715 linii)
-- `zaladujWiadomosci` (384), `otworzCzat` (453), `wyslijWiadomosc` (266; temat opcjonalny — wiadomość bez tematu możliwa), `wyslijWiadomoscWWatku` (591), `uruchomNasluchPowiadomienWiadomosci` (140), `zatrzymajNasluchPowiadomienWiadomosci` (199), `przelaczTabWiadomosci` (217), `wypelnijAdresatowDoCheckboxow` (226), `otworzPodgladWiadomosci` (634).
+- `zaladujWiadomosci` (414), `otworzCzat` (486), `wyslijWiadomosc` (266; temat opcjonalny — wiadomość bez tematu możliwa), `wyslijWiadomoscWWatku` (612), `uruchomNasluchPowiadomienWiadomosci` (140), `zatrzymajNasluchPowiadomienWiadomosci` (199), `przelaczTabWiadomosci` (217), `wypelnijAdresatowDoCheckboxow` (226), `otworzPodgladWiadomosci` (655).
+- **Uczestnicy i statusy (wspólne dla kafelka i czatu):** `uczestnicyRozmowy` (350) scala nadawcę i odbiorców; `kolorUczestnika` (365) zwraca trójstan `przeczytane` / `nieprzeczytane` / `nieznany` (autor ostatniej zawsze przeczytany, brak wpisu w `odbiorcyStatus` = nieznany); `htmlUczestnikowWiadomosci` (377) buduje jedną linijkę HTML (label 0.7em, nazwy 0.75em, klasy `czat-uczestnik*`). Kafelek: wyliczenie 465–466, wstawienie po dacie 472. Nagłówek czatu: 535–537. Po oznaczeniu przeczytania kafelek dostaje świeżą linijkę bez przeładowania listy (522–533).
 - **Deep link (Etap 1)**: lokalne powiadomienia niosą cel — `pokazLokalnePowiadomienie(tytul, tresc, tag, target)` (80) pakuje `opcje.data = { target }` (92); target wątku liczony przy grupowaniu (130–133): `'#wiadomosci/w/' + encodeURIComponent(kluczWatku)`, dla ogólnej liczby `null`. Klik w powiadomienie obsługuje wspólnie `sw.js` (notificationclick 34) i `deep-link.js` (message 167) — brak własnego handlera nawigacji w tym pliku.
-- Firestore: `wiadomosci`, `uzytkownicy`, `pushWysylki`, `pushObecnosc`. CSS: `09-modules-misc.css` (1, 39).
-- Badge: `sprawdzPowiadomieniaWiadomosci` (6) przyjmuje opcjonalnie już pobrane wiadomości — `zaladujWiadomosci` przekazuje je (447), więc nie ma drugiego pełnego `getDocs`; bez argumentu (np. po otwarciu czatu, 530) czyta kolekcję jak dotąd (bez `limit`/`orderBy`).
+- Firestore: `wiadomosci`, `uzytkownicy`, `pushWysylki`, `pushObecnosc`. CSS: `09-modules-misc.css` (`.msg-item` 25, `.czat-uczestnicy*` 40–49, czat od 52).
+- Badge: `sprawdzPowiadomieniaWiadomosci` (6) przyjmuje opcjonalnie już pobrane wiadomości — `zaladujWiadomosci` przekazuje je (480), więc nie ma drugiego pełnego `getDocs`; bez argumentu (np. po otwarciu czatu, 551) czyta kolekcję jak dotąd (bez `limit`/`orderBy`).
 - Pułapka: badge licznika `#wiadomosci-badge` pokazuje "0"/liczbę — widoczny we wszystkich wariantach menu.
 
 ## misje.js — Zadania dla pracowników

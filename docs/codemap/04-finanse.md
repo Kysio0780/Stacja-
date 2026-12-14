@@ -1,6 +1,6 @@
 # 04-finanse.md — moduł Finanse (tylko admin)
 
-Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `cd480a9` (SHA kodu: feat(liczenie): wspolna siatka zdjec istniejacych i nowych w modalu - liczenie.js wspolny render/dataset.nowe, index.html liczenie.js?v=20261214a, css 09-modules-misc.css?v=20261214b).
+Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `20e36db` (SHA kodu: feat(wiadomosci): linijka uczestnikow i statusu na kafelkach rozmow - wiadomosci.js wspolne htmlUczestnikowWiadomosci/kolorUczestnika (trojstan), index.html wiadomosci.js?v=20261214a, css 09-modules-misc.css?v=20261214c).
 
 Plik: `js/modules/finanse.js` (1130 linii). Zakładki: prognoza / rozliczenie / budżet — `window.przelaczTabFinanse` (1091) przełącza `#finanse-view-prognoza` (index.html:1758), `#finanse-view-rozliczenie` (1763), `#finanse-view-budzet` (1768) i woła odpowiedni `zaladuj*`.
 

@@ -1,6 +1,6 @@
 # 05-mniejsze.md — mniejsze moduły, Functions, tooling
 
-Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `cd480a9` (SHA kodu: feat(liczenie): wspolna siatka zdjec istniejacych i nowych w modalu - liczenie.js wspolny render/dataset.nowe, index.html liczenie.js?v=20261214a, css 09-modules-misc.css?v=20261214b).
+Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `20e36db` (SHA kodu: feat(wiadomosci): linijka uczestnikow i statusu na kafelkach rozmow - wiadomosci.js wspolne htmlUczestnikowWiadomosci/kolorUczestnika (trojstan), index.html wiadomosci.js?v=20261214a, css 09-modules-misc.css?v=20261214c).
 
 ---
 
@@ -137,6 +137,20 @@ Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `cd480a9` (SHA kodu: feat(liczeni
 - Asercje: `assert(warunek, opis)` (16) zbiera błędy do `bledne` (14); `sprawdzenieParsujCel` (52) porównuje wynik z oczekiwanym `{ modul, typ, klucz }`.
 - Przypadki (65+): `#wiadomosci`, `#notatki` (moduł, bez elementu), `#wiadomosci/w/watek-1`, `#notatki/n/notka-1` (pełny target), polskie znaki w kluczu (np. półka), pusty/nieznany → `null`.
 - Pułapka: test importuje plik klasycznie (bez ESM) — zmiana `deep-link.js` na moduł ES zepsuje VM; trzymaj symbole na `window`.
+
+---
+
+## scripts/test-wiadomosci-uczestnicy.js (211 linii) — testy linijki uczestników (Node VM)
+- Uruchamia prawdziwe `uczestnicyRozmowy`, `kolorUczestnika` i `htmlUczestnikowWiadomosci` z `wiadomosci.js` w `vm`, z atrapami DOM.
+- Przypadki: 1:1 (autor zielony, odbiorca nieprzeczytany szary), grupa (przeczytane zielone, `false` szare, brak statusu = osobny stan `czat-uczestnik-nieznany`), escapowanie imienia (`<b>Celina</b>`), oboje przeczytani, brak uczestników = pusty string.
+- Sprawdza trójstan `kolorUczestnika` i to, że nagłówek czatu używa tej samej funkcji/klas (bez inline `font-size`); po otwarciu czatu wiadomość grupowa jest oznaczona jako przeczytana dla Jana, a po zamknięciu lista pokazuje aktualny status.
+
+---
+
+## scripts/test-wiadomosci-uczestnicy-runtime.js (262 linie) — testy runtime układu (Playwright + Chromium)
+- Ładuje prawdziwe CSS, `utils.js` i `wiadomosci.js`; bez Playwright kończy się kodem 2.
+- Szerokości 360/390/480 px: kafelek 1:1 i grupa z wieloma uczestnikami, status przeczytane/nieznane, zawijanie bez rozpychania kafelka; screenshot przy 390 px (`wiadomosci-uczestnicy-390.png` w `Shared/Transfers`).
+- Otwarcie czatu: wspólna linijka w nagłówku i natychmiastowa aktualizacja kafelka; zamknięcie: lista przeładowana z aktualnym statusem.
 
 ---
 
