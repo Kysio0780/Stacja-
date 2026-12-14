@@ -167,7 +167,7 @@ assert(zindex.includes('js/core/deep-link.js?v='), 'index.html: deep-link.js z ?
 assert(zindex.includes('js/core/deep-link.js?v=20261210d'), 'index.html: deep-link.js wersja podbiona (20261210d)');
 assert(zindex.indexOf('js/core/deep-link.js?v=') < zindex.indexOf('js/modules/push.js?v='), 'index.html: deep-link.js przed push.js');
 assert(zindex.includes('js/core/router.js?v=20261210a'), 'index.html: router.js wersja podbiona');
-assert(zindex.includes('js/modules/wiadomosci.js?v=20261210b'), 'index.html: wiadomosci.js wersja podbiona');
+assert(zindex.includes('js/modules/wiadomosci.js?v=20261214a'), 'index.html: wiadomosci.js wersja podbiona');
 assert(zindex.includes('js/modules/notatki.js?v=20261210d'), 'index.html: notatki.js wersja podbiona');
 
 // router.js: baza hasha

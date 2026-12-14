@@ -36,6 +36,18 @@
         .msg-item.unread { border-left-color: var(--danger); background: var(--preview-bg); font-weight: 600; }
         .msg-item.important { border-left-color: var(--warning); }
 
+        /* Linijka uczestników: wspólna dla kafelka rozmowy i nagłówka czatu */
+        .czat-uczestnicy { font-weight: 500; line-height: 1.35; }
+        .czat-uczestnicy-label { font-size: 0.7em; font-weight: 500; }
+        .czat-uczestnik { font-size: 0.75em; font-weight: 500; }
+        .czat-uczestnik-nieznany { color: var(--warning); }
+        .msg-uczestnicy {
+            margin-bottom: 4px;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            line-height: 1.35;
+        }
+
         /* Widok czatu w wiadomościach */
         .czat-panel { max-width: 680px; height: min(82vh, 760px); display: flex; flex-direction: column; }
         .czat-wiadomosci {

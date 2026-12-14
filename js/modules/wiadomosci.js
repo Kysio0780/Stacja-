@@ -361,6 +361,36 @@ function uczestnicyRozmowy(w) {
     return [...mapa.values()];
 }
 
+// Trójstan: 'przeczytane' | 'nieprzeczytane' | 'nieznany' (brak wpisu statusu).
+function kolorUczestnika(u, ostatnia) {
+    // Autor ostatniego wpisu zawsze jest liczony jako osoba, ktora go "przeczytala".
+    const autorOstatniej = String(ostatnia?.nadawcaId || ostatnia?.nadawca || '');
+    if (String(u.id || u.imie) === autorOstatniej || u.imie === ostatnia?.nadawca) return 'przeczytane';
+    const status = ostatnia?.odbiorcyStatus?.[u.id] ?? ostatnia?.odbiorcyStatus?.[u.imie];
+    if (!status) return 'nieznany';
+    if (status.przeczytane === true) return 'przeczytane';
+    if (status.przeczytane === false) return 'nieprzeczytane';
+    return 'nieznany';
+}
+
+// Wspolna linijka uczestnikow: naglowek czatu i kafelek listy rozmow.
+function htmlUczestnikowWiadomosci(uczestnicy, ostatnia) {
+    if (!Array.isArray(uczestnicy) || !uczestnicy.length) return '';
+    const widok = {
+        przeczytane: { klasa: 'val-green', ikona: '✔' },
+        nieprzeczytane: { klasa: 'text-muted', ikona: '○' },
+        nieznany: { klasa: 'czat-uczestnik-nieznany', ikona: '?' }
+    };
+    return `<span class="czat-uczestnicy">`
+        + `<span class="czat-uczestnicy-label text-muted">Uczestnicy:</span> `
+        + uczestnicy.map(u => {
+            const stan = kolorUczestnika(u, ostatnia);
+            const { klasa, ikona } = widok[stan] || widok.nieznany;
+            return `<span class="czat-uczestnik ${klasa}">${ikona} ${ucieczkaHtml(u.imie)}</span>`;
+        }).join(' · ')
+        + `</span>`;
+}
+
 function kluczRozmowy(w) {
     return uczestnicyRozmowy(w).map(u => u.id || u.imie).sort().join('|');
 }
@@ -432,11 +462,14 @@ window.zaladujWiadomosci = async function() {
             }).length;
             const podglad = ostatnia?.zdjecie ? '📷 Zdjęcie' : (ostatnia?.tresc || '');
             const tytul = ostatnia?.temat || t.imie;
+            const uczestnicyOstatniej = ostatnia ? uczestnicyRozmowy(ostatnia) : [];
+            const liniaUczestnikow = htmlUczestnikowWiadomosci(uczestnicyOstatniej, ostatnia);
             return `<div class="msg-item ${nieprzeczytane ? 'unread' : ''}" data-watek="${ucieczkaHtml(t.klucz)}" onclick="window.otworzCzat('${ucieczkaHtml(ucieczkaJs(t.klucz))}', '${ucieczkaHtml(ucieczkaJs(tytul))}')">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
                     <strong>${ucieczkaHtml(tytul)}</strong>
                     <span class="text-muted" style="font-size:0.8em;">${ucieczkaHtml(formatujDateCzasDoWyswietlenia(ostatnia?.data))}</span>
                 </div>
+                ${liniaUczestnikow ? `<div class="msg-uczestnicy">${liniaUczestnikow}</div>` : ''}
                 <div style="margin-bottom:4px;">
                     ${nieprzeczytane ? `<span class="badge badge-danger">${nieprzeczytane} nowe</span>` : ''}
                     ${ostatnia?.wazne ? '<span class="badge badge-pending">⭐ WAŻNE</span>' : ''}
@@ -474,6 +507,7 @@ window.otworzCzat = async function(klucz, tytul) {
         }));
         aktualnyCzatPartner.uczestnicy = [...mapaUczestnikow.values()];
 
+        const ostatnia = wiadomosci[wiadomosci.length - 1];
         const doOznaczenia = [];
         wiadomosci.forEach(w => {
             const klucz = w.odbiorcyStatus?.[mojId] ? mojId : (w.odbiorcyStatus?.[mojeImie] ? mojeImie : null);
@@ -485,35 +519,22 @@ window.otworzCzat = async function(klucz, tytul) {
         });
         await Promise.all(doOznaczenia.map(w => setDoc(doc(db, 'wiadomosci', w.id), { odbiorcyStatus: w.odbiorcyStatus }, { merge: true })));
 
-        // Wątek znika z listy "nowych" bez przeładowania całej listy rozmów.
+        // Wątek znika z listy "nowych" i dostaje aktualny status uczestników
+        // bez przeładowania całej listy rozmów; zamknięcie czatu i tak odświeża listę.
         if (doOznaczenia.length) {
             const item = Array.from(document.querySelectorAll('#wiadomosci-lista-container .msg-item'))
                 .find(el => el.dataset.watek === String(aktualnyCzatPartner.klucz));
             if (item) {
                 item.classList.remove('unread');
                 item.querySelector('.badge-danger')?.remove();
+                const linia = item.querySelector('.msg-uczestnicy');
+                if (linia && ostatnia) linia.innerHTML = htmlUczestnikowWiadomosci(uczestnicyRozmowy(ostatnia), ostatnia);
             }
         }
 
-        const ostatnia = wiadomosci[wiadomosci.length - 1];
-        const autorOstatniej = String(ostatnia?.nadawcaId || ostatnia?.nadawca || '');
         const uczestnicyNaglowka = ostatnia ? uczestnicyRozmowy(ostatnia) : [];
-
-        const kolorUczestnika = (u) => {
-            // Autor ostatniego wpisu zawsze jest liczony jako osoba, która go „przeczytała".
-            if (String(u.id || u.imie) === autorOstatniej || u.imie === ostatnia?.nadawca) return true;
-            const status = ostatnia?.odbiorcyStatus?.[u.id] || ostatnia?.odbiorcyStatus?.[u.imie];
-            return !!(status && status.przeczytane);
-        };
-
         document.getElementById('czat-tytul').innerHTML = `💬 ${ucieczkaHtml(aktualnyCzatPartner.imie)}`
-            + (uczestnicyNaglowka.length
-                ? `<br><span class="text-muted" style="font-size:0.7em; font-weight:500;">Uczestnicy:</span> `
-                    + uczestnicyNaglowka.map(u => {
-                        const przeczytal = kolorUczestnika(u);
-                        return `<span class="${przeczytal ? 'val-green' : 'text-muted'}" style="font-size:0.75em; font-weight:500;">${przeczytal ? '✔' : '○'} ${ucieczkaHtml(u.imie)}</span>`;
-                    }).join(' · ')
-                : '');
+            + (uczestnicyNaglowka.length ? `<br>${htmlUczestnikowWiadomosci(uczestnicyNaglowka, ostatnia)}` : '');
 
         const okno = document.getElementById('czat-wiadomosci');
         okno.innerHTML = wiadomosci.length ? wiadomosci.map(w => {
