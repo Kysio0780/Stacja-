@@ -91,35 +91,40 @@ function aktualneZdjecia() {
     return liczenieZdjecieSlota.filter((_, i) => !liczenieZdjecieUsuniete.includes(i));
 }
 
+function aktualizujDodawanieZdjeciaLiczenia() {
+    const kontenerDodawania = document.querySelector('#liczenie-zdjecie-section .zdjecie-dodawanie');
+    if (!kontenerDodawania) return;
+    const suma = aktualneZdjecia().length + liczenieZdjecieNowe.length;
+    kontenerDodawania.classList.toggle('hidden', !moznaEdytowacLiczenia || suma >= LICZENIE_MAX_ZDJECIA);
+}
+
 function renderujZdjecieIstniejace() {
     const kontener = document.getElementById('liczenie-zdjecie-istniejace');
     if (!kontener) return;
     kontener.innerHTML = '';
+    // Jedna wspólna siatka: istniejące sloty + nowe zdjęcia przed zapisem.
     // Indeks w liczenieZdjecieSlota to stabilny identyfikator slotu: lista
     // aktualneZdjecia() bywa krótsza po usunięciu zdjęcia, więc przekazujemy
     // indeks oryginalny, nie indeks przefiltrowanej listy.
-    liczenieZdjecieSlota.forEach((z, indeks) => {
-        if (liczenieZdjecieUsuniete.includes(indeks)) return;
-        const bezpieczny = bezpiecznyZdjecieLiczenia(z.url);
-        if (!bezpieczny) return;
+    const widzianeZrodla = new Set();
+    const dodajKafelek = (zrodlo, indeks, czyNowe) => {
+        const bezpieczny = bezpiecznyZdjecieLiczenia(zrodlo);
+        if (!bezpieczny || widzianeZrodla.has(bezpieczny)) return;
+        widzianeZrodla.add(bezpieczny);
         const div = document.createElement('div');
         div.className = 'liczenie-zdjecie-slot';
-        div.dataset.slot = String(indeks);
+        if (czyNowe) div.dataset.nowe = String(indeks);
+        else div.dataset.slot = String(indeks);
         const img = document.createElement('img');
         img.src = bezpieczny;
         img.alt = 'Zdjęcie ' + (indeks + 1);
-        img.style.height = '64px';
-        img.style.borderRadius = '8px';
-        img.style.maxWidth = '64px';
-        img.style.objectFit = 'cover';
-        img.style.cursor = 'pointer';
         img.title = 'Powiększ zdjęcie';
         // Podgląd jak w planogramach: klik w miniaturkę otwiera zoom z przesuwaniem.
         // Źródło przechodzi przez bezpiecznyZdjecieLiczenia, nie trafia do zoomu surowe z.url.
         img.addEventListener('click', () => {
             if (typeof window.otworzZoomZdjecia !== 'function') return;
-            const zrodlo = bezpiecznyZdjecieLiczenia(z.url);
-            if (zrodlo) window.otworzZoomZdjecia(zrodlo);
+            const zrodloBezpieczne = bezpiecznyZdjecieLiczenia(zrodlo);
+            if (zrodloBezpieczne) window.otworzZoomZdjecia(zrodloBezpieczne);
         });
         div.appendChild(img);
         if (moznaEdytowacLiczenia) {
@@ -127,17 +132,34 @@ function renderujZdjecieIstniejace() {
             btn.type = 'button';
             btn.className = 'btn-danger btn-sm';
             btn.textContent = 'Usuń zdjęcie';
-            btn.addEventListener('click', () => window.usunZdjecieLiczeniaSlot(indeks));
+            btn.addEventListener('click', () => {
+                if (czyNowe) window.usunNoweZdjecieLiczeniaSlot(indeks);
+                else window.usunZdjecieLiczeniaSlot(indeks);
+            });
             div.appendChild(btn);
         }
         kontener.appendChild(div);
+    };
+    liczenieZdjecieSlota.forEach((z, indeks) => {
+        if (liczenieZdjecieUsuniete.includes(indeks)) return;
+        dodajKafelek(z.url, indeks, false);
     });
+    liczenieZdjecieNowe.forEach((dataUrl, indeks) => {
+        dodajKafelek(dataUrl, indeks, true);
+    });
+    aktualizujDodawanieZdjeciaLiczenia();
 }
 
 let moznaEdytowacLiczenia = false;
 
 window.usunZdjecieLiczeniaSlot = function(index) {
     if (!liczenieZdjecieUsuniete.includes(index)) liczenieZdjecieUsuniete.push(index);
+    renderujZdjecieIstniejace();
+};
+
+window.usunNoweZdjecieLiczeniaSlot = function(index) {
+    if (index < 0 || index >= liczenieZdjecieNowe.length) return;
+    liczenieZdjecieNowe.splice(index, 1);
     renderujZdjecieIstniejace();
 };
 
@@ -163,11 +185,16 @@ function przetworzZdjecieLiczenie(plik) {
         }
         liczenieZdjecieNowe.push(dataUrl);
         if (info) info.innerText = 'Zdjęcie zostało zmniejszone i gotowe do zapisu.';
+        renderujZdjecieIstniejace();
     }, 450);
 }
 
 window.obsluzZdjecieLiczenie = function (event) {
-    const plik = event && event.target && event.target.files ? event.target.files[0] : null;
+    const pole = event && event.target;
+    const plik = pole && pole.files ? pole.files[0] : null;
+    // Czyscimy wybor z inputa od razu po przejeciu pliku, zeby wspolny widget
+    // (.zdjecie-dodawanie) nie doklejal drugiego podgladu "wybrano 1".
+    if (pole) pole.value = '';
     przetworzZdjecieLiczenie(plik);
 };
 
@@ -374,8 +401,6 @@ window.otworzModalLiczenia = async function(id = null) {
     liczenieZdjecieSlota = rekord ? normalizujZdjecia(rekord.zdjecia) : [];
     moznaEdytowacLiczenia = moznaEdytowac;
     renderujZdjecieIstniejace();
-    const kontenerDodawania = document.querySelector('#liczenie-zdjecie-section .zdjecie-dodawanie');
-    if (kontenerDodawania) kontenerDodawania.classList.toggle('hidden', !moznaEdytowac);
 
     // Modal pojawia się natychmiast — lista pracowników może się dograć później.
     document.getElementById('modal-liczenie').classList.remove('hidden');

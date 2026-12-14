@@ -25,6 +25,7 @@ const czyt = (plik) => fs.readFileSync(path.join(ROOT, plik), 'utf8');
 const zrodloLiczenie = czyt('js/modules/liczenie.js');
 const zindex = czyt('index.html');
 const zrules = czyt('storage.rules');
+const zcss = czyt('css/09-modules-misc.css');
 
 // 1) model: max 2, struktura { url, sciezka }
 assert(zrodloLiczenie.includes('const LICZENIE_MAX_ZDJECIA = 2;'), 'liczenie.js: LICZENIE_MAX_ZDJECIA = 2');
@@ -91,6 +92,32 @@ assert(zindex.includes('onchange="window.obsluzZdjecieLiczenie(event)">'), 'inde
 assert(zindex.includes('id="liczenie-zdjecie-istniejace"'), 'index.html: kontener podglądu zdjęć');
 assert(zindex.includes('window.otworzAparatDlaLiczenie()'), 'index.html: Aparat dla liczenia');
 assert(zindex.includes('data-input="liczenie-zdjecie-input"'), 'index.html: kontener .zdjecie-dodawanie z data-input');
+assert(zindex.includes('css/09-modules-misc.css?v=20261214b'), 'index.html: cache-bust CSS z układem zdjęć liczenia');
+assert(zindex.includes('js/modules/liczenie.js?v=20261214a'), 'index.html: cache-bust liczenie.js po zmianie układu');
+
+// 5b) Układ zdjęć w liczeniu: wspólna siatka istniejące + nowe, bez duplikatu.
+assert(zrodloLiczenie.includes('function aktualizujDodawanieZdjeciaLiczenia()'),
+    'liczenie.js: wspólna funkcja widoczności sekcji dodawania');
+assert(zrodloLiczenie.includes("kontenerDodawania.classList.toggle('hidden', !moznaEdytowacLiczenia || suma >= LICZENIE_MAX_ZDJECIA);"),
+    'liczenie.js: sekcja dodawania ukryta przy 2 zdjęciach łącznie');
+assert(zrodloLiczenie.includes('liczenieZdjecieNowe.forEach((dataUrl, indeks) => {'),
+    'liczenie.js: nowe zdjęcia renderowane w tej samej siatce co istniejące');
+assert(zrodloLiczenie.includes("if (czyNowe) div.dataset.nowe = String(indeks);"),
+    'liczenie.js: nowe zdjęcie ma osobny indeks, istniejące zachowuje dataset.slot');
+assert(zrodloLiczenie.includes('window.usunNoweZdjecieLiczeniaSlot = function(index)'),
+    'liczenie.js: usuwanie nowego zdjęcia przed zapisem');
+assert(zrodloLiczenie.includes("if (pole) pole.value = '';"),
+    'liczenie.js: input czyszczony po przejęciu pliku (brak podglądu wybrano 1)');
+assert(!zrodloLiczenie.includes("img.style.height = '64px'"),
+    'liczenie.js: brak inline 64px na miniaturce');
+assert(zcss.includes('#liczenie-zdjecie-istniejace {') && zcss.includes('display: flex;') && zcss.includes('flex-wrap: wrap;'),
+    'CSS: kontener zdjęć liczenia to pozioma siatka flex wrap');
+assert(zcss.includes('.liczenie-zdjecie-slot {') && zcss.includes('flex-direction: column;') && zcss.includes('gap: 4px;'),
+    'CSS: slot to kolumna (zdjęcie, przycisk pod spodem)');
+assert(zcss.includes('aspect-ratio: 1 / 1;') && zcss.includes('height: 32px;'),
+    'CSS: kwadratowa miniaturka i przycisk wys. 32px');
+assert(zcss.includes('@media (max-width: 390px)') && zcss.includes("content: 'Usuń';"),
+    'CSS: na wąskim ekranie etykieta przycisku skrócona do Usuń');
 
 // 6) reguły Storage
 assert(zrules.includes('match /liczenie/{wpisId}/{plik}'), 'storage.rules: match /liczenie/{wpisId}/{plik}');

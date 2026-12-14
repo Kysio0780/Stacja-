@@ -62,7 +62,11 @@ function makeDocument() {
         elements,
         getElementById: get,
         createElement: (tag) => makeElement(tag),
-        querySelector: () => null,
+        querySelector: (sel) => {
+            const klucz = 'sel:' + sel;
+            if (!elements.has(klucz)) elements.set(klucz, makeElement(sel));
+            return elements.get(klucz);
+        },
         addEventListener() {}
     };
 }
@@ -170,7 +174,9 @@ async function main() {
         await window.otworzModalLiczenia('rec2');
         const info = document.getElementById('liczenie-zdjecie-info');
 
-        window.obsluzZdjecieLiczenie({ target: { files: [{ type: 'image/jpeg' }] } });
+        const pole = { value: 'C:\\fakepath\\zdjecie.jpg', files: [{ type: 'image/jpeg' }] };
+        window.obsluzZdjecieLiczenie({ target: pole });
+        assert.equal(pole.value, '', 'pole pliku jest czyszczone po przejęciu, żeby widget nie robił drugiego podglądu');
         assert.equal(info.innerText, 'Zdjęcie zostało zmniejszone i gotowe do zapisu.',
             'dodanie pierwszego zdjęcia działa bez wyjątku');
 
@@ -183,6 +189,42 @@ async function main() {
             'trzecie zdjęcie jest odrzucane');
         assert.equal(info.innerText, 'Przetwarzam zdjęcie...',
             'po odrzuceniu limitu zostaje komunikat o przetwarzaniu');
+    }
+
+    // 1b) Jedna wspólna siatka: istniejące + nowe przed zapisem, bez duplikatu.
+    {
+        const { window, document, alerts } = buildContext({
+            dokumenty: [rekord('rec1', ['liczenie/rec1/zdjecie_1_1.jpg'])]
+        });
+        await window.zaladujLiczenie();
+        await window.otworzModalLiczenia('rec1');
+        const container = document.getElementById('liczenie-zdjecie-istniejace');
+        const dodawanie = document.querySelector('#liczenie-zdjecie-section .zdjecie-dodawanie');
+        assert.equal(container.children.length, 1, 'start: jedno istniejące zdjęcie');
+        assert.equal(dodawanie.classList.contains('hidden'), false, 'sekcja dodawania widoczna przy 1 zdjęciu');
+
+        window.obsluzZdjecieLiczenie({ target: { files: [{ type: 'image/jpeg' }] } });
+        assert.equal(container.children.length, 2, 'nowe zdjęcie ląduje w tej samej siatce co istniejące');
+        assert.equal(container.children[0].dataset.slot, '0', 'istniejące zostaje na stabilnym slocie 0');
+        assert.equal(container.children[1].dataset.nowe, '0', 'nowe ma osobny indeks nowego zdjęcia');
+        assert.equal(dodawanie.classList.contains('hidden'), true, 'sekcja dodawania ukryta przy 2 zdjęciach łącznie');
+
+        container.children[1].children[1].click(); // usuń nowe
+        assert.equal(container.children.length, 1, 'usunięcie nowego nie rusza istniejącego');
+        assert.equal(container.children[0].dataset.slot, '0', 'istniejące nadal na slocie 0');
+        assert.equal(dodawanie.classList.contains('hidden'), false, 'sekcja dodawania wraca po usunięciu nowego');
+
+        window.obsluzZdjecieLiczenie({ target: { files: [{ type: 'image/png' }] } });
+        assert.equal(container.children.length, 2, 'ponownie 2 zdjęcia w siatce');
+        assert.equal(dodawanie.classList.contains('hidden'), true, 'sekcja dodawania znowu ukryta');
+
+        window.obsluzZdjecieLiczenie({ target: { files: [{ type: 'image/jpeg' }] } });
+        assert.deepEqual(alerts, ['Maksymalnie 2 zdjęcia.'], 'trzecie zdjęcie odrzucone');
+
+        container.children[0].children[1].click(); // usuń istniejące
+        assert.equal(container.children.length, 1, 'zostaje tylko nowe zdjęcie');
+        assert.equal(container.children[0].dataset.nowe, '0', 'nowe zdjęcie nadal w siatce');
+        assert.equal(dodawanie.classList.contains('hidden'), false, 'sekcja dodawania widoczna po usunięciu istniejącego');
     }
 
     // 2) Usuwanie drugiego zdjęcia po pierwszym: indeks slotu nie przestawia się.
@@ -355,7 +397,7 @@ async function main() {
         assert.equal(usunietyPlikow.length, 1, 'poprawna ścieżka idzie do usunięcia');
     }
 
-    console.log('Testy uruchomieniowe liczenia-zdjęcia: PASS (9 scen)');
+    console.log('Testy uruchomieniowe liczenia-zdjęcia: PASS (10 scen)');
 }
 
 main().catch((error) => {

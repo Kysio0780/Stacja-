@@ -934,6 +934,57 @@
     object-fit: cover;
 }
 
+/* Zdjęcia w liczeniu: jedna wspólna siatka istniejących i nowych (max 2 w rzędzie) */
+#liczenie-zdjecie-istniejace {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+    align-items: flex-start;
+}
+
+.liczenie-zdjecie-slot {
+    flex: 0 0 96px;
+    width: 96px;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.liczenie-zdjecie-slot img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    border-radius: 8px;
+    object-fit: cover;
+    cursor: pointer;
+}
+
+.liczenie-zdjecie-slot .btn-danger {
+    width: 100%;
+    min-width: 0;
+    height: 32px;
+    min-height: 32px;
+    margin: 0;
+    padding: 0 4px;
+    font-size: 0.78rem;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+@media (max-width: 390px) {
+    .liczenie-zdjecie-slot .btn-danger {
+        font-size: 0;
+    }
+    .liczenie-zdjecie-slot .btn-danger::after {
+        content: 'Usuń';
+        font-size: 0.78rem;
+    }
+}
+
 .zdjecie-usun {
     position: absolute;
     top: -6px;
