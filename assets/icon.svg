@@ -1,76 +1,148 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- Red background with gradient + depth -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512">
   <defs>
-    <!-- Gradients for 3D effect -->
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#e53935"/>
-      <stop offset="100%" stop-color="#c62828"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c22424"/>
+      <stop offset="0.55" stop-color="#991b1b"/>
+      <stop offset="1" stop-color="#7f1d1d"/>
     </linearGradient>
-    <linearGradient id="shadowGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="rgba(0,0,0,0.3)"/>
-      <stop offset="100%" stop-color="rgba(0,0,0,0.1)"/>
+    <radialGradient id="glow" cx="0.5" cy="0.4" r="0.55">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.13"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pumpGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dde3ec"/>
     </linearGradient>
-    <linearGradient id="highlightGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="rgba(255,255,255,0.4)"/>
-      <stop offset="50%" stop-color="rgba(255,255,255,0.1)"/>
-      <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+    <linearGradient id="screenGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b1111"/>
+      <stop offset="1" stop-color="#2d0707"/>
     </linearGradient>
-    <!-- Nowy gradient na budynek - głębsza czerwień na dole, jaśniejszej na górze -->
-    <linearGradient id="buildingGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#fbbf24"/>
-      <stop offset="50%" stop-color="#f87171"/>
-      <stop offset="100%" stop-color="#ef4444"/>
+    <linearGradient id="canopyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fcd34d"/>
+      <stop offset="1" stop-color="#d97706"/>
     </linearGradient>
-    <!-- Subtle glint/shine gradient -->
-    <linearGradient id="glintGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="rgba(255,255,255,0.3)"/>
-      <stop offset="40%" stop-color="rgba(255,255,255,0.1)"/>
-      <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
-    </linearGradient>
+    <linearGradient
+       x1="2428.7358"
+       y1="1135.0117"
+       x2="1815.9109"
+       y2="1603.801"
+       id="linearGradient4666"
+       xlink:href="#linearGradient14251"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-13.787418,-14.81124)" />
+    <linearGradient
+       x1="1895.5574"
+       y1="1930.344"
+       x2="871.34882"
+       y2="1400.3666"
+       id="linearGradient4680"
+       xlink:href="#linearGradient11328"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-13.787418,-14.81124)" />
+    <linearGradient
+       x1="915.41553"
+       y1="1266.3861"
+       x2="1253.6213"
+       y2="1533.9921"
+       id="linearGradient4683"
+       xlink:href="#linearGradient11336"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-13.787418,-14.81124)" />
+    <linearGradient
+       x1="915.41553"
+       y1="1266.3861"
+       x2="1253.6213"
+       y2="1533.9921"
+       id="linearGradient3968"
+       xlink:href="#linearGradient11336-1"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="matrix(0.05749066,0,0,0.05749066,14.031738,46.287267)" />
+    <linearGradient
+       x1="1895.5574"
+       y1="1930.344"
+       x2="871.34882"
+       y2="1400.3666"
+       id="linearGradient3970"
+       xlink:href="#linearGradient11328-0"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="matrix(0.05749066,0,0,0.05749066,14.031738,46.287267)" />
+    <linearGradient
+       x1="2428.7358"
+       y1="1135.0117"
+       x2="1815.9109"
+       y2="1603.801"
+       id="linearGradient3972"
+       xlink:href="#linearGradient14251-8"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="matrix(0.05749066,0,0,0.05749066,14.031738,46.287267)" />
+    <linearGradient
+       x1="2428.7358"
+       y1="1135.0117"
+       x2="1815.9109"
+       y2="1603.801"
+       id="linearGradient4750"
+       xlink:href="#linearGradient14251-8"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="matrix(1.0000015,0,0,1.0000015,-13.787424,-14.807493)" />
+    <linearGradient
+       x1="1895.5574"
+       y1="1930.344"
+       x2="871.34882"
+       y2="1400.3666"
+       id="linearGradient4764"
+       xlink:href="#linearGradient11328-0"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="matrix(1.0000015,0,0,1.0000015,-13.787424,-14.807493)" />
+    <linearGradient
+       x1="915.41553"
+       y1="1266.3861"
+       x2="1253.6213"
+       y2="1533.9921"
+       id="linearGradient4767"
+       xlink:href="#linearGradient11336-1"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="matrix(1.0000015,0,0,1.0000015,-13.787424,-14.807493)" />
+    <linearGradient
+       x1="2428.7358"
+       y1="1135.0117"
+       x2="1815.9109"
+       y2="1603.801"
+       id="linearGradient3436"
+       xlink:href="#linearGradient14251-8"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="matrix(1.0000015,0,0,1.0000015,-13.787424,-14.807493)" />
+    <linearGradient
+       x1="1895.5574"
+       y1="1930.344"
+       x2="871.34882"
+       y2="1400.3666"
+       id="linearGradient3450"
+       xlink:href="#linearGradient11328-0"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="matrix(1.0000015,0,0,1.0000015,-13.787424,-14.807493)" />
+    <linearGradient
+       x1="915.41553"
+       y1="1266.3861"
+       x2="1253.6213"
+       y2="1533.9921"
+       id="linearGradient3453"
+       xlink:href="#linearGradient11336-1"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="matrix(1.0000015,0,0,1.0000015,-13.787424,-14.807493)" />
   </defs>
-  
-  <!-- Main circle with gradient fill -->
-  <circle cx="256" cy="256" r="248" fill="url(#bgGrad)"/>
-  
-  <!-- Subtle shadow under the circle for depth -->
-  <ellipse cx="256" cy="280" rx="248" ry="20" fill="rgba(0,0,0,0.15)" transform="scale(0.8)"/>
-  
-  <!-- Fuel distributor with shading -->
-  <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="16">
-    <!-- Base of distributor -->
-    <rect x="120" y="160" width="88" height="216" rx="14" fill="rgba(255,255,255,0.2)" stroke-width="0"/>
-    
-    <!-- Main body - with subtle gradient suggestion via fill -->
-    <!-- Using white stroke with subtle inner effect -->
-    <rect x="130" y="172" width="88" height="200" rx="12" stroke-width="14"/>
-    <rect x="148" y="190" width="52" height="50" rx="6" stroke-width="11"/>
-    
-    <!-- Daszek stacji -->
-    <rect x="208" y="160" width="208" height="44" rx="8" stroke-width="14"/>
-    <line x1="224" y1="188" x2="392" y2="188" stroke-width="6"/>
-    
-    <!-- Budynek stacji z cieniowaniem -->
-    <rect x="218" y="212" width="188" height="152" rx="4" fill="url(#buildingGrad)" stroke="#ffffff" stroke-width="14"/>
-    
-    <!-- Linia podstawy -->
-    <line x1="96" y1="384" x2="416" y2="384" stroke-width="14"/>
-  </g>
-  
-  <!-- Fuel hose - curved line from side of distributor with nozzle -->
-  <path d="M218 250 C230 180 250 180 C270 250 L270 270 Z" stroke="#ffffff" stroke-width="16" stroke-linecap="round"/>
-  
-  <!-- Subtle glint/shine na budynku (górna krawędź) -->
-  <rect x="218" y="212" width="188" height="4" rx="4" fill="url(#glintGrad)" transform="translate(0, 2)"/>
-  <!-- Glint na dystrybucie (górna krawędź) -->
-  <rect x="130" y="172" width="88" height="4" fill="url(#glintGrad)" transform="translate(0, 2)"/>
-  
-  <!-- Highlight glowa -->
-  <path d="M100 200 Q150 150 250 150 Q350 150 400 200 L400 350 Q350 400 250 400 Q150 400 100 350 Z" fill="rgba(255,255,255,0.05)"/>
-  
-  <!-- Additional subtle details for depth -->
-  <g opacity="0.6">
-    <line x1="130" y1="172" x2="130" y2="372" stroke="#ffffff" stroke-width="1"/>
-    <line x1="218" y1="212" x2="218" y2="364" stroke="#ffffff" stroke-width="1"/>
-    <line x1="406" y1="212" x2="406" y2="364" stroke="#ffffff" stroke-width="1"/>
-  </g>
+  <rect x="0" y="0" width="512" height="512" fill="url(#bg)"/>
+  <rect x="0" y="0" width="512" height="512" fill="url(#glow)"/>
+  <ellipse cx="256" cy="440" rx="150" ry="14" fill="#000000" opacity="0.20"/>
+  <path d="M124 136 H388 L362 174 H150 Z" fill="#000000" opacity="0.18"/>
+  <rect x="189" y="189" width="156" height="226" rx="30" fill="#000000" opacity="0.16"/>
+  <path d="M124 124 H388 L362 162 H150 Z" fill="url(#canopyGrad)"/>
+  <rect x="178" y="176" width="156" height="226" rx="30" fill="url(#pumpGrad)"/>
+  <rect x="206" y="202" width="100" height="72" rx="16" fill="url(#screenGrad)"/>
+  <circle cx="262" cy="244" r="32" fill="#000000" opacity="0.28"/>
+  <circle cx="256" cy="238" r="32" fill="#fbbf24" stroke="#d97706" stroke-width="5"/>
+  <circle cx="256" cy="238" r="21" fill="none" stroke="#b45309" stroke-width="3"/>
+  <text x="256" y="240" font-family="DejaVu Sans, sans-serif" font-size="27" font-weight="bold" fill="#92400e" text-anchor="middle" dominant-baseline="central">zł</text>
+  <path d="M334 230 C392 248 400 306 370 348" fill="none" stroke="#ffffff" stroke-width="27" stroke-linecap="round"/>
+  <rect x="348" y="322" width="36" height="62" rx="12" fill="#ffffff" transform="rotate(18 366 353)"/>
+  <rect x="140" y="406" width="232" height="26" rx="13" fill="url(#pumpGrad)" opacity="0.92"/>
 </svg>

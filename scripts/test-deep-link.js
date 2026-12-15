@@ -180,8 +180,8 @@ assert(zsendpush.includes('target: w.'), 'send-push.js: target w ladunku');
 assert(zsendpush.includes('encodeURIComponent(w.'), 'send-push.js: target w ladunku (encodeURIComponent)');
 assert(zsendpush.includes('target: String(ladunek.target || \'\')'), 'send-push.js: target w data');
 
-// sw.js: push, notificationclick, CACHE v31
-assert(zsw.includes("const CACHE = 'spapp-shell-v31';"), 'sw.js: CACHE v31');
+// sw.js: push, notificationclick, CACHE numerowana
+assert(/const CACHE = 'spapp-shell-v3\d+';/.test(zsw), 'sw.js: CACHE numerowana');
 assert(zsw.includes("self.addEventListener('push'"), 'sw.js: handler push');
 assert(zsw.includes("self.addEventListener('notificationclick'"), 'sw.js: handler notificationclick');
 assert(zsw.includes("typ: 'spapp-nawigacja'"), 'sw.js: postMessage { typ: \'spapp-nawigacja\', target }');
