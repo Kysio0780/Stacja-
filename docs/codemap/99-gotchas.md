@@ -1,6 +1,6 @@
 # 99-gotchas.md — pułapki, niuanse, wiedza operacyjna
 
-Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `20e36db` (SHA kodu: feat(wiadomosci): linijka uczestnikow i statusu na kafelkach rozmow - wiadomosci.js wspolne htmlUczestnikowWiadomosci/kolorUczestnika (trojstan), index.html wiadomosci.js?v=20261214a, css 09-modules-misc.css?v=20261214c).
+Data: 2026-12-15 (Europe/Warsaw). HEAD `main`: `ba7b07f` (SHA kodu: feat(ikony): nowy zestaw ikon Stacja dla PWA i Androida - icon-192/512 render z SVG (192/512), assets/icon.png 1024, icon-foreground/background 1080, sw.js CACHE spapp-shell-v32).
 
 ---
 
@@ -57,7 +57,7 @@ Każdy plik `<script defer src="...js?v=YYYYMMDDx">` — **zmień datę/sufiks p
 | auth.js | `v=20261207a` (1922) |
 | push.js | `v=20261130c` (1919) |
 
-**Dlaczego:** SW (`sw.js:7`, `spapp-shell-v31`) cacheuje `index.html` jako `./index.html` i pliki lokalne cache-first. Bez zmiany `v=` użytkownik dostaje starą wersję.
+**Dlaczego:** SW (`sw.js:7`, `spapp-shell-v32`) cacheuje `index.html` jako `./index.html` i pliki lokalne cache-first. Bez zmiany `v=` użytkownik dostaje starą wersję.
 
 ---
 
@@ -377,13 +377,13 @@ Build output trafia do `www/` (gitignore). `allowNavigation: ["*"]` pozwala WebV
 
 ## 29. `manifest.json` — PWA `display: "fullscreen"`, `theme_color: "#c62828"`
 
-Ikony: `icon-192.png`, `icon-512.png` w root. `start_url: "./index.html"`.
+Ikony: `icon-192.png` (192, render z `assets/icon.svg`) i `icon-512.png` (512) w root - PWA i `manifest.json`. Źródła natywne: `assets/icon.png` (1024) oraz `assets/icon-foreground.png` / `icon-background.png` (1080, tryb custom) dla `@capacitor/assets generate` w CI (build APK); `assets/icon.svg` to logo logowania (index.html:134). `notification-icon-192/512.png` to badge powiadomień i jest niezależny, ALE webpush `icon` bierze `icon-192.png` (functions/src/index.js:35, logika.js:6), więc zmiana ikony aplikacji zmienia też ikonę powiadomienia, chyba że ustawisz `PUSH_ICON_URL`. `start_url: "./index.html"`.
 
 ---
 
-## 30. `sw.js` — `spapp-shell-v31`, network-first nawigacja, cache-first pliki lokalne
+## 30. `sw.js` — `spapp-shell-v32`, network-first nawigacja, cache-first pliki lokalne
 
-Cache shell: `./index.html`, `./manifest.json`, ikony. Firebase/CDN/fonts = network-only (dane muszą być aktualne). Zmiana `CACHE` (7, v31) = force refresh. Push (26) → `notificationclick` (34) czyta `data.target` (36) i woła `postMessage({ typ: 'spapp-nawigacja', target })` (42) lub `openWindow('./index.html' + target)` (45).
+Cache shell: `./index.html`, `./manifest.json`, ikony. Firebase/CDN/fonts = network-only (dane muszą być aktualne). Zmiana `CACHE` (7, v32) = force refresh. Push (26) → `notificationclick` (34) czyta `data.target` (36) i woła `postMessage({ typ: 'spapp-nawigacja', target })` (42) lub `openWindow('./index.html' + target)` (45).
 
 ---
 

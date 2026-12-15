@@ -1,6 +1,6 @@
 # 03-ui-header.md — UI, nagłówek, modale, nawigacja
 
-Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `20e36db` (SHA kodu: feat(wiadomosci): linijka uczestnikow i statusu na kafelkach rozmow - wiadomosci.js wspolne htmlUczestnikowWiadomosci/kolorUczestnika (trojstan), index.html wiadomosci.js?v=20261214a, css 09-modules-misc.css?v=20261214c).
+Data: 2026-12-15 (Europe/Warsaw). HEAD `main`: `ba7b07f` (SHA kodu: feat(ikony): nowy zestaw ikon Stacja dla PWA i Androida - icon-192/512 render z SVG (192/512), assets/icon.png 1024, icon-foreground/background 1080, sw.js CACHE spapp-shell-v32).
 
 ---
 
@@ -81,7 +81,7 @@ Każdy moduł ma kontener `<div id="modul-<nazwa>" class="hidden">` (np. `#modul
 | tutorial.js | `v=20261205a` (1933) |
 | auth.js | `v=20261207a` (1934) |
 
-Bez `?v=`: state.js (1900), `js/vendor/capacitor-native.js` (1902), zoom.js (1908). **Zmień wersję przy każdej zmianie logiki**, inaczej Service Worker (sw.js:7, `spapp-shell-v31`) serwuje starą wersję z cache.
+Bez `?v=`: state.js (1900), `js/vendor/capacitor-native.js` (1902), zoom.js (1908). **Zmień wersję przy każdej zmianie logiki**, inaczej Service Worker (sw.js:7, `spapp-shell-v32`) serwuje starą wersję z cache.
 
 ---
 

@@ -1,6 +1,6 @@
 # CODEMAP.md — modularna mapa kodu SPapp
 
-Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `20e36db` (SHA kodu: feat(wiadomosci): linijka uczestnikow i statusu na kafelkach rozmow - wiadomosci.js wspolne htmlUczestnikowWiadomosci/kolorUczestnika (trojstan), index.html wiadomosci.js?v=20261214a, css 09-modules-misc.css?v=20261214c).
+Data: 2026-12-15 (Europe/Warsaw). HEAD `main`: `ba7b07f` (SHA kodu: feat(ikony): nowy zestaw ikon Stacja dla PWA i Androida - icon-192/512 render z SVG (192/512), assets/icon.png 1024, icon-foreground/background 1080, sw.js CACHE spapp-shell-v32).
 
 ---
 
@@ -14,7 +14,7 @@ js/
   vendor/         (nie edytuj: jspdf, html2canvas, capacitor-native)
 index.html        → 01-core.md, 03-ui-header.md (kolejność skryptów 1876–1934, CSS 20–30, modale 533–608)
 css/              → 01-core.md      (11 plików: 00-variables-themes … 10-responsive)
-sw.js             → 99-gotchas.md   (cache shell v31, push + notificationclick)
+sw.js             → 99-gotchas.md   (cache shell v32, push + notificationclick)
 firestore.rules   → 99-gotchas.md   (kolekcjaAplikacji, tpsy, uzytkownicy, notatki, pushTokens, pushObecnosc, pushWysylki)
 
 functions/src/
@@ -97,7 +97,7 @@ capacitor.config.json, manifest.json → 99-gotchas.md (appId, webDir, PWA manif
 
 1. **SDK `count()` → `.get()`**: Firestore v10 `count()` zwraca `AggregateQuery`, trzeba `.get()` → `snapshot.data().count`. Nie `await count()` bezpośrednio.
 2. **`isCollectionAllowed` odrzuca TYLKO `protected === true`** — kolekcje z datami są dozwolone (guard `hasDateSupport` usunięty z `startAdminDataDeleteAll`).
-3. **Cache-bust wersje skryptów** — `router.js?v=20261210a`, `wiadomosci.js?v=20261214a`, `notatki.js?v=20261210d`, `deep-link.js?v=20261210d`, `statystyki.js?v=20261215h` itd. zmieniaj przy każdej zmianie logiki, inaczej SW (v31) serwuje starą wersję.
+3. **Cache-bust wersje skryptów** — `router.js?v=20261210a`, `wiadomosci.js?v=20261214a`, `notatki.js?v=20261210d`, `deep-link.js?v=20261210d`, `statystyki.js?v=20261215h` itd. zmieniaj przy każdej zmianie logiki, inaczej SW (v32) serwuje starą wersję.
 4. **Katalog KATALOG_KOLEKCJI = 36 wpisów (2 chronione)** — nie zmieniaj bez aktualizacji `admin-dane.js` i mapy; `system_ustawienia` i `admin_data_jobs` mają `protected: true`.
 5. **Modal potwierdzenia zastąpił `window.confirm`/`prompt`** — `daneOtworzModalPotwierdzenie(typ, nazwa, id?, trescWlasna?)` zwraca `Promise<void>`; tryby `rekord` | `wszystkie` | `wszystkie-final`; walidacja wpisanej nazwy w trybie `wszystkie`; czyszczenie stanu przy Anuluj/tło/Escape (`daneZamknijModalPotwierdzenie`).
 

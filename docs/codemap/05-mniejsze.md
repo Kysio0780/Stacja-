@@ -1,6 +1,6 @@
 # 05-mniejsze.md — mniejsze moduły, Functions, tooling
 
-Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `20e36db` (SHA kodu: feat(wiadomosci): linijka uczestnikow i statusu na kafelkach rozmow - wiadomosci.js wspolne htmlUczestnikowWiadomosci/kolorUczestnika (trojstan), index.html wiadomosci.js?v=20261214a, css 09-modules-misc.css?v=20261214c).
+Data: 2026-12-15 (Europe/Warsaw). HEAD `main`: `ba7b07f` (SHA kodu: feat(ikony): nowy zestaw ikon Stacja dla PWA i Androida - icon-192/512 render z SVG (192/512), assets/icon.png 1024, icon-foreground/background 1080, sw.js CACHE spapp-shell-v32).
 
 ---
 
@@ -120,10 +120,10 @@ Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `20e36db` (SHA kodu: feat(wiadomo
 ---
 
 ## sw.js (91 linii) — Service Worker
-- Cache shell: `spapp-shell-v31` (7), lista `SHELL` (8): `./index.html`, `./manifest.json`, ikony.
+- Cache shell: `spapp-shell-v32` (7), lista `SHELL` (8): `./index.html`, `./manifest.json`, ikony.
 - **Push (26)**: `onpush` → payload `data` (30); **`notificationclick` (34)** czyta `target` (36) i nawiguje: `postMessage({ typ: 'spapp-nawigacja', target })` do klientów (42), a gdy brak okna — `openWindow('./index.html' + target)` (45). Klik obsłużony wspólnie z `deep-link.js` (message `spapp-nawigacja`, deep-link.js:166–171).
 - Strategia (fetch 50–91): nawigacja = network-first (59–70, fallback cache), pliki lokalne = cache-first + background refresh, Firebase/CDN/fonts = network-only.
-- Pułapka: zmiana `CACHE` (7, obecnie v31) wymusza odświeżenie; `index.html` cacheowany jako `./index.html` (8).
+- Pułapka: zmiana `CACHE` (7, obecnie v32) wymusza odświeżenie; `index.html` cacheowany jako `./index.html` (8).
 
 ---
 
@@ -136,6 +136,7 @@ Data: 2026-12-14 (Europe/Warsaw). HEAD `main`: `20e36db` (SHA kodu: feat(wiadomo
 - Uruchamia **prawdziwy** `window.parsujCel` z `js/core/deep-link.js` w hoście Node VM (`utworzSrodowiskoDeepLink` 32; `vm`, `fs`, `path` 7–9).
 - Asercje: `assert(warunek, opis)` (16) zbiera błędy do `bledne` (14); `sprawdzenieParsujCel` (52) porównuje wynik z oczekiwanym `{ modul, typ, klucz }`.
 - Przypadki (65+): `#wiadomosci`, `#notatki` (moduł, bez elementu), `#wiadomosci/w/watek-1`, `#notatki/n/notka-1` (pełny target), polskie znaki w kluczu (np. półka), pusty/nieznany → `null`.
+- Asercja SW: regex `/const CACHE = 'spapp-shell-v3\d+';/` zamiast dokładnego `v31` — bump wersji cache nie łamie testu.
 - Pułapka: test importuje plik klasycznie (bez ESM) — zmiana `deep-link.js` na moduł ES zepsuje VM; trzymaj symbole na `window`.
 
 ---
